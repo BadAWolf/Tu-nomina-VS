@@ -47,6 +47,23 @@ function validarDireccion(o){
   if(o.categoria==='director_seguridad'&&o.convenioDireccion!=='seguridad')throw new RangeError('Confirma que tu contrato ordinario aplica el convenio estatal de empresas de seguridad. La habilitación no determina el convenio ni el salario.');
 }
 var JORNADA=162, HORAS_ANUALES=1782, PLUS_FEST=1.02, PLUS_NOCHE_ESPECIAL=83.48;
+// Art. 44.b y anexo II.12. La noche se identifica por el 24/31 de diciembre.
+// 2025 se conserva para el turno que empieza de madrugada el 1 de enero de 2026.
+var NOCHES_NAVIDAD={2025:81.05,2026:83.48,2027:86.40,2028:89.86,2029:93.45,2030:97.66};
+function importeNocheEspecial(anio){
+  if(!Object.prototype.hasOwnProperty.call(NOCHES_NAVIDAD,anio))throw new RangeError('No hay importe verificado para esa Nochebuena o Nochevieja.');
+  return NOCHES_NAVIDAD[anio];
+}
+function plusesNavidad(noches){
+  if(!Array.isArray(noches)||noches.length>2)throw new RangeError('Revisa las noches de Nochebuena y Nochevieja.');
+  var seen=new Set();
+  return noches.map(function(n){
+    var key=n.anio+'-12-'+n.dia;
+    if(![24,31].includes(n.dia)||seen.has(key))throw new RangeError('Cada noche especial solo puede cobrarse una vez.');
+    seen.add(key);
+    return {anio:n.anio,dia:n.dia,descanso:n.descanso===true,importe:n.descanso===true?0:importeNocheEspecial(n.anio)};
+  });
+}
 var BASE_MAXIMA=5101.20, BASE_MINIMA_HORA_PARCIAL=8.58;
 
 // Categoría efectiva, con la variante de conductor cuando existe.
@@ -95,7 +112,8 @@ function calcularNomina(o){
   r.noche=r2(o.horasNoche*r.nocheTarifa);
   r.festAplicable=tienePlusFestivo(o.categoria);
   r.fest=r.festAplicable?r2(o.horasFestivo*PLUS_FEST):0;
-  r.navidad=r2((o.nochesEspeciales||0)*PLUS_NOCHE_ESPECIAL);
+  r.detalleNavidad=o.nochesNavidad===undefined?[]:plusesNavidad(o.nochesNavidad);
+  r.navidad=o.nochesNavidad===undefined?r2((o.nochesEspeciales||0)*PLUS_NOCHE_ESPECIAL):r2(r.detalleNavidad.reduce(function(s,n){return s+n.importe;},0));
   // Pluses de vacaciones: si no se indica la media, se estiman con los turnos del mes
   // (lo cobrado en noches y festivos por cada día no de vacaciones, aplicado a los días de vacaciones).
   var diasMes=o.diasMes||30;
@@ -283,7 +301,7 @@ function calcularBajaDireccion(o,tabla){
 }
 
 var api={CATS:CATS,JORNADA:JORNADA,catEf:catEf,tienePlusFestivo:tienePlusFestivo,calcAntig:calcAntig,
-  NIVELES_DIRECCION:NIVELES_DIRECCION,esDireccion:esDireccion,
+  NIVELES_DIRECCION:NIVELES_DIRECCION,esDireccion:esDireccion,importeNocheEspecial:importeNocheEspecial,
   calcularNomina:calcularNomina,calcularFiniquito:calcularFiniquito,vacacionesGeneradas:vacacionesGeneradas,calcularBaja:calcularBaja};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.VigilanteCalc=Object.freeze(api);
 })(typeof window==='object'?window:globalThis);

@@ -310,3 +310,8 @@ html.nv-signed-in .topbar-member{display:inline-flex;}
 .direction-check{display:flex;align-items:flex-start;gap:.65rem;font-size:var(--type-body);line-height:1.5;}
 .direction-check input{flex:0 0 auto;width:1.15rem;height:1.15rem;margin-top:.2rem;accent-color:var(--gold);}
 .direction-card[hidden],.direction-card [hidden]{display:none!important;}
+.special-nights[hidden],.special-nights [hidden]{display:none!important;}
+.special-nights .field{margin-top:1rem;}
+.special-night-choice{padding:.75rem 0;border-top:1px solid var(--border);}
+.special-night-choice label{display:flex;align-items:center;gap:.65rem;min-height:44px;font-size:var(--type-note);}
+.special-night-choice input{width:1.15rem;height:1.15rem;accent-color:var(--gold);flex:0 0 auto;}

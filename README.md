@@ -35,6 +35,8 @@ Después de los esquemas de autenticación y marketing, `marketing-profile-schem
 
 ## Cálculos
 
+Nochebuena y Nochevieja se eligen en modo manual según el mes y se detectan automáticamente en el cuadrante. Cada plus aparece por separado en resultados y PDF; el descanso acordado excluye su importe. Criterios de horario, cambio de año y fuentes en [Noches especiales](admin/NOCHES-ESPECIALES.md).
+
 **Ampliación de diciembre de 2026:** se añaden jefe/a de seguridad y director/a de seguridad. El segundo exige confirmar convenio y nivel contractual; no tiene una fila salarial propia. Los datos, complementos, límites y la lista completa de 64 niveles están en [Categorías del convenio](admin/CATEGORIAS-CONVENIO.md). Las pruebas específicas están en `tests/direccion.test.cjs`.
 
 Los formularios son cortos a propósito: se piden solo los datos que una persona conoce sin mirar varias nóminas. El motor está en `calculator-engine.js`, sin acceso al DOM, y usa las tablas de 2026 y las reglas de `calculation-rules.js`.

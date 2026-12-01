@@ -629,6 +629,7 @@ function guardarDialogoRegistrado(){
   var marcado=document.getElementById("dlg-fest").checked;
   var auto=festivoAutomatico(new Date(Number(mk.slice(0,4)),Number(mk.slice(5))-1,Number(d)));
   var dia={tramos:tramos,vac:vac,fest:!auto&&marcado,nofest:auto&&!marcado};
+  if(CUAD[mk]&&CUAD[mk][d]&&CUAD[mk][d].descansoNavidad)dia.descansoNavidad=true;
   var incompleto=Array.from(document.querySelectorAll('#dlg-tramos .tramo')).some(function(row){return !!row.querySelector('.t-ini').value!==!!row.querySelector('.t-fin').value;});
   if(incompleto){document.getElementById('dlg-nota').textContent='Completa el inicio y el final de cada tramo.';return;}
   var candidato=JSON.parse(JSON.stringify(CUAD));
@@ -637,7 +638,7 @@ function guardarDialogoRegistrado(){
   var conflicto=validarCuadrante(candidato,Number(mk.slice(0,4)),Number(mk.slice(5))-1);
   if(conflicto){document.getElementById('dlg-nota').textContent=conflicto;return;}
   if(!CUAD[mk]) CUAD[mk]={};
-  if(!tramos.length&&!vac&&!dia.fest&&!dia.nofest){ delete CUAD[mk][d]; }
+  if(!tramos.length&&!vac&&!dia.fest&&!dia.nofest&&!dia.descansoNavidad){ delete CUAD[mk][d]; }
   else { CUAD[mk][d]=dia; }
   if(!Object.keys(CUAD[mk]).length) delete CUAD[mk];
   guardarCuad(); cerrarDialogo(); pintarCalendario();
@@ -659,6 +660,7 @@ function borrarDialogo(){
     if(!bm||!bc) return;
     bm.addEventListener("click",function(){
       if(MODO_HORAS==='cuadrante'){
+        trasladarNochesAManual();
         var trasladado=totalesMes(calAnio,calMes);
         document.getElementById('diasVac').value=trasladado.diasVac;
         document.getElementById('switchVac').checked=trasladado.diasVac>0&&cuentaVacacionesActiva;
@@ -670,6 +672,7 @@ function borrarDialogo(){
       document.getElementById("campos-manual").style.display="block";
       document.getElementById("campos-cuadrante").style.display="none";
       actualizarComplementoVacaciones();
+      actualizarNochesEspeciales();
     });
     bc.addEventListener("click",function(){
       MODO_HORAS="cuadrante";
@@ -733,17 +736,75 @@ function num(n){return String(Math.round(n*100)/100).replace(".",",");}
 function valor(id){return document.getElementById(id).value;}
 function numero(id){return Number(valor(id))||0;}
 function el(id){return document.getElementById(id);}
-function nochesEspeciales(a,m){
-  if(m!==11)return 0;
-  var count=0;
-  [24,31].forEach(function(d){
-    var ini=new Date(a,m,d,22),fin=new Date(a,m,d+1,6),found=false;
-    [d,d+1].forEach(function(n){var fecha=new Date(a,m,n),entry=datosDia(fecha.getFullYear(),fecha.getMonth(),fecha.getDate());
-      (entry&&entry.tramos||[]).forEach(function(t){var f=tramoAFechas(fecha.getFullYear(),fecha.getMonth(),fecha.getDate(),t);if(f&&f.ini<fin&&f.fin>ini)found=true;});});
-    if(found)count++;
-  });
-  return count;
+function detalleNochesEspeciales(a,m){
+  if(m!==11&&m!==0)return [];
+  var anio=m===11?a:a-1,out=[];
+  (m===11?[24,31]:[31]).forEach(function(d){
+    var ini=new Date(anio,11,d,22),fin=new Date(anio,11,d+1,6),primero=null;
+    [d-1,d,d+1].forEach(function(n){var fecha=new Date(anio,11,n),entry=datosDia(fecha.getFullYear(),fecha.getMonth(),fecha.getDate());
+      (entry&&entry.tramos||[]).forEach(function(t){
+        var f=tramoAFechas(fecha.getFullYear(),fecha.getMonth(),fecha.getDate(),t);
+        if(f&&f.ini<fin&&f.fin>ini){var inicio=Math.max(+ini,+f.ini);if(primero===null||inicio<primero)primero=inicio;}
+      });
+    });
+    if(primero!==null){
+      var fecha=new Date(primero),anchor=datosDia(anio,11,d);
+      out.push({anio:anio,dia:d,descanso:!!(anchor&&anchor.descansoNavidad),mesImputacion:claveMes(fecha.getFullYear(),fecha.getMonth())});
+    }
+  });return out;
 }
+function nochesNavidadFormulario(){
+  if(MODO_HORAS==='cuadrante')return detalleNochesEspeciales(calAnio,calMes).filter(function(n){return n.mesImputacion===claveMes(calAnio,calMes);});
+  var m=Number(valor('n-mes-manual')),out=[];
+  (m===11?[24,31]:m===0?['enero']:[]).forEach(function(d){
+    var choice=valor('n-especial-'+d);
+    if(choice==='cobro'||choice==='descanso')out.push({anio:d==='enero'?2025:2026,dia:d==='enero'?31:d,descanso:choice==='descanso'});
+  });return out;
+}
+function trasladarNochesAManual(){
+  el('n-mes-manual').value=String(calMes);
+  [24,31,'enero'].forEach(function(d){el('n-especial-'+d).value='no';});
+  if(calAnio!==2026)return;
+  nochesNavidadFormulario().forEach(function(n){el('n-especial-'+(calMes===0?'enero':n.dia)).value=n.descanso?'descanso':'cobro';});
+}
+var specialRenderKey='';
+function actualizarNochesEspeciales(){
+  var manual=MODO_HORAS!=='cuadrante',m=manual?Number(valor('n-mes-manual')):calMes;
+  el('n-especial-card').hidden=m!==11&&m!==0;
+  el('n-especial-manual').hidden=!manual;el('n-especial-calendario').hidden=manual;
+  [24,31].forEach(function(d){el('n-especial-field-'+d).hidden=m!==11;});
+  el('n-especial-field-enero').hidden=m!==0;
+  if(manual){el('n-especial-resumen').textContent=m===0?'Comprueba si la madrugada de Año Nuevo corresponde a esta nómina.':'Indica qué noches has trabajado. Son 83,48 € brutos por cada una.';return;}
+  var nights=detalleNochesEspeciales(calAnio,calMes),key=JSON.stringify([calAnio,calMes,nights]);
+  el('n-especial-resumen').textContent=nights.length?'Detectadas por tus turnos. Solo cambia la opción si has acordado descanso compensatorio.':'Se añadirán automáticamente cuando haya turnos en esas noches.';
+  if(key===specialRenderKey)return;specialRenderKey=key;
+  var box=el('n-especial-calendario');box.replaceChildren();
+  nights.forEach(function(n){
+    var row=document.createElement('div');row.className='special-night-choice';
+    var title=document.createElement('p');title.className='field-label';
+    var amount;try{amount=fmt(C.importeNocheEspecial(n.anio));}catch(_){amount='importe pendiente de verificar';}
+    title.textContent=(n.dia===24?'Nochebuena':'Nochevieja')+' '+n.anio+' · '+amount;row.append(title);
+    if(n.mesImputacion!==claveMes(calAnio,calMes)){
+      var note=document.createElement('p');note.className='field-hint';note.textContent='Se cuenta una sola vez en '+n.mesImputacion+'. No se suma en este mes.';row.append(note);
+    }else{
+      var label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=n.descanso;
+      check.dataset.anio=n.anio;check.dataset.dia=n.dia;check.id='n-descanso-'+n.anio+'-'+n.dia;
+      label.append(check,document.createTextNode('Compensada con descanso (sin cobrar el plus)'));row.append(label);
+    }
+    box.append(row);
+  });
+}
+MESES_ES.forEach(function(m,i){var option=document.createElement('option');option.value=String(i);option.textContent=m.charAt(0)+m.slice(1).toLowerCase();el('n-mes-manual').append(option);});
+el('n-mes-manual').value=String(new Date().getMonth());
+el('n-mes-manual').addEventListener('change',function(){[24,31,'enero'].forEach(function(d){el('n-especial-'+d).value='no';});actualizarNochesEspeciales();});
+el('n-especial-calendario').addEventListener('change',function(event){
+  var input=event.target;if(input.type!=='checkbox')return;
+  var a=Number(input.dataset.anio),d=Number(input.dataset.dia),key=claveMes(a,11);
+  if(![24,31].includes(d))return;
+  if(!CUAD[key])CUAD[key]={};if(!CUAD[key][d])CUAD[key][d]={tramos:[]};
+  if(input.checked)CUAD[key][d].descansoNavidad=true;else delete CUAD[key][d].descansoNavidad;
+  guardarCuad();actualizarNochesEspeciales();
+});
 function showR(rid,lid,vid,lbl,val,cls){
   var row=el(rid);
   cls=cls||"up";
@@ -883,6 +944,7 @@ function actualizarDirecciones(){
   el('b-baseManual').closest('.card').querySelector('details').hidden=b;
   el('b-anios').closest('.card').querySelector('.field-hint').textContent=b?'Se usa para el salario de convenio en accidente laboral':'Se usa para estimar tu base si no la escribes';
   actualizarPlusesCategoria();
+  actualizarNochesEspeciales();
 }
 function datosDireccion(p,c){
   if(!C.esDireccion(c))return {};
@@ -890,7 +952,7 @@ function datosDireccion(p,c){
   var data={nivelDireccion:valor(p+'-nivel-direccion'),convenioDireccion:valor(p+'-convenio-direccion'),antiguedadReconocida:nullable(p+'-antig-reconocida'),anio:2026};
   if(p!=='b')data.residencia=el(p+'-residencia').checked;
   if(p!=='f')data.contrato=valor(p+'-contrato-direccion');
-  if(p==='n')Object.assign(data,{anio:MODO_HORAS==='cuadrante'?calAnio:new Date().getFullYear(),tarifaNocturna:nullable('n-tarifa-noche'),mediaPlusVac:nullable('n-media-vac'),pagaReconocida:nullable('n-paga-real'),tarifaAdicional:nullable('n-tarifa-adicional'),grupoCotizacion:valor('n-grupo-cotizacion')});
+  if(p==='n')Object.assign(data,{anio:MODO_HORAS==='cuadrante'?calAnio:2026,tarifaNocturna:nullable('n-tarifa-noche'),mediaPlusVac:nullable('n-media-vac'),pagaReconocida:nullable('n-paga-real'),tarifaAdicional:nullable('n-tarifa-adicional'),grupoCotizacion:valor('n-grupo-cotizacion')});
   if(p==='b')Object.assign(data,{diasCotizados:numero('b-dias-cotizados'),baseReguladoraDiaria:nullable('b-br-diaria'),baseCPDiaria:nullable('b-cp-diaria'),diaHospital:numero('b-hospital-dia'),sinProcesosPrevios:el('b-sin-procesos').checked});
   return data;
 }
@@ -1003,13 +1065,14 @@ function calcNominaRegistrado(){
     plusServicio:el('switchPlus').checked?numero('plusServicio'):0,anios:numero('aniosAntiguedad'),
     horas:mes?mes.horasTrabajadas:numero('hTTotal'),horasNoche:numero('hNoc'),horasFestivo:numero('hFest'),
     diasVac:diasVacacionesMes(),mediaPlusVac:0,diasMes:mes?new Date(calAnio,calMes+1,0).getDate():30,
-    nochesEspeciales:mes?nochesEspeciales(calAnio,calMes):0,
+    nochesNavidad:nochesNavidadFormulario(),
     pagas:document.querySelectorAll("#view-nomina .paga-btn.active").length,irpf:numero('irpf')
   };
   if(datos.jornada==='parcial'&&!(datos.horasContrato>0)){fail("Escribe las horas al mes que pone tu contrato.");return;}
   if(datos.jornada==='parcial'&&datos.horasContrato>=JORNADA){fail("A tiempo parcial, las horas de contrato deben ser menos de 162. Si haces 162, elige jornada completa.");return;}
   if(datos.horas<=0&&datos.diasVac<=0){fail(MODO_HORAS==='cuadrante'?"Añade tus turnos en el cuadrante para calcular.":"Escribe las horas que has trabajado este mes.");return;}
   if(datos.horasNoche>datos.horas){fail("Las horas nocturnas no pueden ser más que las horas totales.");return;}
+  if(!mes&&datos.nochesNavidad.length&&datos.horasNoche<=0){fail('Has indicado una noche especial. Añade también sus horas en el campo de horas nocturnas.');return;}
   Object.assign(datos,datosDireccion('n',catActual));
   if(C.esDireccion(catActual))datos.horasFestivo=0;
   if(datos.horasFestivo>datos.horas){fail("Las horas de fin de semana o festivo no pueden ser más que las horas totales.");return;}
@@ -1042,7 +1105,7 @@ function calcNominaRegistrado(){
   showR("row-extra","lbl-extra","r-extra",(jornActual==="parcial"?"Horas complementarias — ":"Horas extra — ")+num(r.horasExtra)+" h × "+fmt(r.valorHora),r.extra);
   showR("row-noc","lbl-noc","r-noc","Plus nocturnidad — "+num(datos.horasNoche)+" h × "+fmt(r.nocheTarifa),r.noche);
   showR("row-fest","lbl-fest","r-fest","Plus fin de semana y festivos — "+num(datos.horasFestivo)+" h × 1,02 €",r.fest);
-  showR("row-navidad","lbl-navidad","r-navidad","Nochebuena / Nochevieja — "+datos.nochesEspeciales+" noche"+(datos.nochesEspeciales!==1?"s":""),r.navidad);
+  [24,31].forEach(function(d){var noche=r.detalleNavidad.find(function(n){return n.dia===d;}),id=d===24?'nochebuena':'nochevieja';showR('row-'+id,'lbl-'+id,'r-'+id,'Plus '+(d===24?'Nochebuena':'Nochevieja')+(noche?' '+noche.anio:''),noche?noche.importe:0);});
   showR("row-prorr","lbl-prorr","r-prorr",datos.pagas+" paga"+(datos.pagas!==1?"s":"")+" extra prorrateada"+(datos.pagas!==1?"s":""),r.prorrata);
   el("r-bruto").textContent=fmt(r.bruto);
   el("lbl-ss").textContent="Seguridad Social";
@@ -1067,6 +1130,8 @@ function calcNominaRegistrado(){
     "Retención IRPF":num(datos.irpf)+" %"
   };
   el('n-notas-direccion').hidden=!C.esDireccion(catActual);
+  if(!mes)ctxPDF.nomina['Mes']=MESES_ES[Number(valor('n-mes-manual'))]+' 2026';
+  if(r.detalleNavidad.length)ctxPDF.nomina['Noches especiales']=r.detalleNavidad.map(function(n){return (n.dia===24?'Nochebuena':'Nochevieja')+' '+n.anio+': '+(n.descanso?'descanso compensatorio':fmt(n.importe));}).join('; ');
   if(C.esDireccion(catActual)){
     delete ctxPDF.nomina['Responsable de equipo'];
     ctxPDF.nomina['Referencia']='Convenio estatal de empresas de seguridad · tablas 2026';
