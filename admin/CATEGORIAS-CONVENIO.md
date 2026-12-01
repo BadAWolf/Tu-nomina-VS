@@ -2,25 +2,36 @@
 
 Revisión: 1 de diciembre de 2026. Fuente: [BOE-A-2026-8569, artículos 28–35, 42–46, 51, 53 y 57, anexos I y II](https://www.boe.es/buscar/doc.php?id=BOE-A-2026-8569).
 
-## Los dos perfiles solicitados
+## Jefe de seguridad y categorías disponibles
 
 **Jefe/a de seguridad** tiene fila propia: base 1.823,83 €, transporte 137,81 €, total mensual 1.961,64 € y anual 29.011,17 € en 2026. Antigüedad: 85,49 € por quinquenio; tres extras de base y antigüedad, sin transporte. No tiene peligrosidad, actividad ni vestuario asignados en la tabla. El plus de responsable de equipo y el de festivos de vigilancia no se añaden al ejercer este puesto.
 
-**Director/a de seguridad** es una habilitación y función del [artículo 36 de la Ley 5/2014](https://www.boe.es/buscar/act.php?id=BOE-A-2014-3649#a36), no una fila salarial del convenio. La aplicación pide confirmar que se aplica este convenio con contrato ordinario y seleccionar el nivel reconocido del grupo 1. No equipara director de seguridad a director de operaciones ni a jefe de seguridad. Si el director trabaja para un banco, hospital u otra entidad con otro convenio, o tiene relación especial de alta dirección, este cálculo no cubre su contrato.
+**Director/a de seguridad** es una habilitación y función del [artículo 36 de la Ley 5/2014](https://www.boe.es/buscar/act.php?id=BOE-A-2014-3649#a36), no una fila salarial del convenio. Se retira de las tres calculadoras y se elimina el selector de equivalencias contractuales. Se mantienen únicamente categorías con tabla propia verificable.
 
 Nocturnidad: el anexo II, apartado 10, no da tarifa al grupo 1. Si se indican horas nocturnas, se exige la tarifa reconocida. Cero solo significa compensación por descanso o salario específicamente fijado para el trabajo nocturno, no ausencia automática de derecho. La residencia en Ceuta/Melilla aporta el 25% de la base, doce meses, sin extras y con incidencia en horas extraordinarias. Nochebuena/Nochevieja conserva la compensación del artículo 44 cuando el cuadrante registra esas noches.
 
-Se mantienen las calculadoras de nómina, finiquito, IT, cuadrante y PDF. Los nuevos perfiles calculan un mes completo a la jornada contractual. Los datos adicionales se muestran únicamente cuando afectan al supuesto: categoría contractual de director, cotización parcial, nocturnidad, mejoras pactadas, promedio vacacional o antigüedad consolidada.
+Se mantienen las calculadoras de nómina, finiquito, IT, cuadrante y PDF. Jefe de seguridad calcula un mes completo a la jornada contractual. Los datos adicionales se muestran únicamente cuando afectan al supuesto: cotización parcial, nocturnidad, mejoras pactadas, promedio vacacional o antigüedad consolidada.
 
 ### Límites del cálculo
 
 - Tablas y cotización de **2026**, sin extrapolar tipos a 2027–2030. Los incrementos futuros requieren revisar también cotizaciones y posibles garantías salariales.
 - El neto depende del IRPF indicado. Una mejora de empresa exige su paga extra completa y, si hay horas adicionales, el valor reconocido de esa hora.
 - Sueldos por encima del tope de cotización se detienen para revisar solidaridad: no se muestra un neto al que falten cuotas.
-- La media vacacional de estos perfiles no se inventa a partir del turno de un solo mes. Si no se aporta, el resultado advierte que no la incluye.
+- La media vacacional de jefe de seguridad no se inventa a partir del turno de un solo mes. Si no se aporta, el resultado advierte que no la incluye.
 - Finiquito: estimación con tablas y categoría estables; no reconstruye mejoras de empresa, promedios variables ni incidencias históricas. La cotización de vacaciones es orientativa y la exención de indemnización depende del cumplimiento de requisitos legales.
-- IT de los nuevos perfiles: base común real y días cotizados; en contingencia profesional, base reguladora diaria reconocida. Hospitalización desde el día de ingreso indicado; se distingue enfermedad profesional de accidente laboral. El cálculo sin fechas estima las cotizaciones por días y no reconstruye ajustes mensuales; no cubre parcial, recaídas ni situaciones especiales.
+- IT de jefe de seguridad: base común real y días cotizados; en contingencia profesional, base reguladora diaria reconocida. Hospitalización desde el día de ingreso indicado; se distingue enfermedad profesional de accidente laboral. El cálculo sin fechas estima las cotizaciones por días y no reconstruye ajustes mensuales; no cubre parcial, recaídas ni situaciones especiales.
 - [Cotización 2026, Orden PJC/297/2026](https://www.boe.es/buscar/act.php?id=BOE-A-2026-7296): grupo de cotización contractual, independiente del grupo profesional del convenio. En parcial se pide el grupo y se aplican los mínimos horarios correspondientes.
+
+## Residencia en Ceuta o Melilla: todas las categorías
+
+El artículo 43.i se refiere a las personas trabajadoras residentes, sin limitarlo al grupo 1. Se ofrece un interruptor independiente en nómina, finiquito e IT, desactivado inicialmente. No basta con prestar un servicio puntual en esas ciudades.
+
+- 25 % del salario base del nivel, ajustado a la jornada y periodo remunerado; no incluye antigüedad ni otros pluses en ese porcentaje.
+- En 2026, a jornada completa: vigilante/escolta/explosivos 290,32 €/mes; transporte 306,94 €; transporte conductor 321,39 €; jefe 455,96 €.
+- No se añade a las pagas de marzo, julio o Navidad. Sí se conserva durante las vacaciones y entra en cotización e IRPF y en la retribución anual usada para las horas adicionales.
+- Finiquito: se incluye en la valoración de vacaciones y doce mensualidades de la base indemnizatoria, sin inflar las tres pagas.
+- IT: se incluye en el salario de tablas para el complemento de accidente y, si falta la base real, en la estimación de base. Una base real aportada se utiliza directamente y no vuelve a incrementarse.
+- El cálculo manual y el cuadrante usan el mismo motor. Los tres PDF identifican la residencia y la nómina la desglosa como concepto separado.
 
 ## Lista completa de niveles del artículo 28
 
@@ -41,6 +52,6 @@ Son **64 niveles funcionales** en siete grupos. No son 64 modalidades distintas 
 
 ## Qué falta como categoría independiente
 
-Ya estaban los siete primeros niveles del grupo 4A (transporte con su opción de conductor). Se añade jefe de seguridad. Director de seguridad funciona como un perfil condicionado al contrato, no como una categoría salarial inventada. Los otros diez niveles del grupo 1 solo se pueden seleccionar como encuadramiento contractual de ese director, no como nuevas categorías principales.
+Ya estaban los siete primeros niveles del grupo 4A (transporte con su opción de conductor). Se añade jefe de seguridad. Director de seguridad no se incluye al carecer de fila salarial específica. Los otros diez niveles del grupo 1 no están habilitados en la calculadora.
 
 Quedan pendientes como accesos independientes esos diez niveles del grupo 1, todo el grupo 2, todo el grupo 3, guarda rural, los dos niveles del grupo 4B y todos los niveles de los grupos 5, 6 y 7. No se han activado los demás puestos en esta ampliación.

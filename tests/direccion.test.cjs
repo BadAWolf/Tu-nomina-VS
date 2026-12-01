@@ -12,19 +12,11 @@ test('Jefe: tabla BOE, tres extras, cotización independiente y neto con IRPF in
  assert.equal(nomina({pagas:3}).bruto,2417.60);
  assert.equal(nomina({anios:5}).antig,85.49);assert.equal(nomina({anios:10}).antig,170.98);
 });
-test('Director: no equivalencia automática ni cálculo con otro convenio o nivel inválido',()=>{
- for(const nivel of [undefined,'','otro','__proto__'])assert.throws(()=>nomina({categoria:'director_seguridad',convenioDireccion:'seguridad',nivelDireccion:nivel}),/Selecciona/);
- assert.throws(()=>nomina({categoria:'director_seguridad',convenioDireccion:'otro',nivelDireccion:'operaciones'}),/Confirma/);
+test('Solo se aceptan categorías con tabla propia; director no tiene equivalencia automática',()=>{
+ for(const categoria of ['director_seguridad','otro','__proto__'])assert.throws(()=>nomina({categoria}),/Selecciona una categoría/);
+ assert.equal(Object.keys(c.CATS).length,7);
 });
-test('Los once niveles contractuales conservan los importes exactos de los anexos',()=>{
- const rows=[['general',2265.77,107.75,2403.58,35640.27],['comercial',2044.81,96.62,2182.62,32325.87],['administrativo',2044.81,96.62,2182.62,32325.87],['operaciones',2044.81,96.62,2182.62,32325.87],['personal',2044.81,96.62,2182.62,32325.87],['jefe_personal',1823.83,85.49,1961.64,29011.17],['jefe_seguridad',1823.83,85.49,1961.64,29011.17],['master',1823.83,85.49,1961.64,29011.17],['grado',1602.80,74.36,1740.61,25695.72],['prevencion',1602.80,74.36,1740.61,25695.72],['delegado',1602.80,74.36,1740.61,25695.72]];
- for(const [nivel,salario,ant,total,anual]of rows){
-  const r=nomina({categoria:'director_seguridad',convenioDireccion:'seguridad',nivelDireccion:nivel});
-  assert.equal(r.base,salario,nivel);assert.equal(r.bruto,total,nivel);
-  assert.equal(c.calcAntig(5,'director_seguridad',false,nivel),ant,nivel);
-  assert.equal(Math.round((r.bruto*12+r.basePaga*3)*100)/100,anual,nivel);
- }
-});
+
 test('No se heredan peligrosidad, vestuario, responsable ni festivos de vigilancia',()=>{
  const a=nomina({}),b=nomina({responsable:true,conductor:true,horasFestivo:162});
  for(const k of ['responsable','pelig','vest','act','escolta','fest'])assert.equal(b[k],0,k);
@@ -105,16 +97,14 @@ test('UI: cambiar de vigilante a jefe borra responsable, oculta festivos y vuelv
   assert.equal(d.getElementById('hFest').disabled,false);
  }finally{w.close();}
 });
-test('UI: director necesita ambas elecciones; cambiar el nivel invalida resultado y PDF',()=>{
- const {w,d,set}=ui();try{
-  d.getElementById('btn-director_seguridad').click();set('hTTotal',162);w.calcNominaRegistrado();assert.equal(w.ctxPDF.nomina,null);
-  set('n-convenio-direccion','seguridad');set('n-nivel-direccion','operaciones');w.calcNominaRegistrado();
-  assert.equal(d.getElementById('r-bruto').textContent,'2182,62 €');assert.match(w.ctxPDF.nomina['Categoría'],/operaciones/);
-  const doc=w.construirPDF('nomina');assert.ok(doc.output('arraybuffer').byteLength>5000);
-  set('n-nivel-direccion','general');assert.equal(w.ctxPDF.nomina,null);
-  set('n-convenio-direccion','otro');w.calcNominaRegistrado();assert.equal(w.ctxPDF.nomina,null);
+test('UI: se retira director de las tres calculadoras y sus datos contractuales',()=>{
+ const {w,d}=ui();try{
+  for(const p of ['btn','fbtn','bbtn'])assert.equal(d.getElementById(p+'-director_seguridad'),null);
+  assert.equal(d.querySelectorAll('[id*=nivel-direccion],[id*=director-fields],[id*=convenio-direccion]').length,0);
+  assert.equal(d.querySelectorAll('.cat-btn').length,21);
  }finally{w.close();}
 });
+
 test('Cuadrante de jefe usa la misma tabla, pide nocturnidad y conserva calendario y neto en PDF',()=>{
  const {w,d,set}=ui();try{
   d.getElementById('btn-jefe_seguridad').click();w.CUAD={'2026-12':{1:{tramos:[{i:'22:00',f:'06:00'}]}}};w.calAnio=2026;w.calMes=11;
@@ -124,27 +114,25 @@ test('Cuadrante de jefe usa la misma tabla, pide nocturnidad y conserva calendar
  }finally{w.close();}
 });
 
-test('UI finiquito: director aplica el nivel confirmado y exporta la categoría sin responsable',()=>{
+test('UI finiquito: jefe conserva su tabla y exporta la categoría sin responsable',()=>{
  const {w,d,set}=ui();try{
-  d.getElementById('fbtn-director_seguridad').click();
+  d.getElementById('fbtn-jefe_seguridad').click();
   set('f-inicio','2025-01-01');set('f-fin','2026-12-31');set('f-tipodespido','objetivo');
-  w.calcFiniquitoRegistrado();assert.equal(w.ctxPDF.finiquito,null);
-  set('f-convenio-direccion','seguridad');set('f-nivel-direccion','jefe_seguridad');
   w.calcFiniquitoRegistrado();assert.equal(d.getElementById('fr-indem').textContent,'+2998,08 €');
   assert.equal(Object.hasOwn(w.ctxPDF.finiquito,'Responsable de equipo'),false);
   assert.match(w.ctxPDF.finiquito['Categoría'],/Jefe\/a de seguridad/);
   assert.ok(w.construirPDF('finiquito').output('arraybuffer').byteLength>5000);
-  set('f-nivel-direccion','general');assert.equal(w.ctxPDF.finiquito,null);
+  set('f-fin','2026-12-30');assert.equal(w.ctxPDF.finiquito,null);
  }finally{w.close();}
 });
 
 test('UI baja: exige base real, separa enfermedad profesional y conserva el cálculo en PDF',()=>{
  const {w,d,set}=ui();try{
-  d.getElementById('bbtn-director_seguridad').click();set('b-convenio-direccion','seguridad');set('b-nivel-direccion','operaciones');set('b-dias',30);
+  d.getElementById('bbtn-jefe_seguridad').click();set('b-dias',30);
   w.calcBajaRegistrado();assert.equal(w.ctxPDF.baja,null);
   set('b-baseManual',2700);set('b-tipo','profesional');w.calcBajaRegistrado();assert.equal(w.ctxPDF.baja,null);
   set('b-br-diaria',90);w.calcBajaRegistrado();assert.equal(d.getElementById('br-total-bruto').textContent,'2025,00 €');
-  assert.match(w.ctxPDF.baja['Categoría'],/operaciones/);assert.match(w.ctxPDF.baja['Tipo de baja'],/Enfermedad profesional/);
+  assert.match(w.ctxPDF.baja['Categoría'],/Jefe/);assert.match(w.ctxPDF.baja['Tipo de baja'],/Enfermedad profesional/);
   assert.ok(w.construirPDF('baja').output('arraybuffer').byteLength>5000);
   d.getElementById('bbtn-sin_arma').click();assert.equal(w.ctxPDF.baja,null);assert.equal(d.getElementById('b-tipo').value,'comun');
  }finally{w.close();}

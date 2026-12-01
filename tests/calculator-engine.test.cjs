@@ -145,11 +145,6 @@ test('Category buttons show the gross of a full month, as the payroll calculates
   for(const prefix of ['btn','fbtn','bbtn'])for(const categoria of Object.keys(c.CATS)){
     const shown=html.match(new RegExp('id="'+prefix+'-'+categoria+'">[^<]*<span class="cat-salary">([^<]*)</span>'));
     assert.ok(shown,prefix+'-'+categoria);
-    if(c.CATS[categoria].requiereNivel){
-      assert.equal(shown[1],'Según categoría del contrato');
-      assert.throws(()=>nomina({categoria}),/Confirma/);
-      continue;
-    }
     assert.equal(shown[1],euros(nomina({categoria}).bruto)+' € brutos/mes',prefix+'-'+categoria);
   }
 });
