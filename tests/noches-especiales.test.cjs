@@ -8,7 +8,7 @@ function ui(){
  const w=new JSDOM(fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),{url:'http://localhost:4196',runScripts:'outside-only'}).window;
  w.matchMedia=()=>({matches:false});w.HTMLElement.prototype.scrollIntoView=()=>{};w.alert=message=>{throw Error(message);};w.jspdf={jsPDF};
  require('./load-calculator.cjs')(w);w.document.dispatchEvent(new w.Event('DOMContentLoaded'));w.eval(fs.readFileSync(path.join(__dirname,'../pdf-layout.js'),'utf8'));w.guardarOCompartir=()=>{};
- const d=w.document,set=(id,val)=>{d.getElementById(id).value=val;d.getElementById(id).dispatchEvent(new w.Event('change',{bubbles:true}));};
+ const d=w.document,set=(id,val)=>{if(d.getElementById(id).type==='checkbox')d.getElementById(id).checked=val;else d.getElementById(id).value=val;d.getElementById(id).dispatchEvent(new w.Event('change',{bubbles:true}));};
  const calendar=(data,a=2026,m=11)=>{w.CUAD=data;w.calAnio=a;w.calMes=m;w.MODO_HORAS='cuadrante';w.pintarCalendario();};
  return {w,d,set,calendar};
 }
@@ -46,16 +46,31 @@ test('Diferentes tramos de la misma noche no multiplican el plus',()=>{
   assert.equal(w.nochesNavidadFormulario().length,2);w.calcNominaRegistrado();assert.equal(w.document.getElementById('r-nochebuena').textContent,'+83,48 €');assert.equal(w.document.getElementById('r-nochevieja').textContent,'+83,48 €');
  }finally{w.close();}
 });
-test('Manual: solo muestra las noches del mes, exige horas y no conserva un plus oculto',()=>{
+test('Manual: interruptores sin elegir mes; desactivar borra descanso y resultado',()=>{
  const {w,d,set}=ui();try{
-  set('n-mes-manual',11);assert.equal(d.getElementById('n-especial-card').hidden,false);
-  set('hTTotal',162);set('n-especial-24','cobro');w.calcNominaRegistrado();assert.equal(w.ctxPDF.nomina,null);
+  assert.equal(d.getElementById('n-mes-manual'),null);assert.equal(d.getElementById('n-especial-card').hidden,false);
+  assert.equal(d.getElementById('n-especial-opciones-24').hidden,true);
+  set('hTTotal',162);set('n-especial-24',true);w.calcNominaRegistrado();assert.equal(w.ctxPDF.nomina,null);
+  assert.equal(d.getElementById('n-especial-opciones-24').hidden,false);
   set('hNoc',8);w.calcNominaRegistrado();assert.equal(d.getElementById('r-nochebuena').textContent,'+83,48 €');
-  set('n-mes-manual',9);assert.equal(w.ctxPDF.nomina,null);assert.equal(d.getElementById('n-especial-card').hidden,true);
-  w.calcNominaRegistrado();assert.equal(d.getElementById('row-nochebuena').style.display,'none');
-  set('n-mes-manual',11);assert.equal(d.getElementById('n-especial-24').value,'no');
+  set('n-especial-descanso-24',true);w.calcNominaRegistrado();assert.equal(d.getElementById('row-nochebuena').style.display,'none');
+  assert.match(w.ctxPDF.nomina['Noches especiales'],/descanso compensatorio/);
+  set('n-especial-24',false);assert.equal(w.ctxPDF.nomina,null);assert.equal(d.getElementById('n-especial-opciones-24').hidden,true);
+  assert.equal(d.getElementById('n-especial-descanso-24').checked,false);
+  set('n-especial-24',true);w.calcNominaRegistrado();assert.equal(d.getElementById('r-nochebuena').textContent,'+83,48 €');
  }finally{w.close();}
 });
+
+test('Manual: Año Nuevo de enero mantiene la tarifa de 2025 y no mezcla dos nóminas',()=>{
+ const {w,d,set}=ui();try{
+  set('hTTotal',162);set('hNoc',16);set('n-especial-31',true);set('n-especial-anio',2025);w.calcNominaRegistrado();
+  assert.equal(d.getElementById('r-nochevieja').textContent,'+81,05 €');assert.match(w.ctxPDF.nomina['Noches especiales'],/Nochevieja 2025/);
+  assert.equal(Object.hasOwn(w.ctxPDF.nomina,'Mes'),false);
+  set('n-especial-24',true);w.calcNominaRegistrado();assert.equal(w.ctxPDF.nomina,null);assert.match(d.getElementById('errorBox').textContent,/misma nómina/);
+  set('n-especial-anio',2026);w.calcNominaRegistrado();assert.equal(d.getElementById('r-nochevieja').textContent,'+83,48 €');assert.equal(d.getElementById('r-nochebuena').textContent,'+83,48 €');
+ }finally{w.close();}
+});
+
 test('Descanso en cuadrante se guarda, se respeta al editar el turno y aparece en PDF',()=>{
  const {w,d,calendar}=ui();try{
   calendar({'2026-12':{24:{tramos:[{i:'22:00',f:'06:00'}]},31:{tramos:[{i:'22:00',f:'06:00'}]}}});
@@ -71,8 +86,21 @@ test('Descanso en cuadrante se guarda, se respeta al editar el turno y aparece e
 test('Cambiar cuadrante a manual traslada las noches sin duplicarlas ni perder el descanso',()=>{
  const {w,d,calendar}=ui();try{
   calendar({'2026-12':{24:{tramos:[{i:'22:00',f:'06:00'}],descansoNavidad:true},31:{tramos:[{i:'22:00',f:'06:00'}]}}});
-  d.getElementById('modo-manual').click();assert.equal(d.getElementById('n-mes-manual').value,'11');
-  assert.equal(d.getElementById('n-especial-24').value,'descanso');assert.equal(d.getElementById('n-especial-31').value,'cobro');
+  d.getElementById('modo-manual').click();assert.equal(d.getElementById('n-especial-anio').value,'2026');
+  assert.equal(d.getElementById('n-especial-24').checked,true);assert.equal(d.getElementById('n-especial-descanso-24').checked,true);assert.equal(d.getElementById('n-especial-31').checked,true);
   w.calcNominaRegistrado();assert.equal(d.getElementById('r-nochevieja').textContent,'+83,48 €');
+ }finally{w.close();}
+});
+
+test('Pasar de cuadrante a manual conserva enero, y octubre no arrastra noches especiales',()=>{
+ const {w,d,calendar}=ui();try{
+  calendar({'2026-01':{1:{tramos:[{i:'00:00',f:'06:00'}]}}},2026,0);
+  d.getElementById('modo-manual').click();assert.equal(d.getElementById('n-especial-31').checked,true);
+  assert.equal(d.getElementById('n-especial-anio').value,'2025');w.calcNominaRegistrado();
+  assert.equal(d.getElementById('r-nochevieja').textContent,'+81,05 €');
+  calendar({'2026-10':{31:{tramos:[{i:'22:00',f:'06:00'}]}}},2026,9);
+  assert.equal(d.getElementById('n-especial-card').hidden,true);
+  d.getElementById('modo-manual').click();assert.equal(w.nochesNavidadFormulario().length,0);
+  assert.equal(d.getElementById('n-especial-31').checked,false);
  }finally{w.close();}
 });

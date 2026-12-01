@@ -108,8 +108,8 @@
           return {lines,detail:true,height:lines.length*3.5+3};
         })];
         // A short note can use the free space under earnings on the same sheet.
-        if(inlineDetails&&start+height(columns[0])+5+height(notes)<=limit){
-          columns[0].push({height:5},...notes);notesInCalendar=true;
+        if(inlineDetails&&start+height(columns[0])+4+height(notes)<=limit){
+          columns[0].push({height:4},...notes);notesInCalendar=true;
         }
       }
       const pages=[start,start];

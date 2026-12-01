@@ -304,8 +304,8 @@ html.nv-signed-in .topbar-member{display:inline-flex;}
 .vac-auto-nota{margin:.6rem 0 0;padding-left:.8rem;border-left:2px solid var(--goldline);color:var(--text2);font-size:var(--type-note);line-height:1.6;}
 .vac-auto-nota[hidden]{display:none;}
 
-/* Reutiliza la escala común de texto y controles también en los cargos de dirección. */
-.puesto-card>.field,.puesto-card>.switch-row{margin-top:1rem;}
+/* Reutiliza la escala común de texto y controles también en los mandos. */
+.puesto-card>.field~.field,.puesto-card>.switch-row{margin-top:1rem;}
 .puesto-card .field-hint{margin-bottom:.75rem;}
 .puesto-check{display:flex;align-items:flex-start;gap:.65rem;font-size:var(--type-body);line-height:1.5;}
 .puesto-check input{flex:0 0 auto;width:1.15rem;height:1.15rem;margin-top:.2rem;accent-color:var(--gold);}
@@ -315,3 +315,8 @@ html.nv-signed-in .topbar-member{display:inline-flex;}
 .special-night-choice{padding:.75rem 0;border-top:1px solid var(--border);}
 .special-night-choice label{display:flex;align-items:center;gap:.65rem;min-height:44px;font-size:var(--type-note);}
 .special-night-choice input{width:1.15rem;height:1.15rem;accent-color:var(--gold);flex:0 0 auto;}
+
+.special-night-manual+.special-night-manual{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);}
+.special-night-options{margin-top:.65rem;}
+.special-night-options .puesto-check{min-height:44px;align-items:center;font-size:var(--type-note);}
+.special-night-options .puesto-check input{margin-top:0;}

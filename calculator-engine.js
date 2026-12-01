@@ -10,18 +10,20 @@ var CATS = {
   explosivos:{salBase:1161.28,pelig:210.55,act:40.17, trans:137.81,vest:112.25,nocH:1.26},
   fondos:    {salBase:1227.74,pelig:179.90,act:210.19,trans:137.81,vest:113.27,nocH:1.27,cBase:1285.55,cVest:114.56,cNoc:1.36},
   tr_explo:  {salBase:1227.74,pelig:191.59,act:152.44,trans:137.81,vest:113.27,nocH:1.27,cBase:1285.55,cVest:114.56,cNoc:1.36},
-  jefe_seguridad:{salBase:1823.83,pelig:0,act:0,trans:137.81,vest:0,nocH:0}
+  jefe_seguridad:{salBase:1823.83,pelig:0,act:0,trans:137.81,vest:0,nocH:0},
+  inspector:{salBase:1516.11,pelig:0,act:29.79,trans:137.81,vest:0,nocH:1.44}
 };
-var QUINQUENIO = {sin_arma:45.86,con_arma:45.86,escolta:45.86,explosivos:45.86,fondos:46.59,tr_explo:46.59,jefe_seguridad:85.49};
-function esJefeSeguridad(categoria){return categoria==='jefe_seguridad';}
+var QUINQUENIO = {sin_arma:45.86,con_arma:45.86,escolta:45.86,explosivos:45.86,fondos:46.59,tr_explo:46.59,jefe_seguridad:85.49,inspector:57.84};
+function esMando(categoria){return categoria==='jefe_seguridad'||categoria==='inspector';}
+function requiereTarifaNocturna(categoria){return categoria==='jefe_seguridad';}
 function numeroPuesto(value,label,max){
   if(value===null||value===undefined||value===''||!Number.isFinite(Number(value))||Number(value)<0||Number(value)>(max||100000))throw new RangeError('Indica '+label+' según tu nómina o acuerdo.');
   return Number(value);
 }
-function antigJefe(o,anios){
+function antigMando(o,anios){
   return anios>=30?numeroPuesto(o.antiguedadReconocida,'la antigüedad mensual reconocida a jornada completa',3000):calcAntig(anios,o.categoria,false);
 }
-function validarJefe(o){
+function validarMando(o){
   if(o.anio!==undefined&&o.anio!==2026)throw new RangeError('Estas tablas y cotizaciones son de 2026. Elige un periodo de 2026.');
 }
 var JORNADA=162, HORAS_ANUALES=1782, PLUS_FEST=1.02, PLUS_NOCHE_ESPECIAL=83.48;
@@ -51,7 +53,7 @@ function catEf(k,esCond){
   if(esCond&&c.cBase)return {salBase:c.cBase,pelig:c.pelig,act:c.act,trans:c.trans,vest:c.cVest,nocH:c.cNoc,esc:0};
   return {salBase:c.salBase,pelig:c.pelig,act:c.act||0,trans:c.trans,vest:c.vest,nocH:c.nocH,esc:c.esc||0};
 }
-function tienePlusFestivo(categoria){return !['fondos','tr_explo','jefe_seguridad'].includes(categoria);}
+function tienePlusFestivo(categoria){return !['fondos','tr_explo','jefe_seguridad','inspector'].includes(categoria);}
 function r2(n){var centimos=Math.abs(n)*100;return Math.sign(n)*Math.round(centimos+Number.EPSILON*Math.max(1,centimos))/100;}
 function calcAntig(a,cat,conductor){return r2(Math.floor(a/5)*(conductor&&CATS[cat].cBase?50.23:QUINQUENIO[cat]));}
 // Art. 53: valor de la hora ordinaria/extra = (12 mensualidades + 3 pagas) ÷ 1.782 h.
@@ -59,37 +61,37 @@ function calcHoraExtra(sb,p,act,ant,esc){
   return r2(((sb+p+act+ant)*15+(esc||0)*12)/HORAS_ANUALES);
 }
 function calcularNomina(o){
-  var jefe=esJefeSeguridad(o.categoria);
-  if(jefe)validarJefe(o);
+  var mando=esMando(o.categoria);
+  if(mando)validarMando(o);
   var cat=catEf(o.categoria,o.conductor);
   var hp=o.jornada==='parcial'?o.horasContrato:JORNADA;
   var ratio=hp/JORNADA;
   var hVac=r2(o.diasVac*hp/31);
   var hJor=r2(o.horas+hVac);                       // jornada computable del mes
   // Jornada completa: mes entero. Parcial y días sueltos: en proporción a las horas.
-  var factor=!jefe&&o.jornada!=='completa'&&hJor<hp?hJor/hp:1;
+  var factor=!mando&&o.jornada!=='completa'&&hJor<hp?hJor/hp:1;
   var f=ratio*factor;
-  var ant=jefe?antigJefe(o,o.anios):calcAntig(o.anios,o.categoria,o.conductor);
+  var ant=mando?antigMando(o,o.anios):calcAntig(o.anios,o.categoria,o.conductor);
   var r={hp:hp,ratio:ratio,factor:factor,hVac:hVac,hJor:hJor,quinquenios:Math.floor(o.anios/5)};
   r.base=r2(cat.salBase*f); r.pelig=r2(cat.pelig*f); r.act=r2(cat.act*f);
   r.escolta=r2(cat.esc*f); r.trans=r2(cat.trans*f); r.vest=r2(cat.vest*f);
   r.antig=r2(ant*f);
-  r.responsable=!jefe&&o.responsable?r2(cat.salBase*0.10*f):0;
+  r.responsable=!mando&&o.responsable?r2(cat.salBase*0.10*f):0;
   r.residencia=o.residencia?r2(cat.salBase*.25*f):0;
   r.plusServicio=r2(o.plusServicio||0);
   // Hora extra (jornada completa) u hora complementaria (parcial): mismo valor de hora.
-  r.valorHora=r2(calcHoraExtra(cat.salBase,cat.pelig,cat.act,ant,cat.esc)+(!jefe&&o.responsable?cat.salBase*0.10*12/HORAS_ANUALES:0));
+  r.valorHora=r2(calcHoraExtra(cat.salBase,cat.pelig,cat.act,ant,cat.esc)+(!mando&&o.responsable?cat.salBase*0.10*12/HORAS_ANUALES:0));
   // La residencia se cobra en doce mensualidades, sin repercusión en las extras.
   // Se calcula desde el salario anual antes de redondear el valor de la hora.
   if(o.residencia)r.valorHora=r2(((cat.salBase+cat.pelig+cat.act+ant)*15+
-    (cat.esc+(!jefe&&o.responsable?cat.salBase*.10:0)+cat.salBase*.25)*12)/HORAS_ANUALES);
+    (cat.esc+(!mando&&o.responsable?cat.salBase*.10:0)+cat.salBase*.25)*12)/HORAS_ANUALES);
   r.horasExtra=Math.max(0,r2(hJor-hp));
-  if(jefe&&r.horasExtra>0&&(o.jornada==='parcial'||r.plusServicio>0)){
+  if(mando&&r.horasExtra>0&&(o.jornada==='parcial'||r.plusServicio>0)){
     r.valorHora=numeroPuesto(o.tarifaAdicional,'el valor reconocido de la hora adicional',1000);
     if(!r.valorHora)throw new RangeError('El valor de la hora adicional debe ser mayor que cero.');
   }
   r.extra=r2(r.horasExtra*r.valorHora);
-  r.nocheTarifa=jefe&&o.horasNoche>0?numeroPuesto(o.tarifaNocturna,'la tarifa de nocturnidad reconocida (0 solo si se compensa de otra forma)',100):cat.nocH;
+  r.nocheTarifa=requiereTarifaNocturna(o.categoria)&&o.horasNoche>0?numeroPuesto(o.tarifaNocturna,'la tarifa de nocturnidad reconocida (0 solo si se compensa de otra forma)',100):cat.nocH;
   r.noche=r2(o.horasNoche*r.nocheTarifa);
   r.festAplicable=tienePlusFestivo(o.categoria);
   r.fest=r.festAplicable?r2(o.horasFestivo*PLUS_FEST):0;
@@ -101,10 +103,10 @@ function calcularNomina(o){
   r.vacPlus=0;
   if(o.diasVac>0){
     if(o.mediaPlusVac>0)r.vacPlus=r2(o.mediaPlusVac/31*o.diasVac);
-    else if(!jefe&&diasMes>o.diasVac)r.vacPlus=r2((r.noche+r.fest)*o.diasVac/(diasMes-o.diasVac));
+    else if(!mando&&diasMes>o.diasVac)r.vacPlus=r2((r.noche+r.fest)*o.diasVac/(diasMes-o.diasVac));
   }
   r.basePaga=r2((cat.salBase+cat.act+ant+cat.pelig)*ratio);
-  if(jefe&&r.plusServicio>0){
+  if(mando&&r.plusServicio>0){
     var pagaReal=numeroPuesto(o.pagaReconocida,'el importe completo de una paga extra para tu jornada');
     if(pagaReal<r.basePaga)throw new RangeError('La paga reconocida no puede ser inferior al mínimo de tablas más antigüedad para tu jornada.');
     r.basePaga=pagaReal;
@@ -115,7 +117,7 @@ function calcularNomina(o){
     r.residencia+r.vacPlus+r.extra+r.noche+r.fest+r.navidad+r.prorrata);
   // La base de cotización incluye siempre la parte de las 3 pagas, prorrateadas o no.
   var baseCot=r2(r.bruto+r2((3-o.pagas)*r.basePaga*factor/12));
-  if(jefe){
+  if(mando){
     // CC y CP se topan por separado: las horas extra no reducen la base CC.
     // Se detiene el supuesto de solidaridad, no se presenta un neto incompleto.
     if(baseCot>BASE_MAXIMA)throw new RangeError('La remuneración cotizable supera 5.101,20 € al mes. Hay que revisar topes y cotización de solidaridad con tu nómina; no se puede dar un neto fiable con este formulario.');
@@ -168,13 +170,13 @@ function propPaga(d1,d2,paga){
   return Math.min(1,sol/devDias)+pendiente;
 }
 function calcularFiniquito(o){
-  var jefe=esJefeSeguridad(o.categoria);
-  if(jefe){validarJefe(o);if(o.fin.slice(0,4)!=='2026')throw new RangeError('El fin del contrato debe estar en 2026 para utilizar estas tablas.');}
+  var mando=esMando(o.categoria);
+  if(mando){validarMando(o);if(o.fin.slice(0,4)!=='2026')throw new RangeError('El fin del contrato debe estar en 2026 para utilizar estas tablas.');}
   var cat=catEf(o.categoria,o.conductor);
   var hp=o.jornada==='completa'?JORNADA:o.horasContrato,ratio=hp/JORNADA;
   var r={dias:VigilanteRules.days(o.inicio,o.fin),aniosAnt:VigilanteRules.seniorityYears(o.inicio,o.fin)};
-  var ant=jefe?antigJefe(o,r.aniosAnt):calcAntig(r.aniosAnt,o.categoria,o.conductor);
-  var responsableMes=!jefe&&o.responsable?cat.salBase*0.10*ratio:0;
+  var ant=mando?antigMando(o,r.aniosAnt):calcAntig(r.aniosAnt,o.categoria,o.conductor);
+  var responsableMes=!mando&&o.responsable?cat.salBase*0.10*ratio:0;
   var residencia=o.residencia?cat.salBase*.25*ratio:0;
   // Salario de un mes completo (para valorar las vacaciones) y base de una paga extra.
   var mes=(cat.salBase+cat.pelig+cat.act+cat.esc+cat.trans+cat.vest+ant)*ratio+responsableMes+residencia;
@@ -214,14 +216,14 @@ function porcentajeBaja(day,tipo,nbaja){
   return VigilanteRules.illnessRate(day,nbaja,nbaja===1);
 }
 function calcularBaja(o){
-  var jefe=esJefeSeguridad(o.categoria);
-  if(jefe)validarJefe(o);
+  var mando=esMando(o.categoria);
+  if(mando)validarMando(o);
   var cat=catEf(o.categoria,o.conductor);
-  var ant=jefe?antigJefe(o,o.anios):calcAntig(o.anios,o.categoria,o.conductor);
+  var ant=mando?antigMando(o,o.anios):calcAntig(o.anios,o.categoria,o.conductor);
   // Art. 43.i: forma parte del salario de tablas. Una base real aportada ya
   // incluye el complemento: solo se añade a la estimación y al salario garantizado.
   var tabla=r2(cat.salBase+cat.pelig+cat.act+cat.esc+cat.trans+cat.vest+ant+(o.residencia?cat.salBase*.25:0));
-  if(jefe)return calcularBajaJefe(o,tabla);
+  if(mando)return calcularBajaMando(o,tabla);
   var prorrata=r2((cat.salBase+cat.pelig+cat.act+ant)*3/12);
   var r={estimada:!(o.baseMensual>0)};
   r.baseMensual=o.baseMensual>0?r2(o.baseMensual):r2(tabla+prorrata);
@@ -247,9 +249,9 @@ function calcularBaja(o){
   return r;
 }
 
-// Jefe de seguridad usa bases reales: las tablas no permiten deducir
+// Los mandos usan bases reales: las tablas no permiten deducir
 // las mejoras de empresa. No se redondea la base diaria antes de multiplicar.
-function calcularBajaJefe(o,tabla){
+function calcularBajaMando(o,tabla){
   var base=numeroPuesto(o.baseMensual,'la base de contingencias comunes de tu nómina anterior');
   var diasCot=numeroPuesto(o.diasCotizados,'los días cotizados de esa base',31);
   if(!base||!Number.isInteger(diasCot)||diasCot<1)throw new RangeError('Indica la base real y sus días cotizados (de 1 a 31).');
@@ -284,7 +286,7 @@ function calcularBajaJefe(o,tabla){
 }
 
 var api={CATS:CATS,JORNADA:JORNADA,catEf:catEf,tienePlusFestivo:tienePlusFestivo,calcAntig:calcAntig,
-  esJefeSeguridad:esJefeSeguridad,importeNocheEspecial:importeNocheEspecial,
+  esMando:esMando,requiereTarifaNocturna:requiereTarifaNocturna,importeNocheEspecial:importeNocheEspecial,
   calcularNomina:calcularNomina,calcularFiniquito:calcularFiniquito,vacacionesGeneradas:vacacionesGeneradas,calcularBaja:calcularBaja};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.VigilanteCalc=Object.freeze(api);
 })(typeof window==='object'?window:globalThis);

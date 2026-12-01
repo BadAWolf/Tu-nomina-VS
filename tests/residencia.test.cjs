@@ -9,7 +9,7 @@ const nomina=o=>c.calcularNomina({...base,...o});
 test('Residencia: importes BOE de todas las categorías y variantes de conductor',()=>{
  for(const [categoria,conductor,importe] of [
   ['sin_arma',false,290.32],['con_arma',false,290.32],['escolta',false,290.32],['explosivos',false,290.32],
-  ['fondos',false,306.94],['tr_explo',false,306.94],['fondos',true,321.39],['tr_explo',true,321.39],['jefe_seguridad',false,455.96]
+  ['fondos',false,306.94],['tr_explo',false,306.94],['fondos',true,321.39],['tr_explo',true,321.39],['jefe_seguridad',false,455.96],['inspector',false,379.03]
  ]){
   const normal=nomina({categoria,conductor}),r=nomina({categoria,conductor,residencia:true});
   assert.equal(r.residencia,importe,categoria+' '+conductor);
@@ -80,7 +80,7 @@ function ui(){
  const d=w.document,set=(id,val)=>{const e=d.getElementById(id);if(e.type==='checkbox')e.checked=val;else e.value=val;e.dispatchEvent(new w.Event('input',{bubbles:true}));e.dispatchEvent(new w.Event('change',{bubbles:true}));};
  return {w,d,set};
 }
-test('UI: residencia es accesible para las siete categorías en las tres calculadoras',()=>{
+test('UI: residencia es accesible para todas las categorías en las tres calculadoras',()=>{
  const {w,d}=ui();try{
   for(const [p,btn]of [['n','btn'],['f','fbtn'],['b','bbtn']])for(const categoria of Object.keys(c.CATS)){
    d.getElementById(btn+'-'+categoria).click();

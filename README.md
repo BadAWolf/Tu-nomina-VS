@@ -37,7 +37,7 @@ Después de los esquemas de autenticación y marketing, `marketing-profile-schem
 
 Nochebuena y Nochevieja se eligen en modo manual según el mes y se detectan automáticamente en el cuadrante. Cada plus aparece por separado en resultados y PDF; el descanso acordado excluye su importe. Criterios de horario, cambio de año y fuentes en [Noches especiales](admin/NOCHES-ESPECIALES.md).
 
-**Ampliación de diciembre de 2026:** se añade jefe/a de seguridad, con tabla propia. Director/a de seguridad no se ofrece como categoría al no tener una fila salarial específica en el convenio. El plus de residencia en Ceuta/Melilla está disponible para todas las categorías en nómina, finiquito e IT: 25 % de la base, sin pagas extra. Los datos, límites y la lista completa de 64 niveles están en [Categorías del convenio](admin/CATEGORIAS-CONVENIO.md). Pruebas específicas: `tests/direccion.test.cjs` y `tests/residencia.test.cjs`.
+**Ampliación de diciembre de 2026:** se añaden jefe/a de seguridad e inspector/a, con sus tablas propias. Director/a de seguridad no se ofrece como categoría al no tener una fila salarial específica en el convenio. El plus de residencia en Ceuta/Melilla está disponible para todas las categorías en nómina, finiquito e IT: 25 % de la base, sin pagas extra. Los datos, límites y la lista completa de 64 niveles están en [Categorías del convenio](admin/CATEGORIAS-CONVENIO.md). Pruebas específicas: `tests/direccion.test.cjs`, `tests/inspector.test.cjs` y `tests/residencia.test.cjs`.
 
 Los formularios son cortos a propósito: se piden solo los datos que una persona conoce sin mirar varias nóminas. El motor está en `calculator-engine.js`, sin acceso al DOM, y usa las tablas de 2026 y las reglas de `calculation-rules.js`.
 
