@@ -26,7 +26,7 @@
   function create(options) {
     const doc = new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
     const W=210, M=18, A=W-2*M, bottom=265;
-    let y=0;
+    let y=0,notesInCalendar=false;
     doc.setProperties({title:clean(options.title)+' - Nómina Vigilante',author:'Nómina Vigilante',creator:'calculadoravigilante.com',subject:'Estimación orientativa'});
     function font(size, weight='normal', color=C.TXT) {
       doc.setFont('helvetica',weight); doc.setFontSize(size); doc.setTextColor(...color);
@@ -102,6 +102,16 @@
       // Use the space under deductions for the inputs if they remain readable.
       const inlineDetails=start+height(columns[1])+5+height(details)<=limit;
       if(inlineDetails)columns[1].push({height:5},...details);
+      if(options.notes?.length){
+        const notes=[heading('Alcance de la estimación'),...options.notes.map(note=>{
+          font(7.5);const lines=doc.splitTextToSize(clean(note),width);
+          return {lines,detail:true,height:lines.length*3.5+3};
+        })];
+        // A short note can use the free space under earnings on the same sheet.
+        if(inlineDetails&&start+height(columns[0])+5+height(notes)<=limit){
+          columns[0].push({height:5},...notes);notesInCalendar=true;
+        }
+      }
       const pages=[start,start];
       function drawColumn(items,column){
         let page=1,cy=start;const x=M+column*(width+gap);
@@ -129,6 +139,12 @@
       font(9,'bold',C.ORO);doc.text('NETO ESTIMADO A COBRAR',M+5,y+8);
       font(7.5,'normal',C.MUT);doc.text('Según tu horario y los datos introducidos',M+5,y+15);
       font(23,'bold',C.ORO);doc.text(clean(options.net),W-M-5,y+14,{align:'right'});
+      // Reserve the entire result box before any following explanatory notes.
+      y+=28;
+      if(inlineDetails&&options.notes?.length&&!notesInCalendar&&doc.getNumberOfPages()>1){
+        // Overflow columns already occupy the continuation pages.
+        doc.addPage();header(options.title,true);
+      }
       if(!inlineDetails){
         doc.addPage();header('Datos de tu nómina');
         Object.entries(options.data).forEach(([key,value])=>{
@@ -172,7 +188,7 @@
       y+=5;
     });
     }
-    if(options.notes?.length){
+    if(options.notes?.length&&!notesInCalendar){
       section('Alcance de la estimación');
       options.notes.forEach(note=>{
         font(8,'normal',C.MUT);

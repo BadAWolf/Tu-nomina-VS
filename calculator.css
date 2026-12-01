@@ -303,3 +303,10 @@ html.nv-signed-in .topbar-member{display:inline-flex;}
 #f-vacas.vac-auto-valor{background:var(--goldbg);border-color:var(--goldline);color:var(--gold);font-weight:700;cursor:default;}
 .vac-auto-nota{margin:.6rem 0 0;padding-left:.8rem;border-left:2px solid var(--goldline);color:var(--text2);font-size:var(--type-note);line-height:1.6;}
 .vac-auto-nota[hidden]{display:none;}
+
+/* Reutiliza la escala común de texto y controles también en los cargos de dirección. */
+.direction-card>.field,.direction-card>.switch-row{margin-top:1rem;}
+.direction-card .field-hint{margin-bottom:.75rem;}
+.direction-check{display:flex;align-items:flex-start;gap:.65rem;font-size:var(--type-body);line-height:1.5;}
+.direction-check input{flex:0 0 auto;width:1.15rem;height:1.15rem;margin-top:.2rem;accent-color:var(--gold);}
+.direction-card[hidden],.direction-card [hidden]{display:none!important;}

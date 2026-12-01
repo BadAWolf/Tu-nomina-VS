@@ -35,6 +35,8 @@ Después de los esquemas de autenticación y marketing, `marketing-profile-schem
 
 ## Cálculos
 
+**Ampliación de diciembre de 2026:** se añaden jefe/a de seguridad y director/a de seguridad. El segundo exige confirmar convenio y nivel contractual; no tiene una fila salarial propia. Los datos, complementos, límites y la lista completa de 64 niveles están en [Categorías del convenio](admin/CATEGORIAS-CONVENIO.md). Las pruebas específicas están en `tests/direccion.test.cjs`.
+
 Los formularios son cortos a propósito: se piden solo los datos que una persona conoce sin mirar varias nóminas. El motor está en `calculator-engine.js`, sin acceso al DOM, y usa las tablas de 2026 y las reglas de `calculation-rules.js`.
 
 - **Nómina.** Categoría, jornada (completa: mes entero; parcial: con sus horas, en proporción), responsable de equipo (10 % del salario base), plus de servicio, antigüedad, horas (a mano o con el cuadrante), vacaciones, pagas prorrateadas e IRPF. En parcial, menos horas se pagan en proporción; las horas por encima son extra en jornada completa y complementarias en jornada parcial, con el mismo valor de hora del convenio. Las vacaciones cuentan como horas de jornada (horas de contrato ÷ 31 por día) y, si se indica, se añade la media de pluses habituales ÷ 31 por día.

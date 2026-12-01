@@ -82,6 +82,19 @@ test('Long calendar breakdown continues without losing rows and keeps net on the
   assert.ok(calls.every(c=>c.y<=289));
  }finally{w.close();}
 });
+test('Calendar scope notes never overlap the net box or overflow rows',()=>{
+ for(const count of [3,45]){
+ const {w}=setup();try{
+  const calls=[];w.jspdf.jsPDF=function(options){const doc=new jsPDF(options),text=doc.text.bind(doc);doc.text=(value,x,y,...rest)=>{calls.push({text:[value].flat().join(' '),y,page:doc.internal.getCurrentPageInfo().pageNumber});return text(value,x,y,...rest);};return doc;};
+  w.VigilantePDF.create({title:'Tu nómina mensual',date:'01/12/2026',net:'1608,33 €',data:{Categoría:'Jefe de seguridad'},calendar:(doc,y)=>y+128,blocks:[{title:'Devengos',rows:Array.from({length:count},(_,i)=>({label:'Concepto '+i,value:'100,00 €'}))},{title:'Deducciones',rows:[{label:'IRPF',value:'196,16 €'}]}],notes:['Nota de alcance que debe poder leerse sin tapar ningún importe.']});
+  const net=calls.find(c=>c.text==='NETO ESTIMADO A COBRAR'),note=calls.find(c=>c.text.startsWith('Nota de alcance'));
+  assert.equal(net.page,1);assert.ok(note);
+  assert.ok(note.page>net.page||note.y<net.y-8||note.y>net.y+13);
+  if(count===45)assert.ok(note.page>Math.max(...calls.filter(c=>c.text.startsWith('Concepto ')).map(c=>c.page)));
+  assert.ok(calls.every(c=>c.y<=289));
+ }finally{w.close();}}
+});
+
 test('PDF keeps long data and concepts; repeats headers and footers across pages',()=>{
  const {w}=setup();try{
   const textCalls=[];
