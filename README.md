@@ -25,6 +25,25 @@ La nómina básica permite cálculos sin cuenta. Supabase gestiona cuentas verif
 
 La rama de trabajo y publicación es `main`. No se mantienen ramas ni carpetas de copia de la aplicación antigua. Git conserva el historial normal de cambios, que no forma parte de la web servida. `.gitignore` evita incorporar dependencias, secretos y archivos de copia.
 
+## Seguridad y uso del código
+
+El código y la identidad originales tienen reserva de derechos en `LICENSE.txt`;
+las dependencias conservan sus licencias. Publicar una web exige entregar HTML,
+CSS y JavaScript al navegador: estos archivos no pueden convertirse en secretos.
+La reserva de derechos no impide técnicamente las copias ni otorga exclusividad
+sobre fórmulas o funciones generales.
+
+Todas las páginas fijan las huellas de sus scripts mediante CSP y SRI. La excepción
+`unsafe-eval` y los recursos externos dinámicos se mantienen solo en las páginas
+que integran publicidad de Google. Las restricciones del navegador no sustituyen
+las políticas de acceso de la base de datos.
+
+Antes de publicar, ejecutar `npm audit`, `node admin/check-secrets.cjs` y `npm test`.
+La comprobación de secretos detecta patrones conocidos, no todos los posibles.
+GitHub ejecuta esas verificaciones en cada cambio; Dependabot propone revisiones
+semanales de dependencias, sin fusionarlas automáticamente. Las acciones se fijan
+por su identificador de versión inmutable y no conservan credenciales de Git.
+
 ## Desarrollo local
 
 Node.js 22. Instalar dependencias con `npm ci`; ejecutar `npm test`. Después de modificar cualquier script, ejecutar `node admin/build-ad-csp.cjs` para actualizar sus huellas SRI y la CSP, y subir el número `?v=` de los archivos cambiados para que los navegadores no usen la copia antigua. `npm run build:auth` reconstruye el cliente de Supabase. Servir la raíz con un servidor HTTP local. Las claves publicables están en `auth-config.js`; los secretos SMTP, OAuth y CAPTCHA pertenecen a los paneles de los proveedores y nunca al repositorio.

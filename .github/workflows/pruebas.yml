@@ -11,13 +11,18 @@ permissions:
 jobs:
   pruebas:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
+      - name: Comprobar dependencias y posibles secretos
+        run: npm audit --audit-level=low && node admin/check-secrets.cjs
       - name: npm test
         shell: bash
         run: |
@@ -32,3 +37,5 @@ jobs:
           exit "$status"
       - name: Las huellas SRI y la CSP coinciden con los scripts
         run: node admin/build-ad-csp.cjs && git diff --exit-code -- '*.html'
+      - name: Seguridad de la integración de correo
+        run: node --test admin/brevo/*.test.mjs

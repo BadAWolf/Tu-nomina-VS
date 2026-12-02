@@ -1,0 +1,19 @@
+Nómina Vigilante — calculadoravigilante.com
+Copyright (c) 2026 Carlos Adán Miro. Todos los derechos reservados.
+
+Salvo autorización expresa del titular o los usos permitidos por la ley, no se
+concede licencia para redistribuir, vender o explotar el código original, los
+textos originales, el diseño o el logotipo de este proyecto. La disponibilidad
+pública del repositorio no constituye una licencia de software libre.
+
+Se permite utilizar la calculadora y descargar y compartir los resultados propios
+conforme a las condiciones de la web. Esta reserva no limita las facultades de
+consulta y bifurcación que se conceden a GitHub y sus usuarios por sus condiciones,
+ni revoca derechos que se hubieran concedido previamente.
+
+Las bibliotecas, contenidos y recursos de terceros conservan sus propias licencias
+y derechos. Las licencias de las bibliotecas distribuidas figuran en vendor/.
+Esta reserva no atribuye exclusividad sobre leyes, convenios oficiales, hechos,
+fórmulas ni ideas o funcionalidades generales.
+
+Contacto para autorizaciones: badawolfprivado@gmail.com
