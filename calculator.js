@@ -916,7 +916,12 @@ function actualizarDatosPuesto(){
     if(aux)el(p+'-residencia').checked=false;
     if(p!=='f')el(p==='n'?'aniosAntiguedad':'b-anios').closest('.card').hidden=aux;
     if(p!=='b'){var paga=el(p==='n'?'paga-mar':'fpaga-mar');paga.hidden=aux;paga.disabled=aux;if(aux){paga.classList.remove('active');paga.setAttribute('aria-pressed','false');paga.querySelector('.paga-sub').textContent=p==='n'?'inactiva':'no prorrateada';}}
-    if(v.s){var input=el(v.s);input.closest('.card').querySelector('.switch-sub').textContent=aux?'74,48 €/mes a jornada completa, sin pagas extra':'Plus del 10% del salario base';input.closest('.card').hidden=mando;input.disabled=mando;if(mando)input.checked=false;}
+    if(v.s){
+      var input=el(v.s),card=input.closest('.card'),label=aux?'Soy responsable':'Soy responsable de equipo';
+      card.querySelector('.switch-text').textContent=label;input.setAttribute('aria-label',label);
+      card.querySelector('.switch-sub').textContent=aux?'Funciones de coordinación asignadas · 74,48 €/mes a jornada completa':'Plus del 10% del salario base';
+      card.hidden=mando;input.disabled=mando;if(mando)input.checked=false;
+    }
     var years=p==='n'?numero('aniosAntiguedad'):p==='b'?numero('b-anios'):VigilanteRules.validDate(valor('f-inicio'))&&VigilanteRules.validDate(valor('f-fin'))&&valor('f-fin')>=valor('f-inicio')?VigilanteRules.seniorityYears(valor('f-inicio'),valor('f-fin')):0;
     el(p+'-antig-reconocida-field').hidden=!mando||years<30;
     el(p+'-mando-card').hidden=(!mando&&!aux)||(p==='f'&&(!mando||years<30));
@@ -1182,8 +1187,9 @@ function calcNominaRegistrado(){
   }
   if(C.esAuxiliar(catActual)){
     delete ctxPDF.nomina['Antigüedad'];ctxPDF.nomina['Convenio']='Servicios auxiliares · 2026';ctxPDF.nomina['Complemento personal']=fmt(r.antig)+'/mes';
+    ctxPDF.nomina['Responsable']=ctxPDF.nomina['Responsable de equipo'];delete ctxPDF.nomina['Responsable de equipo'];
     el('n-notas-mando').hidden=false;
-    el('n-notas-mando').textContent='Mes completo según tu contrato. Dos pagas extra. Nocturnidad: solo horas efectivas de 22:00 a 06:00, hasta la jornada ordinaria. Complementos e IRPF según tus datos.'+(datos.diasVac>0?' Vacaciones: promedio mensual de pluses '+fmt(datos.mediaPlusVac)+' ÷ 31 × '+datos.diasVac+' días.':'')+' No incluye dietas, suplidos ni ayudas familiares.';
+    el('n-notas-mando').textContent='Mes completo según tu contrato. Nocturnidad: solo horas efectivas de 22:00 a 06:00, hasta la jornada ordinaria. Complementos e IRPF según tus datos.'+(datos.diasVac>0?' Vacaciones: promedio mensual de pluses '+fmt(datos.mediaPlusVac)+' ÷ 31 × '+datos.diasVac+' días.':'')+' No incluye dietas, suplidos ni ayudas familiares.';
   }
   irAResultado("resultado");
 }
@@ -1300,7 +1306,7 @@ function calcFiniquitoRegistrado(){
     el('f-notas-calculo').textContent+=' Estimación con tablas de 2026 y condiciones estables: no incluye mejoras contractuales ni medias de complementos variables. La cotización de vacaciones es orientativa; la exención de la indemnización depende del cumplimiento de los requisitos legales.';
     if(hayIndem&&datos.motivo!=='temporal')exento.textContent='Indemnización bruta calculada sobre '+fmt(r.salarioAnual)+' al año. No se aplica retención: la exención fiscal requiere cumplir los límites y requisitos legales.';
   }
-  if(C.esAuxiliar(fcatActual)){ctxPDF.finiquito['Convenio']='Servicios auxiliares · 2026';ctxPDF.finiquito['Complemento personal']=fmt(datos.complementoPersonal)+'/mes a jornada completa';el('f-notas-calculo').textContent+=' Convenio de auxiliares: dos pagas extra; vacaciones a salario base más complemento personal, dividido entre 31. Indemnización con los complementos que has indicado. Cotización de vacaciones orientativa.';if(hayIndem&&datos.motivo!=='temporal')exento.textContent='Indemnización bruta calculada sobre '+fmt(r.salarioAnual)+' al año. No se aplica retención: la exención fiscal requiere cumplir los límites y requisitos legales.';}
+  if(C.esAuxiliar(fcatActual)){ctxPDF.finiquito['Responsable']=ctxPDF.finiquito['Responsable de equipo'];delete ctxPDF.finiquito['Responsable de equipo'];ctxPDF.finiquito['Convenio']='Servicios auxiliares · 2026';ctxPDF.finiquito['Complemento personal']=fmt(datos.complementoPersonal)+'/mes a jornada completa';el('f-notas-calculo').textContent+=' Convenio de auxiliares: vacaciones a salario base más complemento personal, dividido entre 31. Indemnización con los complementos que has indicado. Cotización de vacaciones orientativa.';if(hayIndem&&datos.motivo!=='temporal')exento.textContent='Indemnización bruta calculada sobre '+fmt(r.salarioAnual)+' al año. No se aplica retención: la exención fiscal requiere cumplir los límites y requisitos legales.';}
   if(datos.residencia)ctxPDF.finiquito['Residencia Ceuta / Melilla']='25 % del salario base, sin pagas extra';
   el('resultado-finiquito').style.display='block';
   tras_calcular();
