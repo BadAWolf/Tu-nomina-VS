@@ -320,3 +320,12 @@ html.nv-signed-in .topbar-member{display:inline-flex;}
 .special-night-options{margin-top:.65rem;}
 .special-night-options .puesto-check{min-height:44px;align-items:center;font-size:var(--type-note);}
 .special-night-options .puesto-check input{margin-top:0;}
+
+/* La categoría de otro convenio ocupa una fila propia, centrada. */
+.cat-grid .cat-btn-auxiliar{grid-column:1 / -1;justify-self:center;width:calc((100% - 1.3rem)/3);min-width:12rem;}
+.auxiliar-convenio{margin-top:.8rem;text-align:center;}
+#n-aux-vac{margin-top:1rem;}
+.paga-btn[hidden]{display:none!important;}
+.paga-row:has(.paga-btn[hidden]){grid-template-columns:repeat(2,minmax(0,1fr));}
+@media(max-width:360px){.paga-row:has(.paga-btn[hidden]){grid-template-columns:1fr;}}
+@media(max-width:540px){.cat-grid .cat-btn-auxiliar{width:calc((100% - .65rem)/2);min-width:0;}}

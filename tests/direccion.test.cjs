@@ -14,7 +14,7 @@ test('Jefe: tabla BOE, tres extras, cotización independiente y neto con IRPF in
 });
 test('Solo se aceptan categorías con tabla propia; director no tiene equivalencia automática',()=>{
  for(const categoria of ['director_seguridad','otro','__proto__'])assert.throws(()=>nomina({categoria}),/Selecciona una categoría/);
- assert.equal(Object.keys(c.CATS).length,8);
+ assert.equal(Object.keys(c.CATS).length,9);
 });
 
 test('No se heredan peligrosidad, vestuario, responsable ni festivos de vigilancia',()=>{
@@ -101,7 +101,7 @@ test('UI: se retira director de las tres calculadoras y sus datos contractuales'
  const {w,d}=ui();try{
   for(const p of ['btn','fbtn','bbtn'])assert.equal(d.getElementById(p+'-director_seguridad'),null);
   assert.equal(d.querySelectorAll('[id*=nivel-direccion],[id*=director-fields],[id*=convenio-direccion]').length,0);
-  assert.equal(d.querySelectorAll('.cat-btn').length,24);
+  assert.equal(d.querySelectorAll('.cat-btn').length,27);
  }finally{w.close();}
 });
 

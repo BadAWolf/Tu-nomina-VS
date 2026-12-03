@@ -3,6 +3,7 @@
 (function(root){
 'use strict';
 var VigilanteRules=root.VigilanteRules||(typeof require==='function'?require('./calculation-rules.js'):null);
+var Auxiliar=root.AuxiliarCalc||(typeof require==='function'?require('./auxiliar-engine.js'):null);
 var CATS = {
   sin_arma:  {salBase:1161.28,pelig:24.08, act:0,     trans:137.81,vest:112.28,nocH:1.26},
   con_arma:  {salBase:1161.28,pelig:179.90,act:0,     trans:137.81,vest:112.28,nocH:1.26},
@@ -11,10 +12,14 @@ var CATS = {
   fondos:    {salBase:1227.74,pelig:179.90,act:210.19,trans:137.81,vest:113.27,nocH:1.27,cBase:1285.55,cVest:114.56,cNoc:1.36},
   tr_explo:  {salBase:1227.74,pelig:191.59,act:152.44,trans:137.81,vest:113.27,nocH:1.27,cBase:1285.55,cVest:114.56,cNoc:1.36},
   jefe_seguridad:{salBase:1823.83,pelig:0,act:0,trans:137.81,vest:0,nocH:0},
-  inspector:{salBase:1516.11,pelig:0,act:29.79,trans:137.81,vest:0,nocH:1.44}
+  inspector:{salBase:1516.11,pelig:0,act:29.79,trans:137.81,vest:0,nocH:1.44},
+  auxiliar:{salBase:1235.35,pelig:0,act:0,trans:0,vest:0,nocH:.77}
 };
 var QUINQUENIO = {sin_arma:45.86,con_arma:45.86,escolta:45.86,explosivos:45.86,fondos:46.59,tr_explo:46.59,jefe_seguridad:85.49,inspector:57.84};
 function esMando(categoria){return categoria==='jefe_seguridad'||categoria==='inspector';}
+function esAuxiliar(categoria){return categoria==='auxiliar';}
+function tarifaFestivo(categoria){return esAuxiliar(categoria)?.22:1.02;}
+function numeroPagas(categoria){return esAuxiliar(categoria)?2:3;}
 function requiereTarifaNocturna(categoria){return categoria==='jefe_seguridad';}
 function numeroPuesto(value,label,max){
   if(value===null||value===undefined||value===''||!Number.isFinite(Number(value))||Number(value)<0||Number(value)>(max||100000))throw new RangeError('Indica '+label+' según tu nómina o acuerdo.');
@@ -30,7 +35,8 @@ var JORNADA=162, HORAS_ANUALES=1782, PLUS_FEST=1.02, PLUS_NOCHE_ESPECIAL=83.48;
 // Art. 44.b y anexo II.12. La noche se identifica por el 24/31 de diciembre.
 // 2025 se conserva para el turno que empieza de madrugada el 1 de enero de 2026.
 var NOCHES_NAVIDAD={2025:81.05,2026:83.48,2027:86.40,2028:89.86,2029:93.45,2030:97.66};
-function importeNocheEspecial(anio){
+function importeNocheEspecial(anio,categoria){
+  if(esAuxiliar(categoria))return Auxiliar.importeNocheEspecial(anio);
   if(!Object.prototype.hasOwnProperty.call(NOCHES_NAVIDAD,anio))throw new RangeError('No hay importe verificado para esa Nochebuena o Nochevieja.');
   return NOCHES_NAVIDAD[anio];
 }
@@ -55,12 +61,13 @@ function catEf(k,esCond){
 }
 function tienePlusFestivo(categoria){return !['fondos','tr_explo','jefe_seguridad','inspector'].includes(categoria);}
 function r2(n){var centimos=Math.abs(n)*100;return Math.sign(n)*Math.round(centimos+Number.EPSILON*Math.max(1,centimos))/100;}
-function calcAntig(a,cat,conductor){return r2(Math.floor(a/5)*(conductor&&CATS[cat].cBase?50.23:QUINQUENIO[cat]));}
+function calcAntig(a,cat,conductor){return esAuxiliar(cat)?0:r2(Math.floor(a/5)*(conductor&&CATS[cat].cBase?50.23:QUINQUENIO[cat]));}
 // Art. 53: valor de la hora ordinaria/extra = (12 mensualidades + 3 pagas) ÷ 1.782 h.
 function calcHoraExtra(sb,p,act,ant,esc){
   return r2(((sb+p+act+ant)*15+(esc||0)*12)/HORAS_ANUALES);
 }
 function calcularNomina(o){
+  if(esAuxiliar(o.categoria))return Auxiliar.nomina(o);
   var mando=esMando(o.categoria);
   if(mando)validarMando(o);
   var cat=catEf(o.categoria,o.conductor);
@@ -170,6 +177,7 @@ function propPaga(d1,d2,paga){
   return Math.min(1,sol/devDias)+pendiente;
 }
 function calcularFiniquito(o){
+  if(esAuxiliar(o.categoria))return Auxiliar.finiquito(o,propPaga);
   var mando=esMando(o.categoria);
   if(mando){validarMando(o);if(o.fin.slice(0,4)!=='2026')throw new RangeError('El fin del contrato debe estar en 2026 para utilizar estas tablas.');}
   var cat=catEf(o.categoria,o.conductor);
@@ -216,6 +224,7 @@ function porcentajeBaja(day,tipo,nbaja){
   return VigilanteRules.illnessRate(day,nbaja,nbaja===1);
 }
 function calcularBaja(o){
+  if(esAuxiliar(o.categoria))return Auxiliar.baja(o);
   var mando=esMando(o.categoria);
   if(mando)validarMando(o);
   var cat=catEf(o.categoria,o.conductor);
@@ -286,6 +295,7 @@ function calcularBajaMando(o,tabla){
 }
 
 var api={CATS:CATS,JORNADA:JORNADA,catEf:catEf,tienePlusFestivo:tienePlusFestivo,calcAntig:calcAntig,
+  esAuxiliar:esAuxiliar,tarifaFestivo:tarifaFestivo,numeroPagas:numeroPagas,
   esMando:esMando,requiereTarifaNocturna:requiereTarifaNocturna,importeNocheEspecial:importeNocheEspecial,
   calcularNomina:calcularNomina,calcularFiniquito:calcularFiniquito,vacacionesGeneradas:vacacionesGeneradas,calcularBaja:calcularBaja};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.VigilanteCalc=Object.freeze(api);

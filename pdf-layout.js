@@ -201,7 +201,7 @@
       doc.setPage(page);doc.setDrawColor(...C.LIN);doc.setLineWidth(.3);doc.line(M,274,W-M,274);
       font(7,'normal',C.MUT);
       doc.text('Estimación orientativa. No sustituye la nómina oficial ni el asesoramiento laboral.',M,279);
-      doc.textWithLink('Convenio estatal de empresas de seguridad 2026-2030 - BOE de 18/04/2026.',M,283,{url:'https://www.boe.es/buscar/doc.php?id=BOE-A-2026-8569'});
+      doc.textWithLink(options.auxiliar?'Convenio de servicios auxiliares 2024-2026 - Tablas revisadas en mayo de 2026.':'Convenio estatal de empresas de seguridad 2026-2030 - BOE de 18/04/2026.',M,283,{url:options.auxiliar?'https://www.boe.es/buscar/doc.php?id=BOE-A-2026-9577':'https://www.boe.es/buscar/doc.php?id=BOE-A-2026-8569'});
       font(7,'bold',C.ORO);doc.text('calculadoravigilante.com',M,289);
       font(7,'normal',C.MUT);doc.text(page+' / '+count,W-M,289,{align:'right'});
     }

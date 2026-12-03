@@ -82,7 +82,7 @@ function ui(){
 }
 test('UI: residencia es accesible para todas las categorías en las tres calculadoras',()=>{
  const {w,d}=ui();try{
-  for(const [p,btn]of [['n','btn'],['f','fbtn'],['b','bbtn']])for(const categoria of Object.keys(c.CATS)){
+  for(const [p,btn]of [['n','btn'],['f','fbtn'],['b','bbtn']])for(const categoria of Object.keys(c.CATS).filter(categoria=>!c.esAuxiliar(categoria))){
    d.getElementById(btn+'-'+categoria).click();
    const e=d.getElementById(p+'-residencia');assert.equal(e.checked,false);assert.equal(e.disabled,false);
    assert.equal(e.closest('[hidden]'),null);assert.equal(e.closest('.card').id,p+'-residencia-card');
