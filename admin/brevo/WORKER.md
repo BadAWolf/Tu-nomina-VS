@@ -92,10 +92,24 @@ An unblocked contact, an absent contact for a non-deletion event, a deletion not
 ## Offline verification and official sources
 
 ```sh
-node --test integrations/brevo/adapter.test.mjs integrations/brevo/worker.test.mjs
+node --test admin/brevo/adapter.test.mjs admin/brevo/worker.test.mjs admin/brevo/egress.test.mjs
 ```
 
 The tests supply all transport responses in memory, use synthetic `.test` addresses and keys, and do not read secret environment variables. They cover unauthorized zero-I/O requests, streaming size bounds, scoped authentication, stale leases/retries, mapped deletion and replacement IDs, durable native blocks, reverse-event validation, duplicate delivery and error sanitization.
+
+### Dedicated provider egress
+
+`createBrevoWorker` accepts `brevoFetchImpl` separately from `fetchImpl`. Both the
+adapter and the webhook verification use the former; every Supabase RPC uses the
+latter. Defaults preserve the existing direct transport. The Edge entrypoint can
+create an authenticated HTTPS CONNECT client with `egress.mjs`; see `EGRESS.md`
+for the infrastructure prerequisite and rollout. Include that module in deployment.
+No proxy failure falls back to a direct Brevo call.
+
+`onBrevoHttpStatus` receives only `{status, operation}` after a Brevo response. RPC
+responses are excluded. The Edge observer logs only that pair. The existing error
+and retry code remains unchanged; safe Brevo status/operation codes are additional
+diagnostics, not evidence that consent was withdrawn. Do not log raw exceptions.
 
 - [Brevo marketing webhooks](https://developers.brevo.com/docs/marketing-webhooks): exact native payload fields and event names.
 - [Create a webhook](https://developers.brevo.com/reference/create-webhook): configuration event names and unbatched settings.

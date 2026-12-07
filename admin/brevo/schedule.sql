@@ -31,10 +31,18 @@ begin
   if state.last_request_id is not null then
     select * into response_row from net._http_response where id=state.last_request_id;
     if found then
-      update private.brevo_schedule_state set last_http_status=response_row.status_code,
-        last_result=case when response_row.content is json object then response_row.content::jsonb
-          else jsonb_build_object('ok',false,'code','HTTP_RESPONSE_UNAVAILABLE') end
-        where singleton;
+      -- Already applied to production on 2026-12-04. A non-JSON upstream error
+      -- must not abort the tick and permanently prevent the next retry.
+      begin
+        update private.brevo_schedule_state set last_http_status=response_row.status_code,
+          last_result=case when response_row.content is json object then response_row.content::jsonb
+            else jsonb_build_object('ok',false,'code','HTTP_RESPONSE_UNAVAILABLE') end
+          where singleton;
+      exception when invalid_text_representation then
+        update private.brevo_schedule_state set last_http_status=response_row.status_code,
+          last_result=jsonb_build_object('ok',false,'code','HTTP_RESPONSE_UNAVAILABLE')
+          where singleton;
+      end;
     end if;
   end if;
   if state.next_refresh_at <= clock_timestamp() then

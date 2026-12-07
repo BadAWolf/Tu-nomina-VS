@@ -1,4 +1,4 @@
-import { BrevoAdapterError, createBrevoAdapter, desiredFromJob } from './adapter.mjs';
+import { BrevoAdapterError, createBrevoAdapter, desiredFromJob, recordBrevoHttpStatus } from './adapter.mjs';
 
 export const FUNCTION_NAME = 'brevo-marketing';
 export const MAX_BODY_BYTES = 16 * 1024;
@@ -109,10 +109,13 @@ function validateEvent(payload, now) {
  * No scheduling, deployment, campaign endpoints, logs or implicit opt-ins.
  */
 export function createBrevoWorker(configuration, { fetchImpl = globalThis.fetch,
+  brevoFetchImpl = fetchImpl, onBrevoHttpStatus,
   cryptoImpl = globalThis.crypto, now = Date.now, timeoutMs = 10000,
   maxRunMs = 45000, reconcileImpl } = {}) {
   const config = validateConfig(configuration);
-  if (typeof fetchImpl !== 'function' || !cryptoImpl?.subtle || typeof now !== 'function'
+  if (typeof fetchImpl !== 'function' || typeof brevoFetchImpl !== 'function'
+    || (onBrevoHttpStatus !== undefined && typeof onBrevoHttpStatus !== 'function')
+    || !cryptoImpl?.subtle || typeof now !== 'function'
     || !positive(timeoutMs) || timeoutMs > 15000 || !positive(maxRunMs) || maxRunMs > 60000
     || (reconcileImpl !== undefined && typeof reconcileImpl !== 'function')) fail('INVALID_CONFIGURATION', 500);
   const digest = async value => new Uint8Array(await cryptoImpl.subtle.digest('SHA-256', encoder.encode(value)));
@@ -123,7 +126,7 @@ export function createBrevoWorker(configuration, { fetchImpl = globalThis.fetch,
   const tokenProof = async token => cryptoImpl.subtle.sign('HMAC', await comparisonKey, await digest(token));
   const workerProof = tokenProof(config.workerToken), webhookProof = tokenProof(config.webhookToken);
   const adapter = createBrevoAdapter({ apiKey: config.apiKey, ownListId: config.ownListId,
-    partnerListId: config.partnerListId, fetchImpl, timeoutMs });
+    partnerListId: config.partnerListId, fetchImpl: brevoFetchImpl, timeoutMs, onHttpStatus: onBrevoHttpStatus });
   const reconcile = reconcileImpl ?? adapter.reconcileContact;
 
   async function authenticated(request, expectedProof) {
@@ -133,13 +136,20 @@ export function createBrevoWorker(configuration, { fetchImpl = globalThis.fetch,
     return cryptoImpl.subtle.verify('HMAC', await comparisonKey, await expectedProof, await digest(match[1]));
   }
 
-  async function fetchJSON(url, options, { allowMissing = false, mutation = false } = {}) {
+  async function fetchJSON(url, options, { allowMissing = false, mutation = false, brevo = false } = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const result = await fetchImpl(url, { ...options, redirect: 'error', credentials: 'omit', signal: controller.signal });
+      // Only the provider lookup uses egress. RPC/auth never uses the proxy client.
+      const transport = brevo ? brevoFetchImpl : fetchImpl;
+      const result = await transport(url, { ...options, redirect: 'error', credentials: 'omit', signal: controller.signal });
+      if (brevo) recordBrevoHttpStatus(onBrevoHttpStatus, result.status, 'read');
       if (allowMissing && result.status === 404) return null;
-      if (result.status !== 200) fail('UPSTREAM_HTTP_ERROR', 503, { uncertain: mutation });
+      if (result.status !== 200) {
+        const error = new WorkerError('UPSTREAM_HTTP_ERROR', 503, { uncertain: mutation });
+        if (brevo) error.brevoHttp = { status: result.status, operation: 'read' };
+        throw error;
+      }
       try { return await result.json(); }
       catch { fail('UPSTREAM_INVALID_RESPONSE', 503, { uncertain: mutation }); }
     } catch (error) {
@@ -225,6 +235,12 @@ export function createBrevoWorker(configuration, { fetchImpl = globalThis.fetch,
         const safeAdapter = error instanceof BrevoAdapterError;
         const code = safeAdapter || error instanceof WorkerError ? error.code : 'WORKER_FAILED';
         codes.add(code);
+        if (safeAdapter && code === 'HTTP_ERROR') {
+          recordBrevoHttpStatus(({ status, operation }) => {
+            codes.add(`BREVO_HTTP_${status}`);
+            codes.add(`BREVO_OPERATION_${operation.toUpperCase()}`);
+          }, error.status, error.operation);
+        }
         if (safeAdapter && code === 'MAPPED_CONTACT_MISSING') {
           try {
             const applied = await applySuppression(await keyFor(['reconcile', job.email, job.provider_contact_id, 'deleted']),
@@ -257,7 +273,7 @@ export function createBrevoWorker(configuration, { fetchImpl = globalThis.fetch,
     const event = validateEvent(payload, now);
     const contact = await fetchJSON(`${BREVO_API}/contacts/${encodeURIComponent(event.email)}?identifierType=email_id`, {
       method: 'GET', headers: { 'api-key': config.apiKey, accept: 'application/json' },
-    }, { allowMissing: true });
+    }, { allowMissing: true, brevo: true });
     let contactId = null;
     if (event.event === 'contact_deleted') {
       // A delayed deletion for a currently present contact is ambiguous. Never
@@ -284,7 +300,8 @@ export function createBrevoWorker(configuration, { fetchImpl = globalThis.fetch,
       const payload = await readBody(request);
       return route === 'sync' ? await sync(payload) : await webhook(payload);
     } catch (error) {
-      return response({ ok: false, code: error instanceof WorkerError ? error.code : 'WORKER_FAILED' }, error instanceof WorkerError ? error.status : 503);
+      return response({ ok: false, code: error instanceof WorkerError ? error.code : 'WORKER_FAILED',
+        ...(error instanceof WorkerError && error.brevoHttp ? { brevoHttp: error.brevoHttp } : {}) }, error instanceof WorkerError ? error.status : 503);
     }
   };
 }

@@ -27,6 +27,13 @@ const isObject = value => value !== null && typeof value === 'object' && !Array.
 const validId = value => Number.isSafeInteger(value) && value > 0;
 const empty = value => value === undefined || value === null || value === '';
 
+/** The entire diagnostic schema: never pass a response, URL, contact or error. */
+export function recordBrevoHttpStatus(observer, status, operation) {
+  if (typeof observer !== 'function' || !Number.isInteger(status) || status < 100 || status > 599
+    || !['read', 'create', 'update'].includes(operation)) return;
+  try { observer(Object.freeze({ status, operation })); } catch { /* Diagnostics cannot change delivery. */ }
+}
+
 function emailAddress(value, code = 'INVALID_DESIRED_STATE') {
   if (typeof value !== 'string' || value.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(value)) fail(code);
   return value.toLowerCase();
@@ -124,7 +131,7 @@ function mismatches(remote, expected, managedLists, requireBlocked) {
  * Re-read canonical state before a caller-initiated retry after any error.
  */
 export function createBrevoAdapter({ apiKey, ownListId, partnerListId,
-  fetchImpl = globalThis.fetch, timeoutMs = 15000 } = {}) {
+  fetchImpl = globalThis.fetch, timeoutMs = 15000, onHttpStatus } = {}) {
   if (typeof apiKey !== 'string' || !apiKey.trim() || /[\r\n]/u.test(apiKey)
     || !validId(ownListId) || !validId(partnerListId) || ownListId === partnerListId
     || typeof fetchImpl !== 'function' || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60000) fail('INVALID_CONFIGURATION');
@@ -145,6 +152,7 @@ export function createBrevoAdapter({ apiKey, ownListId, partnerListId,
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         redirect: 'error', credentials: 'omit', signal: controller.signal,
       });
+      recordBrevoHttpStatus(onHttpStatus, response.status, operation);
       if (response.status === 404 && allowMissing) return null;
       const accepted = method === 'GET' ? response.status === 200 : method === 'POST' ? response.status === 201 : response.status === 204;
       if (!accepted) {

@@ -2,6 +2,54 @@
 
 Configuración del 23/09/2026. Cuenta gratuita dedicada exclusivamente a la calculadora.
 
+## Incidencia del 6 de diciembre y preparación del arreglo (07/12/2026)
+
+El 6 de diciembre, hora de Madrid, los registros de la función muestran **1.333
+respuestas 503 y 9 respuestas 200** en `/sync`. El 7 de diciembre se ha observado
+`HTTP_ERROR` junto con `BREVO_HTTP_401` en la versión 3 desplegada. En Brevo se
+ha comprobado el bloqueo de IP desconocidas **activado** y tres IP de AWS/Irlanda
+no autorizadas con fecha de uso del 6 de diciembre. Las alertas corresponden a la
+clave de esta integración. Hay bloqueos por IP confirmados; no existe trazabilidad
+suficiente para asignar retrospectivamente cada 503 individual a uno de ellos.
+
+**143 cambios pendientes no significan 143 bajas.** `503` es el estado de nuestra
+función ante un reintento seguro; `401` es el rechazo HTTP de Brevo. La reconciliación
+diaria añade también registros sin cambios de consentimiento. No deducir bajas ni
+enviar un boletín a partir del tamaño de la cola.
+
+La rama de reparación prepara salida fija para `/sync` **y** la consulta de Brevo
+de `/webhook`, manteniendo las llamadas a Supabase directas. Véase [EGRESS.md](EGRESS.md).
+El propietario todavía no tiene proxy/servidor fijo: no se ha contratado ni activado
+uno, ni desplegado esta versión. Los reintentos actuales permanecen activos y la
+protección por IP no se ha modificado. No hay recuperación automática por salida directa.
+
+Comprobación de `status.sql`, **07/12/2026 01:42:19 Madrid**:
+
+| Comprobación | Resultado |
+| --- | ---: |
+| Cambios pendientes | 392 |
+| Filas con último error `HTTP_ERROR` | 144 |
+| Trabajos retenidos para revisión | 0 |
+| Trabajos en curso | 0 |
+| Pendientes previamente exportados | 141 |
+| Pendientes exportados en estado inactivo | 0 |
+
+Es una instantánea, no el resultado final del arreglo. La cola **no está vacía**.
+El informe separa reintentos, ejecuciones en curso y trabajos retenidos; el estado
+inactivo puede tener distintas causas y tampoco equivale por sí solo a una baja.
+Repetir todas las comprobaciones justo antes del siguiente boletín.
+
+Validación nueva: 62 pruebas Node del adaptador, worker y transporte, incluidas
+alta, retirada web y retirada nativa con servicios/contactos simulados. Las cinco
+consultas del `status.sql` actualizado se han ejecutado sin modificar datos reales.
+Pendientes: soporte de red/TLS del proxy en el runtime desplegado, pruebas desde
+la web con cuentas controladas, entrega nativa de la baja de Brevo y vaciado real.
+Las pruebas simuladas **no** sustituyen esas verificaciones de extremo a extremo.
+
+También se incorpora a `schedule.sql` la tolerancia a respuestas no JSON que ya
+se aplicó en producción el 4 de diciembre. No volver a ejecutar el script de
+instalación sobre la base existente. No se aplica una nueva migración en esta preparación.
+
 ## Uso para Carlos
 
 En Brevo, abre **Contactos → Listas**:
@@ -15,7 +63,7 @@ El remitente verificado es **Calculadora Vigilante <novedades@correo.calculadora
 
 Hay dos plantillas inactivas: **Boletín** y **Bienvenida al boletín**. No existe una bienvenida automática ni una campaña programada. Registrarse en la calculadora no suscribe a nadie por sí solo.
 
-Para una campaña: preparar el contenido, elegir la lista que corresponde, verificar que la sincronización esté al día y revisar la previsualización y la baja antes de autorizar el envío. El seguimiento de aperturas y clics de Brevo está pendiente de decisión y configuración para el primer envío; no se ha activado la opción anónima. No dar por desactivado el seguimiento individual por usar estas plantillas.
+Para una campaña: preparar el contenido, elegir la lista que corresponde, verificar que la sincronización esté al día y revisar la previsualización y la baja antes de autorizar el envío. La campaña 5 se envió el 04/12/2026. Revisar la configuración de seguimiento en cada campaña; no darlo por desactivado por usar estas plantillas.
 
 La edad y localidad permanecen en Supabase. Una campaña por zona necesita una selección actualizada en Supabase, con permiso de personalización, sin exportar esos atributos a Brevo. Las listas generales no son listas por provincia.
 
@@ -45,6 +93,6 @@ La clave creada caduca el 23/09/2027; Brevo indica también caducidad tras 90 d�
 
 53 pruebas de adaptador/worker y 65 comprobaciones locales de base de datos. Comprobados en producción: controles de acceso, función autenticada, contacto sintético en Brevo con retirada y borrado de atributos, recepción de una notificación de contacto desconocido sin modificar datos y sincronización real de los permisos vigentes.
 
-No se ha enviado un correo de prueba ni una campaña. La sustitución final del enlace de baja en un correo entregado sigue pendiente de una prueba autorizada antes del primer envío. Tampoco se ha realizado una prueba de retirada completa con una cuenta técnica en Auth de producción: la revisión automática rechazó su creación directa. Las pruebas de retirada de consentimientos se ejecutaron en la base local desechable.
+Desde la configuración inicial sí se han enviado pruebas y la campaña 5. Eso no acredita una prueba completa de retirada desde la web con una cuenta técnica en Auth de producción. Las verificaciones iniciales de retirada de consentimientos se ejecutaron en una base local desechable. Para este arreglo, completar las pruebas reales descritas en `EGRESS.md` antes de considerar resuelta la incidencia.
 
 Los controles de seguridad de Supabase no detectan errores de base de datos. El aviso preexistente de protección contra contraseñas filtradas corresponde a una función de pago y no se ha contratado.
