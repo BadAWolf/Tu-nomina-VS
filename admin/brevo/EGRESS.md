@@ -10,7 +10,8 @@ las 02:06 de Madrid**. El filtro SMTP ya estaba desactivado y no se tocó.
 No se ha contratado ni configurado un proxy ni añadido costes. El cambio inicial
 del filtro no requirió desplegar código. Después se desplegó la versión 4 de
 `brevo-marketing` con diagnóstico de estado HTTP y operación, en modo `direct`
-y sin proxy. Se mantienen la clave de API, los tokens distintos de `/sync` y
+y sin proxy. La función activa tras las pruebas es la **versión 13**, con la
+recuperación segura de bajas nativas sin webhook. Se mantienen la clave de API, los tokens distintos de `/sync` y
 `/webhook` y el cron existente. La primera comprobación posterior mostró HTTP 200
 con `ok:true`, 253 cambios pendientes, 127 filas con último error `HTTP_ERROR` y
 cero trabajos retenidos. Esa instantánea histórica precede al resultado final
@@ -23,26 +24,84 @@ no son pasos pendientes de la solución directa elegida.
 
 ## Resultado observado el 07/12/2026
 
-A las **02:18:08 de Madrid**, `status.sql` confirmó sincronización automática
+A las **03:03:35 de Madrid**, después de las pruebas y su limpieza, la comprobación final confirmó sincronización automática
 activa, último HTTP 200, **cero pendientes, errores, trabajos en curso, retenidos
-o esperando reintento**, 424 filas sincronizadas y cero pendientes previamente
+o esperando reintento**, 425 filas sincronizadas y cero pendientes previamente
 exportados, incluidos los inactivos. La audiencia elegible de Supabase era de
 144 personas: 136 en novedades, 125 en colaboradores y 117 en ambas categorías.
+Las 425 filas son las 424 originales y el registro de supresión conservado tras
+eliminar la cuenta de prueba; no son 425 suscriptores. No se retiraron permisos de
+usuarios reales durante las pruebas.
 
-Los registros v4 entre **01:13:30 y 01:18:30 UTC** muestran 97 lecturas HTTP 200,
-dos lecturas 404 y dos creaciones 201 en Brevo, sin 401 en esa ventana. La prueba
-`contact_deleted` enviada desde Brevo produjo una llamada a `/webhook` con HTTP
-200 en la ventana 01:10:00–01:18:30 UTC. La comprobación posterior encontró cero
-eventos de proveedor recibidos desde las 01:06 UTC y cero contactos suprimidos:
-la prueba no modificó consentimientos. No se leyó el cuerpo de respuesta ni se
-afirma su motivo exacto. Los POST sin credenciales a `/sync` y `/webhook`
-devolvieron HTTP 401, como corresponde a los controles de acceso.
+Se aplicó la migración `brevo_verified_native_unsubscribe_recovery`. El bundle
+recuperado de la función **v13** coincide exactamente con el local y contiene solo
+`index.ts`, sin el código auxiliar temporal de pruebas. Ese código auxiliar no
+forma parte del repositorio ni del despliegue final.
 
-Esta evidencia confirma el vaciado de la cola y la recepción de una prueba de
-webhook. No se crearon cuentas de prueba Auth ni se realizó el ciclo completo de
-alta y baja desde la web. El evento de prueba no acredita una baja real, la
-recuperación de todas las bajas anteriores ni el funcionamiento de todas las
-bajas futuras. Tampoco se atribuye una causa exacta a cada 401 anterior.
+Las [pruebas reales](OPERACION.md#pruebas-reales-de-alta-retirada-y-baja-nativa)
+utilizaron una cuenta temporal propia sin contraseña ni envío de mensajes. Un JWT
+real de usuario llamó a `save_marketing_choices`, el mismo RPC de la web: se
+verificaron alta en listas 3/4, retirada de ambas, atributos falsos y metadatos
+vaciados, con cola a cero. No se probó el acceso mediante la interfaz web.
+
+Tras volver a dar permiso solo a esa cuenta, el formulario nativo de Brevo
+confirmó la baja, fechada **01:34:13.253 UTC**, y se verificó el bloqueo. No se
+observó una notificación entrante de Brevo asociada a esa baja. Al volver a
+encolar únicamente el contacto de prueba, a las **01:51:32 UTC** la recuperación
+había retirado las preferencias locales con motivo `unsubscribe`, un evento y
+generación 6 aplicada como 6; listas, atributos y metadatos remotos quedaron
+limpios. Un POST controlado al webhook devolvió `applied:true` y su repetición
+`applied:false, reason:duplicate_event`, ambos HTTP 200. Eso verifica el handler,
+no una entrega espontánea de esa notificación por Brevo.
+
+Durante la limpieza hubo un HTTP 400 histórico en `/webhook`. La inspección API
+confirmó `batched:false`, tipo marketing, los cuatro eventos esperados y destino
+y autenticación correctos. Se añadió compatibilidad limitada a `contact_deleted`
+con `email` como array de un elemento; se siguen rechazando arrays raíz, varios
+destinatarios y arrays en otros eventos. El cuerpo del 400 no se capturó y no se
+afirma su contenido exacto.
+
+Una segunda prueba creó un contacto técnico directamente en Brevo, bloqueado,
+sin listas y con preferencias falsas, sin Auth, mapeo local ni audiencia. Su
+eliminación y GET 404 quedaron confirmados a las **02:01:49 UTC**. El monitor de
+Brevo mostró una nueva entrega correcta, una fallida histórica y cero reintentos.
+Los logs **02:01:35–02:03:34 UTC** confirmaron una llamada nativa a `/webhook`
+con HTTP 200, sin POST controlados en esa ventana. Queda acreditada la entrega
+nativa de eliminación tras la compatibilidad; la baja del formulario mantiene la
+verificación por recuperación diaria, sin atribuirle una entrega no observada.
+
+Se eliminaron el contacto de Brevo y la cuenta Auth, con lecturas 404 posteriores.
+SQL confirmó cero cuentas, sesiones y consentimientos de la prueba. El formulario
+técnico permanece etiquetado como pruebas, sin compartir ni enlazar desde la web
+o campañas; no se afirma que se haya eliminado. No se envió ninguna campaña ni
+correo. En v13, los POST sin credenciales a `/sync` y `/webhook` devolvieron HTTP
+401 y las dos rutas auxiliares temporales devolvieron 404.
+
+Antes del último cambio pasaron **118/118 pruebas Node** de autenticación/sesión y
+Brevo, incluidas 79 de Brevo, y 15 pruebas de base de datos que cubren 14 escenarios.
+Tras la compatibilidad final pasaron **52/52 pruebas focalizadas: 43 del worker y
+9 de transporte**, parcialmente solapadas con la ejecución anterior. El auxiliar
+temporal había pasado 19/19 comprobaciones y quedó fuera del repositorio y de la
+función final. El frontend y los textos legales no se modificaron.
+La evidencia histórica del primer vaciado y de la versión 4 se conserva en
+[OPERACION.md](OPERACION.md). No se atribuye una causa exacta a cada 401 anterior
+ni se afirma que se hayan recuperado todas las bajas históricas o futuras.
+
+## Recuperación de bajas sin notificación
+
+La reconciliación diaria usa únicamente evidencia explícita de baja de usuario
+en `statistics.unsubscriptions.userUnsubscription[].eventTime`, con fecha válida
+y zona `Z` u offset, confirmada por la última lectura bloqueada. El adaptador solo
+devuelve la fecha normalizada. La base de datos compara atómicamente identidad,
+lease, generación y consentimiento más reciente antes de retirar permisos.
+
+Brevo bloquea el envío al efectuarse la baja nativa; su reflejo en Supabase puede
+tardar **aproximadamente 24 horas más el tiempo de cola**. Las estadísticas
+consultables abarcan 90 días. La ausencia de evidencia, una fecha inválida o más
+antigua que el consentimiento, un bloqueo administrativo o un rebote no prueban
+una retirada. Las bajas y quejas existentes no se degradan a bloqueo técnico.
+No se desbloquea ni vuelve a suscribir automáticamente, y las escrituras
+inciertas mantienen la revisión del lease antes de cualquier reintento.
 
 ## Comprobaciones de la recuperación directa
 
@@ -62,12 +121,13 @@ bajas futuras. Tampoco se atribuye una causa exacta a cada 401 anterior.
 4. Revisar las entregas y los eventos de bajas durante la incidencia. El webhook
    necesita consultar Brevo antes de modificar Supabase y pudo fallar por el mismo
    bloqueo de IP. Una cola vacía no demuestra por sí sola que se recibieron todas
-   las bajas anteriores. La reconciliación de un bloqueo nativo registra supresión
-   técnica `blocked`, sin inventar una retirada de consentimiento.
+   las bajas anteriores. La recuperación de baja exige evidencia nativa válida y
+   vigente; un bloqueo sin ella sigue siendo supresión técnica `blocked`.
 5. Registrar qué pruebas de extremo a extremo se realizaron y cuáles quedan sin
-   acreditar. Las 62 pruebas Node y 65 comprobaciones de base de datos en memoria
-   correctas incluyen retiradas simuladas, pero no sustituyen una retirada desde
-   la web ni la entrega nativa del webhook. No convertir usuarios reales en pruebas.
+   acreditar. Las pruebas reales actuales verificaron el RPC utilizado por la web,
+   el formulario nativo, la recuperación, un POST controlado y una entrega nativa
+   de eliminación al webhook; no acreditan el acceso por la interfaz web ni la
+   entrega espontánea de todos los webhooks. No convertir usuarios reales en pruebas.
 6. Antes del siguiente boletín, volver a comprobar la cola, bajas, supresiones y
    solicitudes de eliminación. Una cola vacía no autoriza el contenido ni el envío.
 
@@ -188,7 +248,7 @@ comportamiento del código. No publicar campañas con cambios pendientes sin res
 
 ## Diagnóstico desplegado sin datos personales
 
-La versión 4 desplegada del adaptador y la consulta de `/webhook` observa solo estado HTTP de Brevo
+La versión 13 desplegada conserva el diagnóstico del adaptador y de `/webhook`: solo estado HTTP de Brevo
 y operación (`read`, `create`, `update`). Sin respuesta HTTP, no inventan un estado.
 `/sync` conserva `HTTP_ERROR` para los reintentos y añade códigos como
 `BREVO_HTTP_401` y `BREVO_OPERATION_READ`. `/webhook` devuelve `brevoHttp` con

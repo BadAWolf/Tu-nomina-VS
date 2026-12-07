@@ -3,9 +3,11 @@ import { BrevoAdapterError, createBrevoAdapter, desiredFromJob, recordBrevoHttpS
 export const FUNCTION_NAME = 'brevo-marketing';
 export const MAX_BODY_BYTES = 16 * 1024;
 const BREVO_API = 'https://api.brevo.com/v3';
-const RPC_NAMES = new Set(['brevo_claim', 'brevo_check_lease', 'brevo_ack', 'brevo_fail', 'brevo_apply_opt_out']);
+const RPC_NAMES = new Set(['brevo_claim', 'brevo_check_lease', 'brevo_ack', 'brevo_fail', 'brevo_apply_opt_out', 'brevo_reconcile_unsubscribe']);
 const EVENTS = Object.freeze({ unsubscribe: 'unsubscribe', contact_deleted: 'deleted', hard_bounce: 'hard_bounce', spam: 'complaint' });
 const SAFE_STATUSES = new Set(['created', 'updated', 'unchanged', 'suppressed', 'absent']);
+const NATIVE_UNSUBSCRIBE_REJECTIONS = new Set(['duplicate_event', 'stale_state', 'older_than_consent',
+  'invalid_event_time', 'inactive_identity', 'unknown_contact', 'identity_changed']);
 const encoder = new TextEncoder();
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const positive = value => Number.isSafeInteger(value) && value > 0;
@@ -90,7 +92,12 @@ function validateJob(job) {
 function validateEvent(payload, now) {
   if (!object(payload)) fail('UNBATCHED_EVENT_REQUIRED', 400);
   if (typeof payload.event !== 'string' || !Object.hasOwn(EVENTS, payload.event)) fail('UNSUPPORTED_EVENT', 422);
-  const eventEmail = email(payload.email);
+  // Contact deletion can identify its single address in an array even with
+  // batching disabled. Only this one-event/one-address shape is normalized;
+  // all other arrays still fail the existing strict email validation.
+  const eventEmail = email(payload.event === 'contact_deleted'
+    && Array.isArray(payload.email) && payload.email.length === 1
+    ? payload.email[0] : payload.email);
   // Payload `id` identifies the webhook, not the Brevo contact. Never use it as one.
   const timestamp = payload.ts_event ?? payload.ts;
   if (!positive(timestamp) || timestamp > Math.floor(now() / 1000) + 300) fail('INVALID_EVENT_TIME', 400);
@@ -179,6 +186,18 @@ export function createBrevoWorker(configuration, { fetchImpl = globalThis.fetch,
     return result;
   }
 
+  async function reconcileUnsubscribe(jobKey, contactId, eventAt) {
+    const result = await rpc('brevo_reconcile_unsubscribe', { ...jobKey,
+      p_provider_contact_id: contactId,
+      p_event_key: await keyFor(['reconcile', 'unsubscribe', jobKey.p_email, contactId, eventAt]),
+      p_event_at: eventAt });
+    if (!object(result) || typeof result.applied !== 'boolean'
+      || (result.applied ? result.reason !== 'unsubscribe' : !NATIVE_UNSUBSCRIBE_REJECTIONS.has(result.reason))) {
+      fail('INVALID_NATIVE_UNSUBSCRIBE_RESPONSE', 503, { uncertain: true });
+    }
+    return result;
+  }
+
   async function keyFor(parts) {
     const hash = await digest(JSON.stringify(parts));
     return `brevo:${Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('')}`;
@@ -215,7 +234,33 @@ export function createBrevoWorker(configuration, { fetchImpl = globalThis.fetch,
         });
         if (!object(result) || result.verified !== true || !SAFE_STATUSES.has(result.status)
           || (result.status === 'absent' ? result.contactId !== null : !positive(result.contactId))) fail('INVALID_ADAPTER_RESULT', 503, { uncertain: true });
-        if (result.status === 'suppressed' && job.suppress_all !== true) {
+        let nativeWithdrawalConfirmed = false;
+        if (result.nativeUnsubscribedAt !== undefined) {
+          const eventAt = result.nativeUnsubscribedAt;
+          if (result.status !== 'suppressed' || typeof eventAt !== 'string'
+            || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u.test(eventAt)
+            || !Number.isFinite(Date.parse(eventAt)) || new Date(eventAt).toISOString() !== eventAt) {
+            fail('INVALID_ADAPTER_RESULT', 503, { uncertain: true });
+          }
+          // The database atomically checks the latest consent, mapping and lease.
+          // Already technically suppressed jobs must still discover native opt-out.
+          const native = await reconcileUnsubscribe(jobKey, result.contactId, eventAt);
+          nativeWithdrawalConfirmed = native.applied || native.reason === 'duplicate_event';
+          if (!native.applied && native.reason === 'stale_state') {
+            counts.stale++; codes.add('STALE_DESIRED_STATE');
+            if (!(await release(jobKey, 'STALE_DESIRED_STATE', 0))) { counts.reviewRequired++; codes.add('LEASE_RELEASE_REJECTED'); }
+            continue;
+          }
+          if (!native.applied && ['unknown_contact', 'identity_changed'].includes(native.reason)) {
+            counts.reviewRequired++;
+            codes.add(native.reason === 'identity_changed' ? 'CONTACT_IDENTITY_CHANGED' : 'LOCAL_CONTACT_UNKNOWN');
+            continue;
+          }
+          // Old/invalid evidence and an inactive account/email do not establish
+          // a current withdrawal. Keep technical suppression and finish cleanup;
+          // a verified tombstone must not remain held merely because Auth is gone.
+        }
+        if (result.status === 'suppressed' && job.suppress_all !== true && !nativeWithdrawalConfirmed) {
           // The adapter has freshly observed a native block. Persist delivery
           // suppression, never manufacture an unsubscribe from that observation.
           const applied = await applySuppression(await keyFor(['reconcile', job.email, result.contactId, 'blocked']),

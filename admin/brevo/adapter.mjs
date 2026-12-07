@@ -85,6 +85,34 @@ function validateContact(value, email, expectedId = null) {
   return value;
 }
 
+// Only an explicitly zoned user unsubscribe is evidence of withdrawal. Never
+// infer it from an admin block, modifiedAt, delivery failures or a local timezone.
+function nativeUnsubscribedAt(contact) {
+  if (contact.emailBlacklisted !== true || !isObject(contact.statistics)
+    || !isObject(contact.statistics.unsubscriptions)) return undefined;
+  const events = contact.statistics.unsubscriptions.userUnsubscription;
+  if (!Array.isArray(events)) return undefined;
+  let latest;
+  for (const event of events) {
+    if (!isObject(event) || typeof event.eventTime !== 'string' || event.eventTime.length > 64) continue;
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(Z|([+-])(\d{2}):(\d{2}))$/u.exec(event.eventTime);
+    if (!match) continue;
+    const time = Date.parse(event.eventTime);
+    if (!Number.isFinite(time)) continue;
+    const offset = match[7] === 'Z' ? 0 : (match[8] === '+' ? 1 : -1)
+      * (Number(match[9]) * 60 + Number(match[10]));
+    const local = new Date(time + offset * 60000);
+    // Date.parse can roll an impossible date (for example February 30) forward.
+    if (local.getUTCFullYear() !== Number(match[1]) || local.getUTCMonth() + 1 !== Number(match[2])
+      || local.getUTCDate() !== Number(match[3]) || local.getUTCHours() !== Number(match[4])
+      || local.getUTCMinutes() !== Number(match[5]) || local.getUTCSeconds() !== Number(match[6])) continue;
+    if (latest === undefined || time > latest) latest = time;
+  }
+  if (latest === undefined) return undefined;
+  const normalized = new Date(latest).toISOString();
+  return /^\d{4}-/u.test(normalized) ? normalized : undefined;
+}
+
 function desiredAttributes(desired, blocked) {
   const enabled = desired.canSubscribe && !blocked;
   return {
@@ -259,8 +287,14 @@ export function createBrevoAdapter({ apiKey, ownListId, partnerListId,
 
         const effective = expectedState(desired, remote, ownListId, partnerListId);
         const drift = mismatches(remote, effective, managedLists, desired.suppressAll);
-        if (!drift.length) return { status: remote.emailBlacklisted || desired.suppressAll ? 'suppressed'
-          : created ? 'created' : wrote ? 'updated' : 'unchanged', contactId: remote.id, verified: true };
+        if (!drift.length) {
+          // Use only the latest validated readback, not evidence seen before a
+          // clearance/write. No statistics, addresses or IP history leave here.
+          const nativeAt = nativeUnsubscribedAt(remote);
+          return { status: remote.emailBlacklisted || desired.suppressAll ? 'suppressed'
+            : created ? 'created' : wrote ? 'updated' : 'unchanged', contactId: remote.id, verified: true,
+          ...(nativeAt === undefined ? {} : { nativeUnsubscribedAt: nativeAt }) };
+        }
         // Do not loop on generic rejection/ignored attributes. Only a newly seen
         // blacklist can justify a second suppression-only reconciliation pass.
         if (pass === 0 && remote.emailBlacklisted && expected.listIds.length) continue;

@@ -286,3 +286,82 @@ test('mapped replacement identity is rejected before any mutation', async () => 
   await assert.rejects(f.reconcileContact(consent, { expectedContactId: 77 }), error => error.code === 'CONTACT_IDENTITY_CHANGED' && !error.mayHaveChanged);
   assert.equal(writes(f.state).length, 0);
 });
+
+const blockedContact = overrides => contact({ emailBlacklisted: true, listIds: [],
+  attributes: attrs({ NV_OWN: false, NV_CONSENT_VERSION: '', NV_CONSENT_AT: '' }), ...overrides });
+const unsubscribeStatistics = events => ({ unsubscriptions: { userUnsubscription: events } });
+
+test('native unsubscribe exports only the latest normalized user event time from a blocked contact', async () => {
+  const statistics = unsubscribeStatistics([
+    { eventTime: '2026-09-23T12:15:00Z', campaignId: 44, ip: '192.0.2.1' },
+    { eventTime: '2026-09-23T14:30:00.123+02:00', ip: '192.0.2.2' },
+    { eventTime: '2026-09-23T12:20:00Z', campaignId: null },
+  ]);
+  statistics.unsubscriptions.adminUnsubscription = [{ eventTime: '2026-09-23T15:00:00Z', ip: '192.0.2.3' }];
+  const f = fixture({ existing: blockedContact({ statistics, modifiedAt: '2026-09-23T16:00:00Z' }) });
+  const result = await f.reconcileContact(consent, { expectedContactId: 77 });
+  assert.deepEqual(result, { status: 'suppressed', contactId: 77, verified: true,
+    nativeUnsubscribedAt: '2026-09-23T12:30:00.123Z' });
+  assert.equal(writes(f.state).length, 0);
+  assert.doesNotMatch(JSON.stringify(result), /192\.0\.2|statistics|campaignId|subscriber@|modifiedAt/u);
+});
+
+test('unblocked history never exports native withdrawal evidence', async () => {
+  const f = fixture({ existing: contact({ statistics: unsubscribeStatistics([{ eventTime: '2026-09-23T12:30:00Z' }]) }) });
+  assert.deepEqual(await f.reconcileContact(consent), { status: 'unchanged', contactId: 77, verified: true });
+  assert.equal(writes(f.state).length, 0);
+});
+
+test('admin blocks, bounce history and malformed or unzoned times never become native unsubscribe evidence', async () => {
+  const invalidStatistics = [undefined, [], { unsubscriptions: [] },
+    { unsubscriptions: { adminUnsubscription: [{ eventTime: '2026-09-23T12:30:00Z' }] } },
+    { hardBounces: [{ eventTime: '2026-09-23T12:30:00Z' }] },
+    { unsubscriptions: { userUnsubscription: { eventTime: '2026-09-23T12:30:00Z' } } },
+    unsubscribeStatistics([null, '2026-09-23T12:30:00Z', { date: '2026-09-23T12:30:00Z' }]),
+    ...[undefined, null, 1790000000, true, '2026-09-23T12:30:00', '2026-09-23 12:30:00Z',
+      '2026-02-30T12:30:00Z', '2026-09-23T24:00:00Z', '2026-09-23T12:30:60Z',
+      '2026-09-23T12:30:00+99:00', 'not-a-date', '2026-09-23T12:30:00Z private-history']
+      .map(eventTime => unsubscribeStatistics([{ eventTime }])),
+  ];
+  for (const statistics of invalidStatistics) {
+    const f = fixture({ existing: blockedContact({ statistics, modifiedAt: '2026-09-23T12:30:00Z' }) });
+    assert.deepEqual(await f.reconcileContact(consent), { status: 'suppressed', contactId: 77, verified: true });
+    assert.equal(writes(f.state).length, 0);
+  }
+});
+
+test('native evidence must still appear in the final blocked read after attribute clearance', async () => {
+  for (const replacement of [undefined, unsubscribeStatistics([{ eventTime: '2026-09-23T12:10:00Z' }])]) {
+    const f = fixture({ existing: contact({ emailBlacklisted: true,
+      statistics: unsubscribeStatistics([{ eventTime: '2026-09-23T12:30:00Z' }]) }),
+    hook: (request, state) => {
+      if (request.method === 'GET' && state.reads === 2) state.contact.statistics = replacement;
+    } });
+    const result = await f.reconcileContact(consent);
+    assert.equal(result.nativeUnsubscribedAt, replacement ? '2026-09-23T12:10:00.000Z' : undefined);
+    assert.deepEqual(f.state.requests.map(call => call.method), ['GET', 'PUT', 'GET']);
+    assertSafeWrites(f.state);
+  }
+});
+
+test('a native unsubscribe first observed after a write is confirmed by the final suppression read', async () => {
+  const f = fixture({ existing: contact({ attributes: attrs({ NV_PARTNER: true }) }), hook: (request, state) => {
+    if (request.method === 'GET' && state.reads === 2) {
+      state.contact.emailBlacklisted = true;
+      state.contact.statistics = unsubscribeStatistics([{ eventTime: '2026-09-23T07:30:00-05:00' }]);
+    }
+  } });
+  assert.deepEqual(await f.reconcileContact(consent), { status: 'suppressed', contactId: 77, verified: true,
+    nativeUnsubscribedAt: '2026-09-23T12:30:00.000Z' });
+  assert.equal(f.state.reads, 3);
+  assert.deepEqual(f.state.contact.listIds, []);
+  assertSafeWrites(f.state);
+});
+
+test('native unsubscribe evidence cannot bypass a readback identity change', async () => {
+  const f = fixture({ existing: contact({ emailBlacklisted: true,
+    statistics: unsubscribeStatistics([{ eventTime: '2026-09-23T12:30:00Z' }]) }), hook: (request, state) => {
+    if (request.method === 'GET' && state.reads === 2) return json({ ...state.contact, id: 88 });
+  } });
+  await assert.rejects(f.reconcileContact(consent), error => error.code === 'CONTACT_IDENTITY_CHANGED' && error.mayHaveChanged);
+});

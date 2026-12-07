@@ -2,6 +2,12 @@
 
 `database.sql` was applied to Calculadora Vigilante on 2026-09-23 after the local checks. It expects the existing `marketing-schema.sql` followed by `marketing-profile-schema.sql` and must not be reapplied to this project. The database script itself performs no network requests and creates no cron schedule. The separate `schedule.sql` defines the production scheduler; current status and operational limits are documented in `OPERACION.md`.
 
+The companion `reconcile-unsubscribe.sql` was subsequently applied as production
+migration `brevo_verified_native_unsubscribe_recovery`. It adds atomic recovery of
+explicit native user-unsubscribe evidence and protects existing withdrawal/complaint
+reasons from later technical suppression. It does not scan subscribers or contact
+Brevo itself. Apply it before deploying a worker that invokes its new RPC.
+
 ## Data boundary
 
 Supabase remains authoritative for account eligibility and recorded choices. The queue exports only the contact email, category choices and consent evidence, plus internal delivery metadata. It never contains age bands, province, city, payroll, passwords, tokens or provider keys. The `personalize` boolean is consent evidence; the actual profile fields stay in Supabase. Profile changes enqueue reconciliation without putting the changed profile values in the job.
@@ -37,6 +43,7 @@ All public RPCs have default execution rights revoked and are granted only to `s
 | `brevo_ack(p_email,p_generation,p_lease_token,p_provider_contact_id=null)` | Acknowledge only the exact leased generation. Save an observed provider ID; any newer generation remains pending. Return false for a stale token. |
 | `brevo_fail(p_email,p_generation,p_lease_token,p_error_code,p_retry_seconds=60)` | Release that exact lease after its worker has stopped external work. Store only a bounded safe error code, never response bodies, secrets or email-bearing messages. |
 | `brevo_apply_opt_out(p_event_key,p_email,p_provider_contact_id=null,p_reason='unsubscribe')` | Deduplicate a trusted provider event and persist suppression. Only `unsubscribe`/`complaint` also withdraw local choices, when the address is still current. |
+| `brevo_reconcile_unsubscribe(p_email,p_generation,p_lease_token,p_provider_contact_id,p_event_key,p_event_at)` | Atomically validate explicit native user-unsubscribe evidence against identity, current lease and latest consent, then apply `unsubscribe`. Returns `{applied,reason}`. Installed by `reconcile-unsubscribe.sql`. |
 | `brevo_refresh(p_after_user_id=null,p_limit=100)` | Paged initial backfill and forced periodic reconciliation. Returns processed UUIDs; continue with the last UUID until empty. Requeues unchanged local state so provider changes missed by webhooks can be discovered, and handles time-driven eligibility changes such as an expired ban. |
 
 A claimed object contains `email`, `user_id`, `generation`, `lease_token`, `lease_until`, `provider_contact_id`, `eligible`, `own_news`, `partner_offers`, `personalize`, `consent_version`, `consent_at`, `consent_revision`, `suppress_all` and `deleted`. The adapter maps snake_case choice fields to its camelCase input. Do not send queue metadata, user UUID, revision or lease to Brevo. Treat bigint values as strings if a runtime cannot preserve exact integers.
@@ -47,9 +54,45 @@ The worker must fetch and verify provider state, check the lease before mutation
 
 The receiver authenticates/validates provider notifications before calling the service RPC; a public webhook must never forward arbitrary unverified request fields using a service key. It must derive a stable event key scoped to this provider/account. The database keeps only this key, known email, reason and receipt time. Raw webhook bodies are not persisted here.
 
+The v13 receiver additionally normalizes a one-element `email` array only for
+`contact_deleted`; it still requires unbatched root input, route authentication,
+a valid event timestamp and a fresh provider 404. Other arrays remain rejected.
+This changes no SQL privileges or consent rules. Real native deletion delivery
+was verified; the separate daily user-unsubscribe recovery retains the evidence
+and timing limits below. Current operational results are in `OPERACION.md`.
+
 Allowed reasons are `unsubscribe`, `complaint`, `hard_bounce`, `blocked` and `deleted`. There is no opt-in event type. Unknown addresses are ignored. Nonpositive provider IDs and a conflicting known provider ID are rejected before any state changes. An accepted verified event saves its provider ID if the mapping is still empty, including when a block arrives before the first worker acknowledgment. Future claims retain that identity protection; a replacement contact at the same email cannot silently inherit the old mapping. Duplicate events leave all state unchanged. Every accepted reason suppresses outgoing delivery. Only `unsubscribe` and `complaint`, for a currently matching Auth email, also write an immutable `brevo_opt_out` event with both categories and personalization false; `marketing_preferences` immediately reflects it and the optional profile is erased. That withdrawal also works for a now-banned or unverified account. For an old email, suppression affects only that old address and does not overwrite consent for a different current email.
 
 `hard_bounce`, `blocked` and `deleted` are technical delivery states, not evidence of the user's withdrawal. They preserve the consent ledger, displayed preferences and optional profile while the queue sends only suppressed/ineligible state. A generic observed blacklist whose cause is unknown must use `blocked`, not `unsubscribe`. Deleting a provider contact never deletes an Auth user. The worker must retain this distinction when validating and mapping provider event types.
+
+The recovery RPC accepts only trusted, freshly verified user-unsubscribe evidence
+from the worker. The adapter extracts `userUnsubscription[].eventTime` from contact
+statistics only when the final identity-checked provider read is blocked, requires
+an explicit `Z` or offset and returns a normalized timestamp. Admin blocks,
+`modifiedAt`, bounces and missing or malformed times cannot authorize withdrawal.
+No raw statistics, IP history or campaign metadata is persisted through this RPC.
+
+The transaction takes the Auth key-share lock, user advisory lock, contact lock and
+queue lock in the existing writer order. It rechecks user/provider identity after
+waiting, requires the current unexpired generation/token for a new event, and
+compares its timestamp with the latest consent revision's recorded time. A known
+identical event returns `duplicate_event` without mutation even if its original
+generation has become stale. The worker still checks the current lease before ACK.
+
+Rejections are explicit: `invalid_event_time`, `older_than_consent`, `stale_state`,
+`unknown_contact`, `identity_changed` and `inactive_identity`. Deleted accounts and
+historical addresses with the correct provider mapping use `inactive_identity`,
+so provider cleanup can finish without withdrawing another current identity's
+consent. Provider-ID or reassigned-user mismatches remain review conditions.
+Old/invalid evidence preserves technical suppression; it does not manufacture a
+withdrawal. Technical reasons also cannot overwrite existing `unsubscribe` or
+`complaint` reasons, including when a webhook races with reconciliation.
+
+Daily reconciliation can recover a native unsubscribe without a delivered webhook,
+but its local reflection may take approximately 24 hours plus queue time. Brevo's
+native block takes effect at the provider. Statistics cover 90 days; absent evidence
+is not proof that no older withdrawal occurred. The mechanism never clears blocks
+or grants a new opt-in. See `OPERACION.md` for the real test and delivery limits.
 
 A later user opt-in recorded through the existing frontend does not clear provider suppression. This deliberately requires a separately designed, user-initiated resubscription flow before delivery can resume. Until that exists, the frontend may show a new selected preference while delivery remains suppressed; no automatic unblock is implemented.
 
@@ -71,11 +114,19 @@ The draft retains mappings, unresolved outbox entries, suppression tombstones an
 
 The complete draft compiled and ran over the existing marketing schemas in a disposable, in-memory PostgreSQL 17.5 engine (PGlite 0.3.14), with synthetic Auth users and representative Auth functions/roles. A local harness at `tmp/brevo-db-check/verify.mjs` passed 65 checks covering client access denial, provider-source impersonation, reversed identity IDs versus consent revisions, duplicate choices, queue freshness and stale acknowledgment, expired lease behavior, native opt-out/idempotency, frontend visibility, old/new email handling, banned/unconfirmed withdrawal and deletion tombstones. Separate cases for all five provider reasons verify outgoing suppression, the canonical preferences, exact profile preservation or removal, and the consent-history event count. Identity cases verify mapping before the first acknowledgment, its inclusion in the next claim, conflicting/invalid ID rejection without side effects and unchanged state on a duplicate event. No live service was accessed by the test.
 
-This engine has one connection, so those checks exercise state transitions and simulate reversed IDs, not actual simultaneous transactions or PostgREST transport. Multi-session locking, real Auth integration and database advisor checks remain required before deployment.
+The recovery-specific `reconcile-unsubscribe.db-check.mjs` additionally passes 15
+tests covering 14 scenarios, including rejection without mutation, duplicate/stale
+events, consent ordering, identity mapping, inactive identities and preservation of
+strong suppression reasons. Production real-Auth/RPC verification is recorded in
+`OPERACION.md`. The in-memory engine has one connection: these checks exercise
+state transitions and interleavings, not actual simultaneous database sessions.
+They do not replace multi-session locking or transport checks for future changes.
 
 ## Validation required before applying remotely
 
-This file has not been applied to production. Validate in a disposable environment with the real baseline schema and representative Auth columns:
+The base schema and recovery migration have been applied as documented above.
+For future schema changes, retain the following validation checklist in a
+disposable environment with the real baseline schema and representative Auth columns:
 
 1. Create two overlapping consent transactions whose identity IDs are allocated out of lock order. Confirm the higher serialized revision is what the unchanged frontend view returns. Repeated identical choices must remain deduplicated.
 2. Confirm anon/authenticated cannot call any Brevo RPC or read/write the private tables; an authenticated insert with `source='brevo_opt_out'` must fail. Service role can only withdraw via the provider event endpoint.

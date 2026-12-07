@@ -1,6 +1,7 @@
 -- Applied to Calculadora Vigilante on 2026-09-23. Do not re-run on that project.
 -- Apply once, as the database owner, after marketing-profile-schema.sql.
 -- Dedicated Brevo account required before enabling a worker. No network calls.
+-- For a new installation, apply reconcile-unsubscribe.sql after this file.
 begin;
 
 create schema if not exists private;
@@ -387,7 +388,11 @@ begin
     values(p_event_key, contact_row.email, p_reason) on conflict(event_key) do nothing;
   get diagnostics inserted_rows = row_count;
   if inserted_rows = 0 then return jsonb_build_object('applied', false, 'reason', 'duplicate_event'); end if;
-  update private.brevo_contacts set suppressed = true, suppression_reason = p_reason,
+  update private.brevo_contacts set suppressed = true,
+    suppression_reason = case
+      when suppression_reason in ('unsubscribe','complaint')
+        and p_reason in ('hard_bounce','blocked','deleted') then suppression_reason
+      else p_reason end,
     provider_contact_id = coalesce(provider_contact_id, p_provider_contact_id),
     suppressed_at = coalesce(suppressed_at, clock_timestamp()), updated_at = clock_timestamp()
     where email = contact_row.email;

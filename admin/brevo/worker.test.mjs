@@ -300,6 +300,55 @@ test('contact deletion requires fresh 404 and never deletes the local account', 
   assert.equal(rpcCalls(present, 'brevo_apply_opt_out').length, 0);
 });
 
+test('single-address contact deletion array uses the same strict verification and canonical event key', async () => {
+  const f = fixture({ provider: null });
+  const scalar = event({ event: 'contact_deleted', camp_id: undefined });
+  const singleton = { ...scalar, email: [EMAIL] };
+  assert.equal((await f.handler(request('/webhook', scalar, config.webhookToken))).status, 200);
+  assert.equal((await f.handler(request('/webhook', singleton, config.webhookToken))).status, 200);
+  const calls = rpcCalls(f, 'brevo_apply_opt_out');
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[1].body, calls[0].body, 'scalar and singleton must deduplicate as one event');
+  assert.equal(calls[1].body.p_reason, 'deleted');
+  assert.equal(calls[1].body.p_provider_contact_id, null);
+  assert.equal(calls[1].body.p_email, EMAIL);
+  assert.equal(providerCalls(f).length, 2);
+  assert.ok(providerCalls(f).every(call => call.method === 'GET'));
+  const present = fixture();
+  assert.equal((await present.handler(request('/webhook', singleton, config.webhookToken))).status, 409);
+  assert.equal(rpcCalls(present, 'brevo_apply_opt_out').length, 0, 'a current provider contact still prevents deletion');
+});
+
+test('invalid deletion arrays and arrays for other events reject before any external I/O', async () => {
+  const invalidAddresses = [[], [EMAIL, 'second@example.test'], [[EMAIL]], [null], [42],
+    [true], [{ email: EMAIL }], [''], ['not-an-address'], [`${EMAIL}\nextra`]];
+  const invalidPayloads = invalidAddresses.map(email => event({ event: 'contact_deleted', email }));
+  invalidPayloads.push([event({ event: 'contact_deleted', email: [EMAIL] })]);
+  for (const name of ['unsubscribe', 'hard_bounce', 'spam']) {
+    invalidPayloads.push(event({ event: name, email: [EMAIL] }));
+  }
+  for (const payload of invalidPayloads) {
+    const f = fixture({ provider: null });
+    assert.equal((await f.handler(request('/webhook', payload, config.webhookToken))).status, 400);
+    assert.equal(f.calls.length, 0);
+  }
+});
+
+test('single-address deletion does not relax authentication or timestamp validation', async () => {
+  const payload = event({ event: 'contact_deleted', email: [EMAIL] });
+  for (const token of [null, 'invalid-token', config.workerToken]) {
+    const f = fixture({ provider: null });
+    assert.equal((await f.handler(request('/webhook', payload, token))).status, 401);
+    assert.equal(f.calls.length, 0);
+  }
+  for (const timestamp of [String(NOW / 1000), 0, -1, NOW / 1000 + 301, null]) {
+    const f = fixture({ provider: null });
+    const invalid = { ...payload, ts_event: timestamp, ts: timestamp };
+    assert.equal((await f.handler(request('/webhook', invalid, config.webhookToken))).status, 400);
+    assert.equal(f.calls.length, 0);
+  }
+});
+
 test('event key is stable across delivery retries and duplicate response is accepted', async () => {
   let applied = false;
   const f = fixture({ rpcHook: name => {
@@ -351,4 +400,186 @@ test('configuration rejects arbitrary origins, duplicate secrets and short beare
     { supabaseUrl: 'https://test-project.supabase.co/path' }, { workerToken: config.webhookToken }, { webhookToken: 'short' }]) {
     assert.throws(() => createBrevoWorker({ ...config, ...change }, { cryptoImpl: webcrypto }), /INVALID_|TOKENS_MUST/u);
   }
+});
+
+const nativeResult = overrides => ({ status: 'suppressed', contactId: 77, verified: true,
+  nativeUnsubscribedAt: '2026-09-23T11:30:00.000Z', ...overrides });
+
+test('real adapter native evidence uses the atomic RPC and never downgrades withdrawal to a technical block', async () => {
+  let withdrawn = false;
+  const f = fixture({ jobs: [job()], reconcile: null,
+    provider: remote({ statistics: { unsubscriptions: { userUnsubscription: [
+      { eventTime: '2026-09-23T13:30:00+02:00', ip: '192.0.2.1', campaignId: null },
+    ] } } }), rpcHook: name => {
+      if (name === 'brevo_reconcile_unsubscribe') { withdrawn = true; return { applied: true, reason: 'unsubscribe' }; }
+      if (name === 'brevo_check_lease') return !withdrawn;
+    } });
+  const response = await f.handler(request('/sync'));
+  assert.equal(response.status, 409);
+  const body = await response.json();
+  assert.equal(body.stale, 1);
+  assert.equal(body.reviewRequired, 0);
+  assert.doesNotMatch(JSON.stringify(body), /subscriber@|192\.0\.2|2026-09-23|statistics|campaignId/u);
+  const call = rpcCalls(f, 'brevo_reconcile_unsubscribe')[0];
+  assert.deepEqual(Object.keys(call.body).sort(), ['p_email', 'p_event_at', 'p_event_key', 'p_generation', 'p_lease_token', 'p_provider_contact_id']);
+  assert.equal(call.body.p_event_at, '2026-09-23T11:30:00.000Z');
+  assert.equal(call.body.p_provider_contact_id, 77);
+  assert.equal(call.body.p_generation, job().generation);
+  assert.equal(call.body.p_lease_token, job().lease_token);
+  assert.match(call.body.p_event_key, /^brevo:[0-9a-f]{64}$/u);
+  assert.ok(f.calls.indexOf(providerCalls(f)[0]) < f.calls.indexOf(call));
+  assert.equal(rpcCalls(f, 'brevo_apply_opt_out').length, 0);
+  assert.equal(rpcCalls(f, 'brevo_ack').length, 0);
+  assert.equal(rpcCalls(f, 'brevo_fail')[0].body.p_retry_seconds, 0);
+  assert.ok(providerCalls(f).every(item => item.headers['api-key'] === config.apiKey && item.headers.apikey === undefined));
+  assert.equal(call.headers.apikey, config.serviceRoleKey);
+  assert.equal(call.headers['api-key'], undefined);
+});
+
+test('native unsubscribe still reconciles an already suppressed job and has a stable retry event key', async () => {
+  let applied = false, leaseCurrent = true;
+  const f = fixture({ jobs: [job({ suppress_all: true }), job({ suppress_all: true, generation: 3 })],
+    reconcile: async () => nativeResult(), rpcHook: name => {
+      if (name === 'brevo_reconcile_unsubscribe') {
+        if (applied) { leaseCurrent = true; return { applied: false, reason: 'duplicate_event' }; }
+        applied = true; leaseCurrent = false; return { applied: true, reason: 'unsubscribe' };
+      }
+      if (name === 'brevo_check_lease') return leaseCurrent;
+    } });
+  assert.equal((await f.handler(request('/sync'))).status, 409);
+  const retry = await f.handler(request('/sync'));
+  assert.equal(retry.status, 200);
+  assert.equal((await retry.json()).synced, 1);
+  const calls = rpcCalls(f, 'brevo_reconcile_unsubscribe');
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].body.p_event_key, calls[1].body.p_event_key);
+  assert.notEqual(calls[0].body.p_generation, calls[1].body.p_generation);
+  assert.equal(rpcCalls(f, 'brevo_apply_opt_out').length, 0);
+  assert.equal(rpcCalls(f, 'brevo_ack').length, 1);
+  assert.equal(rpcCalls(f, 'brevo_ack')[0].body.p_generation, 3);
+});
+
+test('old or invalid native event time preserves technical suppression without treating it as withdrawal', async () => {
+  for (const reason of ['older_than_consent', 'invalid_event_time']) {
+    for (const suppress_all of [false, true]) {
+      let changed = false;
+      const f = fixture({ jobs: [job({ suppress_all })], reconcile: async () => nativeResult(), rpcHook: name => {
+        if (name === 'brevo_reconcile_unsubscribe') return { applied: false, reason };
+        if (name === 'brevo_apply_opt_out') { changed = true; return { applied: true, reason: 'blocked' }; }
+        if (name === 'brevo_check_lease') return !changed;
+      } });
+      const response = await f.handler(request('/sync'));
+      assert.equal(response.status, suppress_all ? 200 : 409);
+      assert.equal(rpcCalls(f, 'brevo_reconcile_unsubscribe').length, 1);
+      assert.equal(rpcCalls(f, 'brevo_apply_opt_out').length, suppress_all ? 0 : 1);
+      assert.ok(rpcCalls(f, 'brevo_apply_opt_out').every(call => call.body.p_reason === 'blocked'));
+      assert.equal(rpcCalls(f, 'brevo_ack').length, suppress_all ? 1 : 0);
+    }
+  }
+});
+
+test('a stale atomic native unsubscribe releases only its exact lease for a fresh retry', async () => {
+  const f = fixture({ jobs: [job()], reconcile: async () => nativeResult(),
+    rpcHook: name => name === 'brevo_reconcile_unsubscribe' ? { applied: false, reason: 'stale_state' } : undefined });
+  const response = await f.handler(request('/sync'));
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), { ok: false, claimed: 1, synced: 0, stale: 1,
+    retryScheduled: 0, reviewRequired: 0, codes: ['STALE_DESIRED_STATE'] });
+  assert.deepEqual(rpcCalls(f, 'brevo_fail')[0].body, { p_email: EMAIL, p_generation: job().generation,
+    p_lease_token: job().lease_token, p_error_code: 'STALE_DESIRED_STATE', p_retry_seconds: 0 });
+  assert.equal(rpcCalls(f, 'brevo_apply_opt_out').length, 0);
+  assert.equal(rpcCalls(f, 'brevo_ack').length, 0);
+});
+
+test('native unsubscribe identity and unknown-contact rejections retain the lease for review', async () => {
+  for (const reason of ['identity_changed', 'unknown_contact']) {
+    const f = fixture({ jobs: [job()], reconcile: async () => nativeResult(),
+      rpcHook: name => name === 'brevo_reconcile_unsubscribe' ? { applied: false, reason } : undefined });
+    const response = await f.handler(request('/sync'));
+    assert.equal(response.status, 409);
+    assert.equal((await response.json()).reviewRequired, 1);
+    for (const name of ['brevo_fail', 'brevo_ack', 'brevo_apply_opt_out']) assert.equal(rpcCalls(f, name).length, 0);
+  }
+});
+
+test('uncertain or invalid native RPC outcomes retain leases and expose no history', async () => {
+  for (const outcome of [null, true, { applied: true, reason: 'blocked' }, { applied: false, reason: 'secret-provider-history' },
+    json({ message: `${EMAIL} ${config.apiKey} private-history` }, 500), new Error('private-history')]) {
+    const f = fixture({ jobs: [job()], reconcile: async () => nativeResult(), rpcHook: name => {
+      if (name !== 'brevo_reconcile_unsubscribe') return;
+      if (outcome instanceof Error) throw outcome;
+      return outcome;
+    } });
+    const response = await f.handler(request('/sync'));
+    assert.equal(response.status, 409);
+    const body = await response.json();
+    assert.equal(body.reviewRequired, 1);
+    assert.doesNotMatch(JSON.stringify(body), /subscriber@|synthetic-|private-history|secret-provider-history/u);
+    for (const name of ['brevo_fail', 'brevo_ack', 'brevo_apply_opt_out']) assert.equal(rpcCalls(f, name).length, 0);
+  }
+});
+
+test('invalid optional adapter evidence never reaches the native RPC or acknowledgement', async () => {
+  for (const result of [nativeResult({ nativeUnsubscribedAt: null }), nativeResult({ nativeUnsubscribedAt: '2026-09-23T11:30:00' }),
+    nativeResult({ nativeUnsubscribedAt: '2026-02-30T11:30:00.000Z' }), nativeResult({ nativeUnsubscribedAt: 1790000000 }),
+    nativeResult({ status: 'updated' }), nativeResult({ status: 'absent', contactId: null })]) {
+    const f = fixture({ jobs: [job()], reconcile: async () => result });
+    const response = await f.handler(request('/sync'));
+    assert.equal((await response.json()).reviewRequired, 1);
+    for (const name of ['brevo_reconcile_unsubscribe', 'brevo_fail', 'brevo_ack', 'brevo_apply_opt_out']) assert.equal(rpcCalls(f, name).length, 0);
+  }
+});
+
+test('plain native blocking and unzoned user history remain technical suppression only', async () => {
+  for (const statistics of [undefined, { unsubscriptions: { userUnsubscription: [{ eventTime: '2026-09-23T11:30:00' }] } },
+    { unsubscriptions: { adminUnsubscription: [{ eventTime: '2026-09-23T11:30:00Z' }] } }]) {
+    const f = fixture({ jobs: [job()], reconcile: null, provider: remote({ statistics }) });
+    await f.handler(request('/sync'));
+    assert.equal(rpcCalls(f, 'brevo_reconcile_unsubscribe').length, 0);
+    assert.equal(rpcCalls(f, 'brevo_apply_opt_out')[0].body.p_reason, 'blocked');
+  }
+});
+
+test('rejected release after stale native state does not acknowledge or fall through to technical suppression', async () => {
+  const f = fixture({ jobs: [job()], reconcile: async () => nativeResult(), rpcHook: name => {
+    if (name === 'brevo_reconcile_unsubscribe') return { applied: false, reason: 'stale_state' };
+    if (name === 'brevo_fail') return false;
+  } });
+  const body = await (await f.handler(request('/sync'))).json();
+  assert.equal(body.stale, 1);
+  assert.equal(body.reviewRequired, 1);
+  assert.ok(body.codes.includes('LEASE_RELEASE_REJECTED'));
+  assert.equal(rpcCalls(f, 'brevo_ack').length, 0);
+  assert.equal(rpcCalls(f, 'brevo_apply_opt_out').length, 0);
+});
+
+test('native history on a deleted account does not hold a verified suppressed tombstone', async () => {
+  const f = fixture({ jobs: [job({ deleted: true, eligible: false, own_news: false, suppress_all: true })],
+    reconcile: null, provider: remote({ statistics: { unsubscriptions: { userUnsubscription: [
+      { eventTime: '2026-09-23T11:30:00Z' },
+    ] } } }), rpcHook: name => name === 'brevo_reconcile_unsubscribe' ? { applied: false, reason: 'inactive_identity' } : undefined });
+  const response = await f.handler(request('/sync'));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.synced, 1);
+  assert.equal(body.reviewRequired, 0);
+  assert.equal(rpcCalls(f, 'brevo_reconcile_unsubscribe').length, 1);
+  assert.equal(rpcCalls(f, 'brevo_apply_opt_out').length, 0);
+  assert.equal(rpcCalls(f, 'brevo_fail').length, 0);
+  assert.equal(rpcCalls(f, 'brevo_ack')[0].body.p_provider_contact_id, 77);
+});
+
+test('historical-email native evidence can finish technical suppression without withdrawing the current identity', async () => {
+  let changed = false;
+  const f = fixture({ jobs: [job({ eligible: false, own_news: false })], reconcile: async () => nativeResult(), rpcHook: name => {
+    if (name === 'brevo_reconcile_unsubscribe') return { applied: false, reason: 'inactive_identity' };
+    if (name === 'brevo_apply_opt_out') { changed = true; return { applied: true, reason: 'blocked' }; }
+    if (name === 'brevo_check_lease') return !changed;
+  } });
+  const body = await (await f.handler(request('/sync'))).json();
+  assert.equal(body.stale, 1);
+  assert.equal(body.reviewRequired, 0);
+  assert.equal(rpcCalls(f, 'brevo_apply_opt_out')[0].body.p_reason, 'blocked');
+  assert.equal(rpcCalls(f, 'brevo_ack').length, 0);
+  assert.equal(rpcCalls(f, 'brevo_fail')[0].body.p_retry_seconds, 0);
 });
