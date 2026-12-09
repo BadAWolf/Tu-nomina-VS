@@ -12,7 +12,7 @@
     "jspdf": "4.2.1"
   },
   "devDependencies": {
-    "esbuild": "0.25.9",
+    "esbuild": "0.28.2",
     "jsdom": "26.1.0"
   }
 }
