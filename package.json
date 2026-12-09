@@ -8,7 +8,7 @@
     "build:auth": "esbuild node_modules/@supabase/supabase-js/dist/index.mjs --bundle --minify --format=esm --platform=browser --outfile=vendor/supabase.js"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.116.0",
+    "@supabase/supabase-js": "2.119.2",
     "jspdf": "4.2.1"
   },
   "devDependencies": {
