@@ -188,7 +188,10 @@ function dibujarCuadrantePDF(doc, y, MG, ancho, W, anio, mes, C){
     doc.setFont("helvetica","bold"); doc.setFontSize(7.6);
     doc.setTextColor(plus?C.ORO[0]:C.MUT[0], plus?C.ORO[1]:C.MUT[1], plus?C.ORO[2]:C.MUT[2]);
     doc.text(String(d), x+2, yy+4.6);
-    if(plus){doc.setFillColor(163,69,53);doc.circle(x+7,yy+3.6,.45,'F');}
+    if(plus){
+      doc.setFillColor(165,55,43);doc.roundedRect(x+6,yy+1.7,2.7,3.5,.4,.4,'F');
+      doc.setTextColor(255,255,255);doc.setFontSize(5.5);doc.text('F',x+7.35,yy+4.3,{align:'center'});
+    }
     if(shift&&r&&r.tipo==='trab'){
       doc.setFontSize(6);doc.setTextColor.apply(doc,C.TXT2);
       doc.text(shift.code.replace('↳ ','').replace('↳','Cont.'),x+cw/2,yy+4.6,{align:'center'});

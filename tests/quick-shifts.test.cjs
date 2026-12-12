@@ -28,7 +28,17 @@ async function setup({calendar,templates}={}){
     const select=button('#shift-template');select.value=id;select.dispatchEvent(new w.Event('change',{bubbles:true}));
     return button('#shift-editor-tramos');
   };
-  return {w,d,button,cell,preset,tool,apply,edit,totals:()=>plain(w.totalesMes(w.calAnio,w.calMes)),
+  const customize=(id,times)=>{
+    const editor=edit(id);
+    times.forEach((time,index)=>{
+      if(index)button('#shift-add-tramo').click();
+      const row=editor.querySelectorAll('.tramo')[index];
+      row.querySelector('.t-ini').value=time.i;row.querySelector('.t-fin').value=time.f;
+    });
+    button('#shift-save').click();
+    assert.equal(button('#shift-editor').hidden,true);
+  };
+  return {w,d,button,cell,preset,tool,apply,edit,customize,totals:()=>plain(w.totalesMes(w.calAnio,w.calMes)),
     day:day=>w.CUAD[w.claveMes(w.calAnio,w.calMes)]?.[day]};
 }
 
@@ -59,13 +69,33 @@ test('D1 añade doce horas de día y DN1 reparte correctamente una noche de vier
   }finally{x.w.close();}
 });
 
-test('Tarde, noche y partido conservan sus horas y el descanso intermedio del partido',async()=>{
+test('Tarde, noche y un horario personalizado con dos tramos conservan las horas y el descanso intermedio',async()=>{
   const x=await setup();try{
-    x.apply('afternoon',5);x.apply('night',7);x.apply('split',9);
+    x.apply('afternoon',5);x.apply('night',7);
+    x.customize('morning',[{i:'06:00',f:'10:00'},{i:'18:00',f:'22:00'}]);x.apply('morning',9);
     assert.equal(x.totals().horasTrabajadas,24);assert.equal(x.totals().noct,8);
     assert.deepEqual(plain(x.day(9).tramos),[{i:'06:00',f:'10:00'},{i:'18:00',f:'22:00'}]);
     assert.equal(x.w.tramosDelDia(2026,9,9).length,2);
   }finally{x.w.close();}
+});
+
+test('La paleta ofrece cinco turnos sin Partido y conserva los turnos partidos guardados antes del cambio',async()=>{
+  const times=[{i:'06:00',f:'10:00'},{i:'18:00',f:'22:00'}];
+  const calendar={'2026-10':{'9':{tramos:times,turno:'split',vac:false,fest:false,nofest:false}}};
+  const x=await setup({calendar,templates:{version:1,templates:{split:times}}});let stored;
+  try{
+    const expected=['morning','afternoon','night','day12','night12'];
+    assert.deepEqual(Array.from(x.d.querySelectorAll('[data-shift-id]'),node=>node.dataset.shiftId),expected);
+    assert.deepEqual(Array.from(x.button('#shift-template').options,option=>option.value),expected);
+    assert.equal(x.d.querySelector('[data-shift-id="split"]'),null);
+    assert.deepEqual(plain(x.day(9).tramos),times);assert.equal(x.day(9).turno,'split');
+    assert.equal(x.totals().horasTrabajadas,8);assert.equal(x.w.tramosDelDia(2026,9,9).length,2);
+    x.apply('day12',13);stored=x.w.localStorage.getItem(calendarKey);
+  }finally{x.w.close();}
+  const again=await setup({calendar:stored});try{
+    assert.deepEqual(plain(again.day(9).tramos),times);assert.equal(again.day(9).turno,'split');
+    assert.equal(again.totals().horasTrabajadas,20);
+  }finally{again.w.close();}
 });
 
 test('Un turno nocturno de doce horas cruza el mes sin perder ni duplicar horas',async()=>{
@@ -80,16 +110,32 @@ test('Un turno nocturno de doce horas cruza el mes sin perder ni duplicar horas'
 });
 
 test('Marcar y desmarcar un festivo local conserva el horario; cambiar turno conserva el festivo',async()=>{
-  const x=await setup();try{
+  const x=await setup();let stored;
+  const marked=(view,day)=>{
+    assert.equal(view.cell(day).classList.contains('is-holiday'),true);
+    assert.match(view.cell(day).querySelector('.cal-holiday-badge').textContent,/F/);
+    assert.match(view.cell(day).getAttribute('aria-label'),/festivo/);
+  };
+  try{
     x.apply('day12',7);x.tool('fest');x.cell(7).click();
     assert.equal(x.day(7).fest,true);assert.equal(x.totals().plus,12);
+    marked(x,7);
     assert.deepEqual(plain(x.day(7).tramos),[{i:'07:00',f:'19:00'}]);
     x.apply('afternoon',7);
     assert.equal(x.day(7).fest,true);assert.equal(x.totals().plus,8);
+    marked(x,7);
     x.tool('fest');x.cell(7).click();
     assert.equal(x.day(7).fest,false);assert.equal(x.totals().plus,0);
     assert.equal(x.totals().horasTrabajadas,8);
+    assert.equal(x.cell(7).classList.contains('is-holiday'),false);
+    assert.equal(x.cell(7).querySelector('.cal-holiday-badge'),null);
+    x.button('#shift-undo').click();marked(x,7);
+    assert.equal(x.day(7).fest,true);assert.equal(x.totals().plus,8);
+    stored=x.w.localStorage.getItem(calendarKey);
   }finally{x.w.close();}
+  const again=await setup({calendar:stored});try{
+    marked(again,7);assert.equal(again.totals().plus,8);assert.equal(again.totals().horasTrabajadas,8);
+  }finally{again.w.close();}
 });
 
 test('El marcado rápido respeta un sábado desactivado y permite reactivarlo',async()=>{
@@ -384,7 +430,8 @@ test('Cambiar un turno navideño mantiene la compensación por descanso del mism
 test('Las plantillas y los mismos horarios introducidos a mano producen la misma nómina y un PDF completo',async()=>{
   const quick=await setup(),manual=await setup();
   try{
-    quick.apply('day12',5);quick.apply('night12',7);quick.apply('split',9);
+    quick.apply('day12',5);quick.apply('night12',7);
+    quick.customize('morning',[{i:'06:00',f:'10:00'},{i:'18:00',f:'22:00'}]);quick.apply('morning',9);
     const shifts=[
       [5,[{i:'07:00',f:'19:00'}]],
       [7,[{i:'19:00',f:'07:00'}]],

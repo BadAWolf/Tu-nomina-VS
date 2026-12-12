@@ -6,10 +6,11 @@
     {id:'morning',name:'Mañana',code:'M',times:[{i:'06:00',f:'14:00'}],pdf:[255,244,205]},
     {id:'afternoon',name:'Tarde',code:'T',times:[{i:'14:00',f:'22:00'}],pdf:[228,242,231]},
     {id:'night',name:'Noche',code:'N',times:[{i:'22:00',f:'06:00'}],pdf:[233,236,255]},
-    {id:'split',name:'Partido',code:'P',times:[{i:'06:00',f:'10:00'},{i:'18:00',f:'22:00'}],pdf:[243,232,250]},
     {id:'day12',name:'Día · D1',code:'D1',times:[{i:'07:00',f:'19:00'}],pdf:[225,243,238]},
     {id:'night12',name:'Noche · DN1',code:'DN1',times:[{i:'19:00',f:'07:00'}],pdf:[229,237,245]}
   ];
+  // Display existing split shifts without offering another template to create them.
+  var legacySplit = {id:'split',name:'Turno personalizado',code:'P',pdf:[243,232,250]};
   var templates = {}, selected = null, editing = null, history = [], ownSave = false;
   var press = null, consumedPress = null, selectionVersion = 0;
   var byId = function(id){return definitions.find(function(t){return t.id===id;});};
@@ -147,7 +148,7 @@
     }
     if(!dd)return null;
     if(dd.tramos.length){
-      var def=byId(dd.turno)||definitions.find(function(t){return JSON.stringify(dd.tramos)===JSON.stringify(templates[t.id])||JSON.stringify(dd.tramos)===JSON.stringify(t.times);});
+      var def=(dd.turno==='split'?legacySplit:byId(dd.turno))||definitions.find(function(t){return JSON.stringify(dd.tramos)===JSON.stringify(templates[t.id])||JSON.stringify(dd.tramos)===JSON.stringify(t.times);});
       if(def)return {tone:def.id,code:(fromPrevious?'↳ ':'')+def.code,pdf:copy(def.pdf),name:def.name,continuation:fromPrevious};
       return {tone:'custom',code:fromPrevious?'↳':'Turno',pdf:[237,247,239],name:'Turno personalizado',continuation:fromPrevious};
     }
@@ -164,7 +165,10 @@
         cell.querySelector('.cal-num').after(code);
       }
       if(plus){
-        var dot=document.createElement('span');dot.className='cal-holiday-dot';dot.setAttribute('aria-hidden','true');cell.append(dot);
+        cell.classList.add('is-holiday');
+        var heading=document.createElement('span');heading.className='cal-day-heading';
+        var number=cell.querySelector('.cal-num');number.before(heading);heading.append(number);
+        var badge=document.createElement('span');badge.className='cal-holiday-badge';badge.textContent='F';badge.setAttribute('aria-hidden','true');heading.append(badge);
       }
       var text=d+' de '+MESES_ES[m].toLowerCase()+', '+a+(meta?', '+meta.name:'')+
         (r&&r.tipo==='trab'?', '+r.lineas.join(' a ')+', '+r.horas+' horas':'')+
