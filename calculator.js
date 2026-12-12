@@ -176,7 +176,9 @@ function dibujarCuadrantePDF(doc, y, MG, ancho, W, anio, mes, C){
     var r=resumenDia(anio,mes,d);
     var plus=diaConPlus(fecha);
 
-    if(r&&r.tipo==="trab"){ doc.setFillColor(237,247,239); }
+    var shift=window.VigilanteShifts?window.VigilanteShifts.metadata(anio,mes,d):null;
+    if(shift){ doc.setFillColor.apply(doc,shift.pdf); }
+    else if(r&&r.tipo==="trab"){ doc.setFillColor(237,247,239); }
     else if(r&&r.tipo==="vac"){ doc.setFillColor(238,244,252); }
     else if(plus){ doc.setFillColor.apply(doc,C.ORObg); }
     else { doc.setFillColor.apply(doc,C.SURF); }
@@ -186,15 +188,25 @@ function dibujarCuadrantePDF(doc, y, MG, ancho, W, anio, mes, C){
     doc.setFont("helvetica","bold"); doc.setFontSize(7.6);
     doc.setTextColor(plus?C.ORO[0]:C.MUT[0], plus?C.ORO[1]:C.MUT[1], plus?C.ORO[2]:C.MUT[2]);
     doc.text(String(d), x+2, yy+4.6);
+    if(plus){doc.setFillColor(163,69,53);doc.circle(x+7,yy+3.6,.45,'F');}
+    if(shift&&r&&r.tipo==='trab'){
+      doc.setFontSize(6);doc.setTextColor.apply(doc,C.TXT2);
+      doc.text(shift.code.replace('↳ ','').replace('↳','Cont.'),x+cw/2,yy+4.6,{align:'center'});
+    }
 
     if(r&&r.tipo==="trab"){
       doc.setFont("helvetica","normal"); doc.setFontSize(6.4);
       doc.setTextColor(C.VER[0],C.VER[1],C.VER[2]);
-      if(r.lineas.length===2){
-        doc.text(r.lineas[0], x+cw/2, yy+8.6, {align:"center"});
-        doc.text(r.lineas[1], x+cw/2, yy+12.4, {align:"center"});
+      var lineas=r.lineas,segmentos=tramosDelDia(anio,mes,d);
+      if(segmentos.length===2){
+        var horaPDF=function(fecha){return +fecha===+new Date(anio,mes,d+1)?'24:00':String(fecha.getHours()).padStart(2,'0')+':'+String(fecha.getMinutes()).padStart(2,'0');};
+        lineas=segmentos.map(function(tr){return horaPDF(tr.ini)+'-'+horaPDF(tr.fin);});
+      }
+      if(lineas.length===2){
+        doc.text(lineas[0], x+cw/2, yy+8.6, {align:"center"});
+        doc.text(lineas[1], x+cw/2, yy+12.4, {align:"center"});
       } else {
-        doc.text(r.lineas[0], x+cw/2, yy+10.4, {align:"center"});
+        doc.text(lineas[0], x+cw/2, yy+10.4, {align:"center"});
       }
       doc.setFont("helvetica","bold"); doc.setFontSize(6.4);
       doc.setTextColor(C.TXT2[0],C.TXT2[1],C.TXT2[2]);
@@ -203,6 +215,9 @@ function dibujarCuadrantePDF(doc, y, MG, ancho, W, anio, mes, C){
       doc.setFont("helvetica","bold"); doc.setFontSize(7.4);
       doc.setTextColor(C.AZU[0],C.AZU[1],C.AZU[2]);
       doc.text("VACAC.", x+cw/2, yy+ch/2+2.4, {align:"center"});
+    } else if(r&&r.tipo==='libre'){
+      doc.setFont('helvetica','normal');doc.setFontSize(7);
+      doc.setTextColor.apply(doc,C.MUT);doc.text('LIBRE',x+cw/2,yy+ch/2+2.4,{align:'center'});
     }
 
     col++;
@@ -300,6 +315,7 @@ var CUAD = {};                 // { "2026-09": { "1": {tramos:[...], vac:bool, f
                                // nofest: sábado, domingo o festivo nacional que el usuario quita.
 var calAnio, calMes;           // mes visible (mes 0-11)
 var dlgClave = null;           // "2026-09|1" del día que se está editando
+var dlgReturnFocus = null;
 var MODO_HORAS = "manual";
 
 var MESES_ES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
@@ -337,6 +353,7 @@ function datosDia(a,m,d){
 }
 function guardarCuad(){
   invalidarCalculo('nomina');
+  if(window.VigilanteShifts)window.VigilanteShifts.calendarSaved();
   try{ localStorage.setItem("cuadrante_vigilante",JSON.stringify(CUAD)); }catch(e){}
 }
 function cargarCuad(){
@@ -452,6 +469,7 @@ function resumenDia(a,m,d){
     return {tipo:'trab',lineas:lineas,horas:Math.round(mins/60*100)/100,continua:tramos.some(function(tr){return tr.continua;})};
   }
   if(dd&&dd.vac) return {tipo:"vac", lineas:["V"], horas:horasDiaVacaciones()};
+  if(dd&&dd.libre)return {tipo:'libre',lineas:[],horas:0};
   return null;
 }
 
@@ -475,18 +493,22 @@ function pintarCalendario(){
     if(r&&r.tipo==="trab") cls+=" trab";
     else if(r&&r.tipo==="vac") cls+=" vac";
     if(fecha.toDateString()===hoy.toDateString()) cls+=" hoy";
-    h+='<div class="'+cls+'" data-dia="'+d+'"'+(r&&r.continua?' title="Incluye la continuación del turno del día anterior"':'')+'>';
+    h+='<button type="button" class="'+cls+'" data-dia="'+d+'"'+(r&&r.continua?' title="Incluye la continuación del turno del día anterior"':'')+'>';
     h+='<span class="cal-num">'+d+'</span>';
     if(r&&r.lineas&&r.lineas.length){
       h+='<span class="cal-tag">'+r.lineas.join('<br>')+'</span>';
     }
     if(r&&r.horas>0&&r.tipo==="trab") h+='<span class="cal-hrs">'+String(r.horas).replace(".",",")+'h</span>';
-    h+='</div>';
+    h+='</button>';
   }
   grid.innerHTML=h;
   Array.prototype.forEach.call(grid.querySelectorAll(".cal-cell[data-dia]"),function(c){
-    c.addEventListener("click",function(){ abrirDialogo(parseInt(c.getAttribute("data-dia"),10)); });
+    c.addEventListener("click",function(){
+      var d=Number(c.dataset.dia);
+      if(!window.VigilanteShifts||!window.VigilanteShifts.dayClick(d))abrirDialogo(d);
+    });
   });
+  if(window.VigilanteShifts)window.VigilanteShifts.renderCalendar(grid,calAnio,calMes);
   pintarResumen();
 }
 
@@ -574,6 +596,7 @@ function leerTramosDlg(){
 }
 
 function abrirDialogo(d){
+  dlgReturnFocus=document.activeElement;
   dlgClave=claveMes(calAnio,calMes)+"|"+d;
   var fecha=new Date(calAnio,calMes,d);
   var DOW=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
@@ -607,10 +630,15 @@ function abrirDialogo(d){
     : "Autonómico o local. Los nacionales, sábados y domingos ya salen activados.";
   engancharBorrarTramo(); actualizarNotaDlg();
   document.getElementById("dlg-overlay").classList.add("abierto");
+  cont.querySelector('input').focus({preventScroll:true});
 }
 function cerrarDialogo(){
   document.getElementById("dlg-overlay").classList.remove("abierto");
+  var d=dlgClave?Number(dlgClave.split('|')[1]):null;
   dlgClave=null;
+  var target=document.querySelector('#cal-grid [data-dia="'+d+'"]')||dlgReturnFocus;
+  if(target&&target.isConnected)target.focus({preventScroll:true});
+  dlgReturnFocus=null;
 }
 function guardarDialogo(){
   if(document.getElementById("dlg-vac").checked){
@@ -630,6 +658,9 @@ function guardarDialogoRegistrado(){
   var marcado=document.getElementById("dlg-fest").checked;
   var auto=festivoAutomatico(new Date(Number(mk.slice(0,4)),Number(mk.slice(5))-1,Number(d)));
   var dia={tramos:tramos,vac:vac,fest:!auto&&marcado,nofest:auto&&!marcado};
+  var anterior=CUAD[mk]&&CUAD[mk][d];
+  if(anterior&&anterior.turno&&tramos.length&&JSON.stringify(tramos)===JSON.stringify(anterior.tramos))dia.turno=anterior.turno;
+  if(anterior&&anterior.libre&&!tramos.length&&!vac)dia.libre=true;
   if(CUAD[mk]&&CUAD[mk][d]&&CUAD[mk][d].descansoNavidad)dia.descansoNavidad=true;
   var incompleto=Array.from(document.querySelectorAll('#dlg-tramos .tramo')).some(function(row){return !!row.querySelector('.t-ini').value!==!!row.querySelector('.t-fin').value;});
   if(incompleto){document.getElementById('dlg-nota').textContent='Completa el inicio y el final de cada tramo.';return;}
@@ -639,16 +670,16 @@ function guardarDialogoRegistrado(){
   var conflicto=validarCuadrante(candidato,Number(mk.slice(0,4)),Number(mk.slice(5))-1);
   if(conflicto){document.getElementById('dlg-nota').textContent=conflicto;return;}
   if(!CUAD[mk]) CUAD[mk]={};
-  if(!tramos.length&&!vac&&!dia.fest&&!dia.nofest&&!dia.descansoNavidad){ delete CUAD[mk][d]; }
+  if(!tramos.length&&!vac&&!dia.libre&&!dia.fest&&!dia.nofest&&!dia.descansoNavidad){ delete CUAD[mk][d]; }
   else { CUAD[mk][d]=dia; }
   if(!Object.keys(CUAD[mk]).length) delete CUAD[mk];
-  guardarCuad(); cerrarDialogo(); pintarCalendario();
+  guardarCuad(); pintarCalendario(); cerrarDialogo();
 }
 function borrarDialogo(){
   if(!dlgClave) return;
   var p=dlgClave.split("|"), mk=p[0], d=p[1];
   if(CUAD[mk]){ delete CUAD[mk][d]; if(!Object.keys(CUAD[mk]).length) delete CUAD[mk]; }
-  guardarCuad(); cerrarDialogo(); pintarCalendario();
+  guardarCuad(); pintarCalendario(); cerrarDialogo();
 }
 
 /* ── Arranque del cuadrante ── */
@@ -701,6 +732,14 @@ function borrarDialogo(){
     document.getElementById("dlg-cancelar").addEventListener("click",cerrarDialogo);
     document.getElementById("dlg-overlay").addEventListener("click",function(e){
       if(e.target===this) cerrarDialogo();
+    });
+    document.getElementById('dlg-overlay').addEventListener('keydown',function(e){
+      if(e.key==='Escape'){e.preventDefault();cerrarDialogo();return;}
+      if(e.key!=='Tab')return;
+      var controls=Array.from(this.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabindex="0"]')).filter(function(n){return !n.closest('[hidden]');});
+      var first=controls[0],last=controls[controls.length-1];
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
     });
     document.getElementById("dlg-vac").addEventListener("change",function(){
       if(!this.checked){actualizarNotaDlg();return;}

@@ -26,6 +26,8 @@
           tramos.push({i:t.i,f:t.f});
         });
         days[day]={tramos,vac:entry.vac===true,fest:entry.fest===true,nofest:entry.nofest===true};
+        if(tramos.length&&!days[day].vac&&['morning','afternoon','night','split','day12','night12'].includes(entry.turno))days[day].turno=entry.turno;
+        if(!tramos.length&&!days[day].vac&&entry.libre===true)days[day].libre=true;
         if(entry.descansoNavidad===true&&month.endsWith('-12')&&[24,31].includes(Number(day)))days[day].descansoNavidad=true;
       });
       result[month]=days;
