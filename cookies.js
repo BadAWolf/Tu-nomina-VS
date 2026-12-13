@@ -48,6 +48,10 @@
       if(Object.values(sections).includes(details.section))params.section=details.section;
       if(placements.includes(details.placement))params.placement=details.placement;
     }
+    if(name==='calculation_complete'&&['nomina','finiquito','baja'].includes(details.calculator_type)){
+      params.calculator_type=details.calculator_type;
+      if(details.calculator_type==='nomina'&&['manual','cuadrante'].includes(details.calculation_mode))params.calculation_mode=details.calculation_mode;
+    }
     window.gtag('event',name,params);
     return true;
   }});

@@ -4,6 +4,8 @@ Calculadora gratuita de nómina, cuadrante, finiquito e incapacidad temporal, co
 
 La nómina básica permite cálculos sin cuenta. Supabase gestiona cuentas verificadas, acceso con Google, recuperación de contraseña y preferencias opcionales de publicidad. Los cálculos, el cuadrante y los PDF permanecen en el dispositivo. Analytics solo se activa con consentimiento y recibe eventos sin correos ni importes.
 
+La medición de cálculos distingue nóminas manuales y con cuadrante, además de finiquitos y bajas. Consulta [cómo ver los usos y usuarios por modo en Analytics](admin/ANALYTICS-MODOS.md).
+
 ## Organización del repositorio
 
 | Ubicación | Contenido |

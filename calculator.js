@@ -871,10 +871,13 @@ function mostrarError(boxId,resultId,tipo,mensaje){
 }
 function ocultarError(boxId){el(boxId).style.display='none';}
 function irAResultado(id){setTimeout(function(){el(id).scrollIntoView({behavior:"smooth",block:"nearest"});},60);}
-function tras_calcular(){
+function tras_calcular(tipo){
   cargarJsPDF(function(){});
   window.VigilanteInstall?.calculationCompleted();
-  window.VigilanteAnalytics?.track('calculation_complete');
+  // Count successful calculations, not merely opening or switching a mode.
+  var detalles={calculator_type:tipo};
+  if(tipo==='nomina')detalles.calculation_mode=MODO_HORAS;
+  window.VigilanteAnalytics?.track('calculation_complete',detalles);
 }
 
 /* ── Pestañas ── */
@@ -1205,7 +1208,7 @@ function calcNominaRegistrado(){
   else{el("row-irpf").style.display="none";el("row-irpf0").style.display="flex";}
   el("r-neto").textContent=fmt(r.neto);
   el("resultado").style.display="block";
-  tras_calcular();
+  tras_calcular('nomina');
   ctxPDF.cuadrante=(MODO_HORAS==="cuadrante")?{anio:calAnio,mes:calMes}:null;
   ctxPDF.nomina={
     "Categoría":nombreCat(catActual,conductor),
@@ -1351,7 +1354,7 @@ function calcFiniquitoRegistrado(){
   if(C.esAuxiliar(fcatActual)){ctxPDF.finiquito['Responsable']=ctxPDF.finiquito['Responsable de equipo'];delete ctxPDF.finiquito['Responsable de equipo'];ctxPDF.finiquito['Convenio']='Servicios auxiliares · 2026';ctxPDF.finiquito['Complemento personal']=fmt(datos.complementoPersonal)+'/mes a jornada completa';el('f-notas-calculo').textContent+=' Convenio de auxiliares: vacaciones a salario base más complemento personal, dividido entre 31. Indemnización con los complementos que has indicado. Cotización de vacaciones orientativa.';if(hayIndem&&datos.motivo!=='temporal')exento.textContent='Indemnización bruta calculada sobre '+fmt(r.salarioAnual)+' al año. No se aplica retención: la exención fiscal requiere cumplir los límites y requisitos legales.';}
   if(datos.residencia)ctxPDF.finiquito['Residencia Ceuta / Melilla']='25 % del salario base, sin pagas extra';
   el('resultado-finiquito').style.display='block';
-  tras_calcular();
+  tras_calcular('finiquito');
   irAResultado('resultado-finiquito');
 }
 
@@ -1430,7 +1433,7 @@ function calcBajaRegistrado(){
   }
   if(datos.residencia)ctxPDF.baja['Residencia Ceuta / Melilla']='25 % del salario base, sin pagas extra';
   el('resultado-baja').style.display='block';
-  tras_calcular();
+  tras_calcular('baja');
   irAResultado('resultado-baja');
 }
 

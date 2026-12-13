@@ -93,6 +93,70 @@ test('Only allowed event fields leave the site; URL parameters, referrer paths a
     assert.equal(w.dataLayer.find(x=>x[1]==='login')[2].method,undefined);
   }finally{w.close();}
 });
+test('Completed calculations distinguish payroll modes using only fixed, non-personal values',()=>{
+ const w=setup(undefined,true);try{
+  for(const mode of ['manual','cuadrante']){
+   w.VigilanteAnalytics.track('calculation_complete',{calculator_type:'nomina',calculation_mode:mode,email:'secret@example.test',user_id:'private-id',salary:1234,hours:162,calendar:{day:1},notes:'private-notes'});
+  }
+  for(const type of ['finiquito','baja'])w.VigilanteAnalytics.track('calculation_complete',{calculator_type:type,calculation_mode:'cuadrante'});
+  const events=w.dataLayer.filter(e=>e[1]==='calculation_complete');
+  assert.equal(events.length,4);
+  for(let i=0;i<2;i++){
+   assert.equal(events[i][2].calculator_type,'nomina');
+   assert.equal(events[i][2].calculation_mode,['manual','cuadrante'][i]);
+   assert.deepEqual(Object.keys(events[i][2]).sort(),['calculation_mode','calculator_type','page_location','page_referrer','page_title']);
+  }
+  for(let i=2;i<4;i++){
+   assert.equal(events[i][2].calculator_type,['finiquito','baja'][i-2]);
+   assert.equal(events[i][2].calculation_mode,undefined);
+  }
+  for(const value of ['secret@','private-id','salary','hours','calendar','notes'])assert.equal(JSON.stringify(w.dataLayer).includes(value),false,value);
+ }finally{w.close();}
+});
+
+test('Calculation dimensions reject arbitrary values, missing types and unrelated events',()=>{
+ const w=setup(undefined,true);try{
+  for(const details of [
+   {calculator_type:'secret@example.test',calculation_mode:'manual'},
+   {calculation_mode:'cuadrante'},
+   {calculator_type:'nomina',calculation_mode:'private-notes'}
+  ])w.VigilanteAnalytics.track('calculation_complete',details);
+  const events=w.dataLayer.filter(e=>e[1]==='calculation_complete');
+  assert.equal(events[0][2].calculator_type,undefined);
+  for(const event of events)assert.equal(event[2].calculation_mode,undefined);
+  assert.equal(events[2][2].calculator_type,'nomina');
+  for(const name of ['pdf_export','sign_up','login','navigation_click','pwa_open']){
+   w.VigilanteAnalytics.track(name,{calculator_type:'nomina',calculation_mode:'cuadrante'});
+   const params=w.dataLayer.filter(e=>e[1]===name).at(-1)[2];
+   assert.equal(params.calculator_type,undefined);assert.equal(params.calculation_mode,undefined);
+  }
+  assert.equal(JSON.stringify(w.dataLayer).includes('secret@'),false);
+  assert.equal(JSON.stringify(w.dataLayer).includes('private-notes'),false);
+ }finally{w.close();}
+});
+
+test('Calculation modes respect consent, discard past actions and stop after withdrawal',()=>{
+ for(const consent of [undefined,false]){
+  const w=setup(undefined,consent);try{
+   for(const mode of ['manual','cuadrante'])assert.equal(w.VigilanteAnalytics.track('calculation_complete',{calculator_type:'nomina',calculation_mode:mode}),false);
+   assert.equal(w.dataLayer,undefined);
+   assert.equal(w.document.querySelector('script'),null);
+   w.acceptCookies();
+   assert.equal(w.dataLayer.filter(e=>e[1]==='calculation_complete').length,0);
+   assert.equal(w.VigilanteAnalytics.track('calculation_complete',{calculator_type:'nomina',calculation_mode:'cuadrante'}),true);
+   w.rejectCookies();
+   assert.equal(w.VigilanteAnalytics.track('calculation_complete',{calculator_type:'nomina',calculation_mode:'manual'}),false);
+   assert.equal(w.dataLayer.filter(e=>e[1]==='calculation_complete').length,1);
+  }finally{w.close();}
+ }
+ for(const url of ['http://localhost:4173/','https://calculadoravigilante.com/?fc=alwaysshow','https://calculadoravigilante.com/?code=private','https://calculadoravigilante.com/#access_token=private']){
+  const w=setup(url,true);try{
+   assert.equal(w.VigilanteAnalytics.track('calculation_complete',{calculator_type:'nomina',calculation_mode:'cuadrante'}),false);
+   assert.equal(w.dataLayer,undefined);assert.equal(w.document.querySelector('script'),null);
+  }finally{w.close();}
+ }
+});
+
 test('Preview and auth callback pages never send analytics; cleaned callback can measure activation with prior consent',()=>{
   for(const url of ['http://localhost:4173/','http://127.0.0.1:4173/','https://calculadoravigilante.com/?code=secret','https://calculadoravigilante.com/#access_token=secret','https://calculadoravigilante.com/?unsubscribe=secret']){
     const w=setup(url,true);try{assert.equal(w.document.querySelector('script'),null);assert.equal(w.VigilanteAnalytics.track('sign_up'),false);}finally{w.close();}
