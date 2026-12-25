@@ -12,31 +12,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        equipo: [macos-26]
-    runs-on: ${{ matrix.equipo }}
-    timeout-minutes: 30
+        include:
+          - {aparato: 'iPad Pro 13', modo: safari}
+          - {aparato: 'iPhone 17 Pro', modo: safari}
+          - {aparato: 'iPad Pro 13', modo: hueco}
+          - {aparato: 'iPad Pro 13', modo: hueco-limites}
+          - {aparato: 'iPhone 17 Pro', modo: hueco}
+    runs-on: macos-26
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Simuladores
-        run: |
-          sw_vers; xcodebuild -version
-          xcrun simctl list runtimes
-          xcrun simctl list devices available | grep -iE "^--|ipad pro|iphone 1[67]" | head -60
-      - name: ¿Hay Chromium de iOS para el simulador?
+      - name: Medir
+        env:
+          VERSIONES: rota=68d9e47 buena=8a7fdb6
+        run: python3 .github/safari/prueba.py "${{ matrix.aparato }}" "${{ matrix.modo }}" 2>&1
+      - name: Chromium para el simulador
+        if: matrix.modo == 'hueco-limites'
         continue-on-error: true
         run: |
-          curl -s 'https://www.googleapis.com/storage/v1/b/chromium-browser-snapshots/o?delimiter=/&fields=prefixes' | head -60
-          curl -s 'https://www.googleapis.com/storage/v1/b/chromium-browser-asan/o?delimiter=/&fields=prefixes' | head -40
-      - name: Medir
-        run: |
-          sudo safaridriver --enable || true
-          mkdir -p salida
-          python3 .github/safari/medir.py salida 2>&1
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: salida-${{ matrix.equipo }}
-          path: salida
+          for p in ios-release/ mac-release-ios-asan/; do curl -s "https://www.googleapis.com/storage/v1/b/chromium-browser-asan/o?prefix=$p&fields=items(name,size,timeCreated)&maxResults=1000" | python3 -c "import json,sys;d=json.load(sys.stdin).get('items',[]);d.sort(key=lambda x:x['timeCreated']);print(len(d));[print(x) for x in d[-3:]]"; done
