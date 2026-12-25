@@ -139,9 +139,9 @@ begin
     returning consent_revision into new.consent_revision;
   new.email_at_consent := lower(account_row.email);
   new.recorded_at := clock_timestamp();
-  new.own_text := 'Quiero recibir por correo novedades de la calculadora, consejos y ofertas propias de Nómina Vigilante relacionadas con la seguridad privada.';
-  new.partner_text := 'Quiero recibir por correo promociones de formación, productos y servicios de colaboradores del sector de la seguridad privada, enviadas por Nómina Vigilante, sin ceder mi correo a esos colaboradores.';
-  new.personalization_text := 'Soy mayor de edad y autorizo a Nómina Vigilante a usar la franja de edad y la ciudad o provincia que indique para adaptar los correos publicitarios que haya aceptado. Puedo retirar este permiso y borrar estos datos sin perder mi cuenta.';
+  new.own_text := 'Quiero recibir por correo novedades de la calculadora, consejos y ofertas propias de Calculadora Vigilante relacionadas con la seguridad privada.';
+  new.partner_text := 'Quiero recibir por correo promociones de formación, productos y servicios de colaboradores del sector de la seguridad privada, enviadas por Calculadora Vigilante, sin ceder mi correo a esos colaboradores.';
+  new.personalization_text := 'Soy mayor de edad y autorizo a Calculadora Vigilante a usar la franja de edad y la ciudad o provincia que indique para adaptar los correos publicitarios que haya aceptado. Puedo retirar este permiso y borrar estos datos sin perder mi cuenta.';
   return new;
 end;
 $$;

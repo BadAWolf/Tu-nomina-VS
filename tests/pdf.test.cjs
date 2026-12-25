@@ -104,7 +104,7 @@ test('PDF keeps long data and concepts; repeats headers and footers across pages
   const longValue='Accidente laboral o enfermedad profesional con información adicional que debe conservarse completa hasta FINAL';
   const doc=w.VigilantePDF.create({title:'Prueba de paginación',date:'15/09/2026',netLabel:'NETO',net:'1234,56 €',data:{'Descripción':longValue},blocks:[{title:'Desglose',rows:Array.from({length:48},(_,i)=>({label:'Concepto número '+i+' con descripción extensa que debe continuar en una línea adicional sin cortar ningún dato',value:'123,45 €'}))}]});
   assert.ok(doc.getNumberOfPages()>2);assert.ok(textCalls.some(c=>c.text.includes('hasta FINAL')));
-  assert.equal(textCalls.filter(c=>c.text==='Nómina Vigilante').length,doc.getNumberOfPages());
+  assert.equal(textCalls.filter(c=>c.text==='Calculadora Vigilante').length,doc.getNumberOfPages());
   assert.equal(textCalls.filter(c=>c.text.includes('No sustituye la nómina oficial')).length,doc.getNumberOfPages());
   assert.ok(textCalls.every(c=>c.y>=0&&c.y<=289));
  }finally{w.close();}

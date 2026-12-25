@@ -6,7 +6,7 @@
 
 Supabase remains authoritative for account eligibility and recorded choices. The queue exports only the contact email, category choices and consent evidence, plus internal delivery metadata. It never contains age bands, province, city, payroll, passwords, tokens or provider keys. The `personalize` boolean is consent evidence; the actual profile fields stay in Supabase. Profile changes enqueue reconciliation without putting the changed profile values in the job.
 
-Only a dedicated Nómina Vigilante Brevo account is appropriate for the included global-suppression behavior. A native unsubscribe can clear every email category in that Brevo account. Existing provider blacklists must never be reset to false by the adapter. This draft does not offer a resubscribe or suppression-clear endpoint.
+Only a dedicated Calculadora Vigilante Brevo account is appropriate for the included global-suppression behavior. A native unsubscribe can clear every email category in that Brevo account. Existing provider blacklists must never be reset to false by the adapter. This draft does not offer a resubscribe or suppression-clear endpoint.
 
 ## Consent ordering without a frontend change
 

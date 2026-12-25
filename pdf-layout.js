@@ -44,7 +44,7 @@
     const W=210, M=18, A=W-2*M, bottom=265;
     const PALE=[213,230,208],sponsor=options.sponsor?.name?options.sponsor:null;
     let y=0,notesInCalendar=false;
-    doc.setProperties({title:clean(options.title)+' - Nómina Vigilante',author:'Nómina Vigilante',creator:'calculadoravigilante.com',subject:'Estimación orientativa'});
+    doc.setProperties({title:clean(options.title)+' - Calculadora Vigilante',author:'Calculadora Vigilante',creator:'calculadoravigilante.com',subject:'Estimación orientativa'});
     function font(size, weight='normal', color=C.TXT) {
       doc.setFont('helvetica',weight); doc.setFontSize(size); doc.setTextColor(...color);
     }
@@ -52,7 +52,7 @@
       doc.setFillColor(...C.ORO); doc.rect(0,0,W,33,'F');
       doc.setFillColor(197,223,185); doc.rect(0,33,W,1.4,'F');
       logo(doc,M-2,8.5,17);
-      font(16,'bold',[255,255,255]); doc.text('Nómina Vigilante',M+18,16.5);
+      font(16,'bold',[255,255,255]); doc.text('Calculadora Vigilante',M+18,16.5);
       font(9.5,'normal',PALE); doc.text('Tu trabajo cuenta. Tu nómina clara.',M+18,22.5);
       if(sponsor){
         font(8,'normal',PALE); doc.text('Con la colaboración de',W-M-46,18.5,{align:'right'});

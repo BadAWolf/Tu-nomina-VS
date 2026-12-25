@@ -1,4 +1,4 @@
-# Nómina Vigilante
+# Calculadora Vigilante
 
 Calculadora gratuita de nómina, cuadrante, finiquito e incapacidad temporal, con tablas de 2026 del convenio estatal de empresas de seguridad. Los resultados son estimaciones: hay que contrastar bases, contrato, complementos y retenciones reales.
 
@@ -93,6 +93,7 @@ Referencias: [Favicon en Google Search](https://developers.google.com/search/doc
 
 ## Identidad, cuenta y PDF
 
+- Nombre único: **Calculadora Vigilante** (hasta el 25/12/2026, «Nómina Vigilante»; condiciones y privacidad lo recuerdan). «Calculadora Nómina Vigilante de Seguridad» se conserva en el título de la portada porque es la frase con la que la gente busca. Bajo el icono del móvil pone «Calculadora VS». Los textos de los permisos de publicidad están en `auth-ui.js`, `index.html` y la función `private.stamp_marketing_consent`: tienen que coincidir.
 - La barra verde, la portada con el escudo (`escudo.svg`) y la escala de letra están al final de `brand.css` y valen para todas las páginas. Guías y páginas informativas usan solo cuatro tamaños de letra.
 - `auth-ui.js` dibuja la ventana de la cuenta con dos pestañas, «Entrar» y «Crear cuenta». La contraseña se pide una vez, con un botón «Ver». «Reenviar el correo de verificación» solo aparece cuando hace falta. El botón de Google no lleva icono hasta tener el oficial.
 - El PDF del cuadrante lo dibuja `dibujarCuadrantePDF` (`calculator.js`): cada turno sale entero el día en que empieza, el día siguiente a una noche pone «Saliente» y «Días trabajados» cuenta los turnos. El reparto real de horas por día natural no cambia.

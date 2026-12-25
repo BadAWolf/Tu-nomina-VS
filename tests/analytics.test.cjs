@@ -15,7 +15,7 @@ function setup(url='https://calculadoravigilante.com/',consent,options={}){
     if(error.message.startsWith('Not implemented: navigation'))reloadErrors.push(error);
     else throw error;
   });
-  const dom=new JSDOM('<title>Nómina Vigilante</title><div id="cookie-banner" hidden><button id="cookie-reject"></button></div>',{url,referrer:'https://example.test/page?email=secret@example.test',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
+  const dom=new JSDOM('<title>Calculadora Vigilante</title><div id="cookie-banner" hidden><button id="cookie-reject"></button></div>',{url,referrer:'https://example.test/page?email=secret@example.test',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
   const w=dom.window;
   w.reloadErrors=reloadErrors;
   let app=Boolean(options.standalone);const modeListeners=[];
