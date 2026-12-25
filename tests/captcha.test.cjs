@@ -43,7 +43,8 @@ test('The check starts with the first touch on the form and takes no room unless
  await new Promise(resolve=>setTimeout(resolve,450));assert.equal(state.callbacks.length,1);
  const options=state.callbacks[0];assert.equal(options.appearance,'interaction-only');assert.equal(box.dataset.needed,'false');
  options['before-interactive-callback']();assert.equal(box.dataset.needed,'true');await api.wait();assert.throws(()=>api.take(),{code:'captcha_required'});
- options.callback('done');assert.equal(box.dataset.needed,'false');assert.equal(api.take(),'done');
+ options.callback('done');assert.match(w.document.getElementById('auth-captcha-status').textContent,/Ya puedes seguir/);assert.equal(api.take(),'done');
+ assert.equal(box.dataset.needed,'true','the button stays under the finger');api.show('signup');assert.equal(box.dataset.needed,'false');
  // Closing before it starts cancels it.
  api.show('signin');email.dispatchEvent(new w.Event('focusin',{bubbles:true}));api.close();await new Promise(resolve=>setTimeout(resolve,450));assert.equal(state.callbacks.length,1);
  }finally{w.close();}

@@ -4,13 +4,15 @@
   const config=window.VIGILANTE_AUTH_CONFIG.captcha||{},box=document.getElementById('auth-captcha');
   const host=document.getElementById('auth-captcha-widget'),notice=document.getElementById('auth-captcha-status');
   const retry=document.getElementById('auth-captcha-retry'),form=document.getElementById('auth-form');
-  let widget=null,token='',verifiedAt=0,active=false,started=false,failed=false,asking=false,timer=0,revision=0,loading=null,currentMode='signin';
-  // The box takes no room unless the person has something to do in it.
+  let widget=null,token='',verifiedAt=0,active=false,started=false,failed=false,asking=false,asked=false,timer=0,revision=0,loading=null,currentMode='signin';
+  // The box takes no room unless the person has something to do in it. Once it has appeared
+  // it stays, so that the button below does not move away from the finger.
   function tell(text){
     notice.textContent=text;retry.hidden=!failed;
-    const needed=failed||asking,appears=needed&&box.dataset.needed!=='true';
+    const needed=failed||asked,appears=needed&&box.dataset.needed!=='true';
     box.dataset.needed=String(needed);
-    if(appears)box.scrollIntoView?.({block:'nearest'});
+    // Both the box and the button under it have to be in view.
+    if(appears)document.getElementById('auth-submit').scrollIntoView?.({block:'nearest',behavior:'smooth'});
   }
   function clear(){token='';verifiedAt=0;}
   function fail(){clear();failed=true;tell('No se ha podido completar la comprobación. Reinténtalo o revisa tu conexión.');}
@@ -28,7 +30,7 @@
   }
   function close(){
     clearTimeout(timer);timer=0;
-    active=false;started=false;asking=false;failed=false;revision++;clear();box.hidden=true;
+    active=false;started=false;asking=false;asked=false;failed=false;revision++;clear();box.hidden=true;
     if(widget!==null&&window.turnstile)window.turnstile.remove(widget);
     widget=null;host.replaceChildren();tell('');
   }
@@ -55,8 +57,8 @@
         // Most people never see it: it appears only if Cloudflare asks for something.
         appearance:'interaction-only',
         'response-field':false,
-        'before-interactive-callback':()=>{if(mine()){asking=true;tell('Marca la casilla para seguir.');}},
-        callback:value=>{if(mine()){failed=false;asking=false;token=value;verifiedAt=Date.now();tell('');}},
+        'before-interactive-callback':()=>{if(mine()){asking=asked=true;tell('Marca la casilla para seguir.');}},
+        callback:value=>{if(mine()){failed=false;asking=false;token=value;verifiedAt=Date.now();tell(asked?'Comprobado. Ya puedes seguir.':'');}},
         'expired-callback':()=>{if(mine())clear();},
         'error-callback':()=>{if(mine())fail();},
         'timeout-callback':()=>{if(mine())fail();}
