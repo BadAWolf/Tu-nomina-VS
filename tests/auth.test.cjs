@@ -370,8 +370,13 @@ test('A finger never drags the page behind an open window, and the header stays 
   assert.equal(drag(dialog,2),false,'pinch zoom keeps working');
   assert.equal(drag(x.d.body),true,'the dimmed area may not belong to the dialog');
   assert.equal(body.contains(dialog.querySelector('.auth-top')),false);
+  size(500,500);
+  const event=(type,data)=>{const e=new x.w.Event(type,{bubbles:true,cancelable:true});Object.assign(e,data);x.d.body.dispatchEvent(e);return e.defaultPrevented;};
+  assert.equal(event('wheel',{}),true);assert.equal(event('wheel',{ctrlKey:true}),false,'zoom keeps working');
+  assert.equal(event('keydown',{key:'PageDown'}),true);assert.equal(event('keydown',{key:'a'}),false);assert.equal(event('keydown',{key:'Tab'}),false);
   const css=read('auth.css');
-  assert.match(css,/html:has\(\.auth-dialog\[open\]\)\{overflow:hidden/);assert.match(css,/\.auth-body\{[^}]*overflow-y:auto;overscroll-behavior:contain/);
+  // Hiding the overflow of the page would take its scrollbar away and leave a pale strip in its place.
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/html[^{}]*\{[^}]*overflow/);assert.match(css,/\.auth-body\{[^}]*overflow-y:auto;overscroll-behavior:contain/);
   // Same size and place in every step, in units that Safari does not recalculate when its bars move.
   assert.match(css,/\.auth-dialog\{position:fixed;inset:0;margin:auto;[^}]*height:min\(calc\(100% - 1\.5rem\),40rem\)/);assert.doesNotMatch(css,/[0-9]dvh/);
   x.click('auth-close');await tick();assert.equal(drag(x.d.body),false,'the page moves again once the window is closed');
