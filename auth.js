@@ -151,7 +151,8 @@
     finally {if(request===revision)verificationTask=null;}
     return user;
     })();
-    verificationTask=task;
+    // Already discarded if the session changed while the request was being prepared.
+    if (request === revision) verificationTask=task;
     return task;
   }
   function retryLater() {
