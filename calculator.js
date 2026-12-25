@@ -124,7 +124,7 @@ function construirPDF(tipo){
     net:document.getElementById(cfg.netoId).textContent,
     monthly:null,
     auxiliar:ctxPDF[tipo]["Convenio"]==='Servicios auxiliares · 2026',
-    notes:tipo==='finiquito'?[document.getElementById('f-notas-calculo').textContent]:tipo==='baja'?[C.esAuxiliar(bcatActual)?el('b-aux-limites').textContent:el('b-notas').textContent]:(C.esMando(catActual)||C.esAuxiliar(catActual))?[el('n-notas-mando').textContent]:null,
+    notes:tipo==='finiquito'?[document.getElementById('f-notas-calculo').textContent].concat(el('f-aviso-plazo').hidden?[]:[el('f-aviso-plazo').textContent]):tipo==='baja'?[C.esAuxiliar(bcatActual)?el('b-aux-limites').textContent:el('b-notas').textContent]:(C.esMando(catActual)||C.esAuxiliar(catActual))?[el('n-notas-mando').textContent]:null,
     projection:false,
     blocks:leerResultado(cfg.cont).map(function(b){return {title:b.titulo,rows:b.filas.map(function(f){return {label:f.c,value:f.v,total:f.total,negative:f.neg,exempt:f.exento};})};}),
     calendar:tipo==='nomina'&&ctxPDF.cuadrante?function(doc,y,M,A,W,C){return dibujarCuadrantePDF(doc,y,M,A,W,ctxPDF.cuadrante.anio,ctxPDF.cuadrante.mes,C);}:null
@@ -1300,6 +1300,9 @@ function calcFiniquitoRegistrado(){
     :'La indemnización por despido no paga IRPF ni Seguridad Social dentro de los límites legales: te llega entera. Se calcula sobre un salario anual de '+fmt(r.salarioAnual)+'.'):'';
   el('fr-total-neto').textContent=fmt(r.total);
   el('f-notas-calculo').textContent='No incluye el sueldo de los días trabajados del último mes, horas extra ni otros pluses variables. Compáralo siempre con el documento de tu empresa.';
+  /* Plazo del artículo 59 del Estatuto de los Trabajadores */
+  el('f-aviso-plazo').hidden=datos.motivo==='voluntaria';
+  el('f-aviso-plazo').textContent=datos.motivo==='voluntaria'?'':'Si no estás de acuerdo con el despido o con el fin del contrato, tienes 20 días hábiles para reclamar. Hacer este cálculo no para el plazo: consulta cuanto antes con un sindicato o un abogado laboralista.';
   ctxPDF.finiquito={
     'Categoría':nombreCat(fcatActual,conductor),
     'Jornada':datos.jornada==='completa'?'Completa (162 h/mes)':'Parcial ('+num(datos.horasContrato)+' h/mes)',
