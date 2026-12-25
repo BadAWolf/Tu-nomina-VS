@@ -281,17 +281,19 @@ input[type=number],input[type=date],select{padding:.8rem;border-radius:10px;min-
    Sin sesión: «Iniciar sesión». Con sesión: «Mi cuenta» lleva a la tarjeta de la cuenta. */
 .calculator-page .topbar-inner{flex-wrap:nowrap;}
 .calculator-page .topbar-inner .brand{min-width:0;}
-.topbar-account{margin-left:auto;flex-shrink:0;display:flex;}
+/* Los dos botones comparten hueco y miden lo mismo: al entrar, la barra no se mueve. */
+.topbar-account{margin-left:auto;flex-shrink:0;display:grid;}
+.topbar-account>*{grid-area:1/1;}
 .topbar-login,.topbar-member{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;padding:.5rem 1rem;border:1px solid var(--goldline);border-radius:999px;background:var(--card);color:var(--gold);font-family:inherit;font-size:var(--type-note);font-weight:700;line-height:1.2;white-space:nowrap;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s;}
 .topbar-login:hover,.topbar-member:hover{background:var(--goldbg);border-color:var(--gold);}
 .topbar-login svg,.topbar-member svg{flex-shrink:0;}
-.topbar-member,html.nv-signed-in .topbar-login{display:none;}
-html.nv-signed-in .topbar-member{display:inline-flex;}
+.topbar-member,html.nv-signed-in .topbar-login{visibility:hidden;}
+html.nv-signed-in .topbar-member{visibility:visible;}
 /* Mientras se comprueba una sesión que ya existe no se enseña la web como si nadie hubiera entrado. */
-html.nv-session-pending .topbar-login,html.nv-session-pending #account-guest,.topbar-entering,html.nv-session-returning .topbar-label{display:none;}
-html.nv-session-pending .topbar-member{display:inline-flex;}
+html.nv-session-pending .topbar-login{visibility:hidden;}
+html.nv-session-pending .topbar-member{visibility:visible;}
+html.nv-session-pending #account-guest,.topbar-entering,html.nv-session-returning .topbar-label{display:none;}
 html.nv-session-returning .topbar-entering{display:inline;}
-.topbar-member{min-width:7.2rem;}
 html.nv-signed-in #account-member,html.nv-signed-in .topbar-label{animation:nv-aparece .28s ease-out;}
 @keyframes nv-aparece{from{opacity:.15;}to{opacity:1;}}
 @media(prefers-reduced-motion:reduce){html.nv-signed-in #account-member,html.nv-signed-in .topbar-label{animation:none;}}

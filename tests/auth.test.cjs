@@ -7,6 +7,10 @@ async function setup(state={}){
   const dom=new JSDOM(read('index.html'),{url:state.url||'http://localhost:4173/',runScripts:'outside-only'});
   const w=dom.window,d=w.document;w.alert=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};
   w.matchMedia=()=>({matches:false,addListener(){},addEventListener(){}});
+  // Without a window for Google the whole page goes there and back; the tests that need one put it here.
+  w.open=url=>{state.opened=url;return state.googleWindow||null;};
+  if(state.arrived)w.NVEntrada=state.arrived;
+  if(state.answer)w.localStorage.setItem('nv-entrada',JSON.stringify(state.answer));
   const calls=[];let callback;
   const auth={
     getUser:async()=>{state.verifications=(state.verifications||0)+1;if(state.renews){state.renews=false;callback('TOKEN_REFRESHED',{user:state.user});callback('INITIAL_SESSION',{user:state.user});await tick();}if(state.connectionLost)return {data:{user:null},error:{name:'AuthRetryableFetchError',status:0}};return state.networkError?Promise.reject(new Error('offline')):{data:{user:state.user||null},error:null};},
@@ -16,7 +20,8 @@ async function setup(state={}){
     resetPasswordForEmail:async(...args)=>{calls.push(['reset',...args]);return {error:null};},
     updateUser:async data=>{calls.push(['update',data]);return {data:{user:member},error:null};},
     resend:async data=>{calls.push(['resend',data]);return {error:null};},
-    signInWithOAuth:async data=>{calls.push(['google',data]);return {error:null};},
+    signInWithOAuth:async data=>{calls.push(['google',data]);return {data:{url:'https://accounts.example.test/'},error:null};},
+    setSession:async tokens=>{calls.push(['session',tokens]);if(state.sessionError)return {data:{user:null,session:null},error:{name:'AuthRetryableFetchError',status:0}};state.user=state.enters||member;callback('SIGNED_IN',{user:state.user});return {data:{user:state.user,session:{}},error:null};},
     signOut:async()=>{state.user=null;callback('SIGNED_OUT',null);return {error:null};}
   };
   const rpc=async(name,args)=>{
@@ -288,21 +293,49 @@ test('The owner is named only in the privacy policy, and the site publishes no t
  }
 });
 test('Whoever comes back signed in is never drawn as a visitor first',()=>{
- const page=(file,script,hash,stored)=>{
+ const page=(file,hash,stored)=>{
   const dom=new JSDOM('<!doctype html><html><body><div id="guide-gate"></div></body></html>',{url:'https://calculadoravigilante.com/'+file+hash,runScripts:'outside-only'});
   if(stored)dom.window.localStorage.setItem('sb-qhqbrtxzbfokqdlhstuo-auth-token','{}');
-  dom.window.eval(read(script));const classes=dom.window.document.documentElement.className;dom.window.close();return classes;
+  dom.window.eval(read('entrada.js'));if(file)dom.window.eval(read('guide-gate.js'));
+  const result=[dom.window.document.documentElement.className,dom.window.location.hash,dom.window.NVEntrada?.type];dom.window.close();return result;
  };
- assert.equal(page('','session-hint.js','',false),'');
- assert.equal(page('','session-hint.js','#registro',false),'');
- assert.equal(page('','session-hint.js','#error=access_denied&error_code=otp_expired',false),'');
- assert.equal(page('','session-hint.js','',true),'nv-session-pending');
- assert.equal(page('','session-hint.js','#access_token=a.b.c&token_type=bearer',false),'nv-session-pending nv-session-returning');
- assert.equal(page('convenio-2026.html','guide-gate.js','',false),'guide-gated');
- assert.equal(page('convenio-2026.html','guide-gate.js','#access_token=a.b.c',false),'');
+ const back='#access_token=a.b.c&refresh_token=r1&token_type=bearer';
+ assert.deepEqual(page('','',false),['','',undefined]);
+ assert.deepEqual(page('','#registro',false),['','#registro',undefined]);
+ assert.deepEqual(page('','#error=access_denied&error_code=otp_expired',false),['','#error=access_denied&error_code=otp_expired',undefined]);
+ assert.deepEqual(page('','',true),['nv-session-pending','',undefined]);
+ // The answer leaves the address at once and waits for auth.js.
+ assert.deepEqual(page('',back,false),['nv-session-pending nv-session-returning','','']);
+ assert.deepEqual(page('',back+'&type=recovery',false),['nv-session-pending nv-session-returning','','recovery']);
+ assert.deepEqual(page('convenio-2026.html','',false),['guide-gated','',undefined]);
+ assert.deepEqual(page('convenio-2026.html',back,false),['nv-session-pending nv-session-returning','','']);
  // It has to run before anything is painted: first script of the page, neither deferred nor asynchronous.
- const first=read('index.html').match(/<script src="[^>]*>/)[0];
- assert.match(first,/session-hint\.js/);assert.doesNotMatch(first,/defer|async/);
+ for(const file of fs.readdirSync(root).filter(name=>name.endsWith('.html')&&/<script src="auth\.js/.test(read(name)))){
+  const first=read(file).match(/<script src="[^>]*>/)[0];
+  assert.match(first,/entrada\.js/,file);assert.doesNotMatch(first,/defer|async/,file);
+ }
+});
+test('The window opened for Google hands over the answer and closes; email links never do',async()=>{
+ const back='#access_token=a.b.c&refresh_token=r1&token_type=bearer',refused='#error=access_denied&error_description=The+user+denied+your+request';
+ const visit=(hash,opened)=>{
+  const w=new JSDOM('<!doctype html><html><head></head><body><main>Portada</main></body></html>',{url:'https://calculadoravigilante.com/'+hash,runScripts:'outside-only'}).window;
+  const state={closed:0,end:w.close.bind(w)};w.close=()=>state.closed++;
+  if(opened)w.localStorage.setItem('nv-ventana',String(opened));
+  w.eval(read('entrada.js'));state.answer=JSON.parse(w.localStorage.getItem('nv-entrada'));state.mark=w.localStorage.getItem('nv-ventana');state.text=w.document.body.textContent;state.hash=w.location.hash;
+  return {w,...state,state};
+ };
+ for(const [hash,text,token,error] of [[back,'Entrando…','a.b.c',null],[refused,'Volviendo…',null,'access_denied']]){
+  const x=visit(hash,Date.now());try{
+   assert.equal(x.answer.access_token,token);assert.equal(x.answer.error,error);assert.equal(x.mark,null);assert.equal(x.text,text);assert.equal(x.hash,'');
+   assert.equal(x.w.document.documentElement.className,'');assert.equal(x.w.NVEntrada,undefined);assert.equal(x.state.closed,0);
+   // The page behind has taken the answer.
+   x.w.dispatchEvent(new x.w.StorageEvent('storage',{key:'nv-entrada',newValue:null}));assert.equal(x.state.closed,1);
+  }finally{x.state.end();}
+ }
+ // Nobody asked for a window, or that was long ago: an ordinary page.
+ for(const [hash,opened] of [[back,0],[back,Date.now()-3600000],[back+'&type=recovery',Date.now()],[back+'&type=signup',Date.now()],['#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired',Date.now()],['',Date.now()]]){
+  const x=visit(hash,opened);try{assert.equal(x.answer,null,hash);assert.equal(x.text,'Portada');}finally{x.state.end();}
+ }
 });
 test('The guessed session gives way to the checked one, whatever the answer',async()=>{
  for(const [state,signedIn] of [[{user:member,accepted:true},true],[{},false],[{networkError:true},false]]){
@@ -331,13 +364,32 @@ test('A finger never drags the page behind an open window, and the header stays 
   const dialog=x.d.getElementById('auth-dialog'),body=dialog.querySelector('.auth-body');
   const drag=(target,fingers=1)=>{const event=new x.w.Event('touchmove',{bubbles:true,cancelable:true});event.touches=Array(fingers).fill({});target.dispatchEvent(event);return event.defaultPrevented;};
   const size=(content,visible)=>{Object.defineProperty(body,'scrollHeight',{value:content,configurable:true});Object.defineProperty(body,'clientHeight',{value:visible,configurable:true});};
+  await tick();
   size(500,500);assert.equal(drag(dialog),true);assert.equal(drag(body),true);assert.equal(drag(x.d.getElementById('auth-title')),true);
   size(900,500);assert.equal(drag(x.d.getElementById('auth-title')),false);assert.equal(drag(dialog.querySelector('.auth-top')),true);assert.equal(drag(dialog),true);
   assert.equal(drag(dialog,2),false,'pinch zoom keeps working');
+  assert.equal(drag(x.d.body),true,'the dimmed area may not belong to the dialog');
   assert.equal(body.contains(dialog.querySelector('.auth-top')),false);
+  size(500,500);
+  const event=(type,data)=>{const e=new x.w.Event(type,{bubbles:true,cancelable:true});Object.assign(e,data);x.d.body.dispatchEvent(e);return e.defaultPrevented;};
+  assert.equal(event('wheel',{}),true);assert.equal(event('wheel',{ctrlKey:true}),false,'zoom keeps working');
+  assert.equal(event('keydown',{key:'PageDown'}),true);assert.equal(event('keydown',{key:'a'}),false);assert.equal(event('keydown',{key:'Tab'}),false);
   const css=read('auth.css');
-  assert.match(css,/html:has\(\.auth-dialog\[open\]\)\{overflow:hidden/);assert.match(css,/\.auth-body\{[^}]*overflow-y:auto;overscroll-behavior:contain/);
+  // Hiding the overflow of the page would take its scrollbar away and leave a pale strip in its place.
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g,''),/html[^{}]*\{[^}]*overflow/);assert.match(css,/\.auth-body\{[^}]*overflow-y:auto;overscroll-behavior:contain/);
+  // Same size and place in every step, in units that Safari does not recalculate when its bars move.
+  assert.match(css,/\.auth-dialog\{position:fixed;inset:0;margin:auto;[^}]*height:min\(calc\(100% - 1\.5rem\),40rem\)/);assert.doesNotMatch(css,/[0-9]dvh/);
+  x.click('auth-close');await tick();assert.equal(drag(x.d.body),false,'the page moves again once the window is closed');
  }finally{x.close();}
+});
+test('With the keyboard on screen the end of the form can still be reached',()=>{
+ const w=new JSDOM('<!doctype html><html><body></body></html>',{runScripts:'outside-only'}).window;try{
+  const view=w.visualViewport=new w.EventTarget();Object.defineProperty(w.document.documentElement,'clientHeight',{value:700});
+  w.eval(read('auth-ui.js'));
+  const room=(scale,height)=>{Object.assign(view,{scale,height});view.dispatchEvent(new w.Event('resize'));return w.document.getElementById('auth-dialog').style.getPropertyValue('--auth-keyboard');};
+  assert.equal(room(1,400),'300px');assert.equal(room(1,690),'0px');assert.equal(room(2,350),'0px','zooming in is not a keyboard');
+  assert.match(read('auth.css'),/padding:[^;]*var\(--auth-keyboard,0px\)/);
+ }finally{w.close();}
 });
 test('The Google button says it is leaving and does not accept a second press',async()=>{
  const x=await setup();try{
@@ -347,6 +399,61 @@ test('The Google button says it is leaving and does not accept a second press',a
   x.click('auth-google');await tick();assert.equal(x.calls.filter(call=>call[0]==='google').length,1);
   const back=new x.w.Event('pageshow');Object.defineProperty(back,'persisted',{value:true});x.w.dispatchEvent(back);
   assert.equal(button.textContent,label);assert.equal(button.disabled,false);
+ }finally{x.close();}
+});
+test('Google opens in its own window and the page goes on where it was, without loading again',async()=>{
+ const start=async state=>{
+  const google={closed:0,close(){this.closed++;}};
+  const x=await setup({...state,googleWindow:google});x.fill('hTTotal','171');let done=0;await x.w.VigilanteAuth.require(()=>done++);
+  x.click('auth-google');await tick();
+  const answer=async data=>{const value=JSON.stringify({at:Date.now(),...data});x.w.localStorage.setItem('nv-entrada',value);x.w.dispatchEvent(new x.w.StorageEvent('storage',{key:'nv-entrada',newValue:value}));await tick();await tick();};
+  return {...x,google,answer,done:()=>done,button:x.d.getElementById('auth-google')};
+ };
+ const x=await start({accepted:true});try{
+  assert.equal(x.state.opened,x.w.VIGILANTE_AUTH_CONFIG.url+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent('http://localhost:4173/'));
+  assert.equal(x.calls.length,0,'the page itself does not go anywhere');
+  assert.ok(Date.now()-Number(x.w.localStorage.getItem('nv-ventana'))<5000);assert.equal(x.button.textContent,'Abriendo Google…');
+  await x.answer({access_token:'a.b.c',refresh_token:'r1'});
+  assert.equal(x.w.VigilanteAuth.member,true);assert.equal(x.d.getElementById('auth-dialog').open,false);assert.equal(x.done(),1);assert.equal(x.d.getElementById('hTTotal').value,'171');
+  assert.equal(x.google.closed,1);assert.equal(x.w.localStorage.getItem('nv-entrada'),null);assert.equal(x.button.textContent,'Continuar con Google');assert.equal(x.button.disabled,false);
+ }finally{x.close();}
+ // A new account accepts the conditions in the same window, and then the pending tool opens.
+ const y=await start({});try{
+  await y.answer({access_token:'a.b.c',refresh_token:'r1'});
+  assert.equal(y.d.getElementById('auth-dialog').open,true);assert.equal(y.d.getElementById('auth-title').textContent,'Último paso');assert.equal(y.done(),0);
+  y.d.getElementById('auth-terms').checked=true;y.submit();await tick();await tick();assert.equal(y.w.VigilanteAuth.member,true);assert.equal(y.done(),1);
+ }finally{y.close();}
+ // Google refuses, or there is no connection: the form is still there.
+ for(const [state,data,text] of [[{},{error:'access_denied'},''],[{sessionError:true},{access_token:'a.b.c',refresh_token:'r1'},'Revisa la conexión']]){
+  const z=await start(state);try{
+   await z.answer(data);assert.equal(z.google.closed,1);assert.equal(z.d.getElementById('auth-dialog').open,true);assert.equal(z.button.disabled,false);assert.equal(z.button.textContent,'Continuar con Google');
+   assert.ok(z.d.getElementById('auth-status').textContent.includes(text));assert.equal(z.w.VigilanteAuth.member,false);
+  }finally{z.close();}
+ }
+ // The window came to nothing: the button returns, and the next press goes with the whole page.
+ const w=await start({});try{
+  Object.defineProperty(w.d,'hidden',{value:false,configurable:true});
+  w.w.dispatchEvent(new w.w.Event('focus'));await new Promise(resolve=>setTimeout(resolve,1000));
+  assert.equal(w.button.disabled,false);assert.equal(w.button.textContent,'Continuar con Google');w.state.opened=null;
+  w.click('auth-google');await tick();assert.equal(w.state.opened,null);assert.equal(w.calls[0][0],'google');assert.equal(w.calls[0][1].options.redirectTo,'http://localhost:4173/');
+ }finally{w.close();}
+});
+test('An answer kept by the first script becomes a session, a new password or nothing if it is old',async()=>{
+ const tokens={access_token:'a.b.c',refresh_token:'r1'};
+ for(const [state,check] of [
+  [{accepted:true,arrived:{...tokens,type:''}},x=>{assert.equal(x.w.VigilanteAuth.member,true);assert.equal(x.d.getElementById('auth-dialog').open,false);}],
+  [{accepted:true,answer:{...tokens,at:Date.now()}},x=>{assert.equal(x.w.VigilanteAuth.member,true);assert.equal(x.w.localStorage.getItem('nv-entrada'),null);}],
+  [{accepted:true,answer:{...tokens,at:Date.now()-300000}},x=>{assert.equal(x.calls.length,0);assert.equal(x.w.VigilanteAuth.member,false);assert.equal(x.w.localStorage.getItem('nv-entrada'),null);}],
+  [{accepted:true,arrived:{...tokens,type:'recovery'}},x=>{assert.equal(x.d.getElementById('auth-title').textContent,'Elige una contraseña nueva');assert.equal(x.d.getElementById('auth-dialog').open,true);assert.equal(x.w.VigilanteAuth.member,false);}],
+  [{sessionError:true,arrived:{...tokens,type:'signup'}},x=>{assert.match(x.d.getElementById('auth-status').textContent,/Revisa la conexión/);assert.equal(x.w.VigilanteAuth.member,false);}],
+ ]){const x=await setup(state);try{await tick();await tick();check(x);}finally{x.close();}}
+});
+test('Signing in keeps the account card in place; signing out never moves the page',async()=>{
+ const x=await setup({user:member,accepted:true});try{
+  const moves=[];x.w.scrollBy=data=>moves.push(data.top);let top=300;
+  x.d.getElementById('account-section').getBoundingClientRect=()=>({top:top-=100,bottom:600});
+  assert.equal(x.w.VigilanteAuth.member,true);x.click('account-signout');await tick();await tick();
+  assert.equal(x.w.VigilanteAuth.member,false);assert.deepEqual(moves,[],'the buttons to sign in again would end up below the screen');
  }finally{x.close();}
 });
 test('Google uses the configured callback and only the google provider',async()=>{
