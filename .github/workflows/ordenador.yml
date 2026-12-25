@@ -9,6 +9,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - run: python -m pip install --quiet selenium
       - run: python .github/ordenador/prueba.py

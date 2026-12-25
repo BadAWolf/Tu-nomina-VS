@@ -4,7 +4,7 @@ from selenium import webdriver
 import subprocess,sys,os
 URL=os.environ.get('WEB') or 'http://localhost:4173/'
 if 'localhost' in URL:
-    subprocess.Popen([sys.executable,'-m','http.server','4173'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(2)
+    subprocess.Popen([sys.executable,'-m','http.server','4173'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(5)
 def chrome():
     o=webdriver.ChromeOptions();o.set_capability('goog:loggingPrefs',{'browser':'ALL'});o.add_argument('--window-size=1366,768');return webdriver.Chrome(options=o)
 def edge():
