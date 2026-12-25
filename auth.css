@@ -9,40 +9,32 @@
 .account-secondary{background:var(--surface,#fff);color:var(--text);border:1px solid var(--border);}
 .account-primary:disabled{opacity:.6;cursor:wait;}
 .account-card [hidden],.auth-dialog [hidden]{display:none!important;}
-/* La ventana mide siempre lo mismo y está siempre en el mismo sitio, sea cual sea el paso: nada salta.
-   La cabecera es fija y solo se desplaza el contenido, así que al tirar con el dedo no asoma el fondo.
-   Todo en %, no en dvh: Safari recalcula dvh cuando mueve sus barras. */
-.auth-dialog{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 2rem));height:min(calc(100% - 1.5rem),40rem);max-width:none;max-height:none;overflow:hidden;padding:0;border:0;border-radius:18px;background:var(--card,#fff);color:var(--text);box-shadow:0 24px 80px #0003;}
+/* La cabecera queda fija arriba y solo se desplaza el contenido: al tirar con el dedo no asoma el fondo.
+   La ventana empieza siempre a la misma altura, para que no salte al cambiar de pestaña. */
+.auth-dialog{--auth-top:max(3dvh,calc(50dvh - 350px));width:min(440px,calc(100% - 2rem));max-height:calc(97dvh - var(--auth-top));overflow:hidden;margin:var(--auth-top) auto auto;padding:0;border:0;border-radius:18px;background:var(--card,#fff);color:var(--text);box-shadow:0 24px 80px #0003;}
 .auth-dialog::backdrop{background:#0e2e25b3;}
 .auth-dialog[open]{display:flex;flex-direction:column;}
 .auth-top{flex:none;}
 .auth-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
-/* La página de detrás la sujeta auth-ui.js (guard), no un «overflow:hidden»: en el ordenador quitaría
-   la barra de desplazamiento y dejaría una franja clara, y en el móvil puede mover las del navegador. */
-/* Entra y sale solo con opacidad y desplazamiento, que no obligan a recolocar nada.
-   Al salir, auth-ui.js pone «is-leaving», espera y entonces cierra. */
-.auth-dialog[open]{will-change:opacity,transform;}
-.auth-dialog[open]::backdrop{will-change:opacity;}
-.auth-dialog[open]{animation:nv-ventana-entra .24s cubic-bezier(.2,.8,.25,1);}
-.auth-dialog[open]::backdrop{animation:nv-fondo-entra .2s ease-out;}
-.auth-dialog.is-leaving{animation:nv-ventana-sale .16s ease-in forwards;pointer-events:none;}
-.auth-dialog.is-leaving::backdrop{animation:nv-fondo-sale .16s ease-in forwards;}
-@keyframes nv-ventana-entra{from{opacity:0;transform:translateY(12px);}}
-@keyframes nv-ventana-sale{to{opacity:0;transform:translateY(8px);}}
-@keyframes nv-fondo-entra{from{opacity:0;}}
-@keyframes nv-fondo-sale{to{opacity:0;}}
-@media(prefers-reduced-motion:reduce){.auth-dialog[open],.auth-dialog[open]::backdrop{animation:none;}}
+/* Con una ventana abierta, la página de detrás no se mueve. */
+html:has(.auth-dialog[open]){overflow:hidden;scrollbar-gutter:stable;}
+/* Entra y sale con suavidad. Los navegadores antiguos la muestran sin animación. */
+.auth-dialog{opacity:0;transform:translateY(14px) scale(.985);transition:opacity .2s ease,transform .26s cubic-bezier(.2,.8,.25,1),overlay .26s allow-discrete,display .26s allow-discrete;}
+.auth-dialog::backdrop{opacity:0;transition:opacity .24s ease,overlay .24s allow-discrete,display .24s allow-discrete;}
+.auth-dialog[open],.auth-dialog[open]::backdrop{opacity:1;}
+.auth-dialog[open]{transform:none;}
+@starting-style{
+  .auth-dialog[open]{opacity:0;transform:translateY(14px) scale(.985);}
+  .auth-dialog[open]::backdrop{opacity:0;}
+}
 .auth-tabs button,.auth-close{transition:background-color .18s ease,color .18s ease;}
-/* «Entrar» y «Crear cuenta» comparten la parte de arriba: los campos no cambian de sitio. */
-#auth-intro{min-height:3.2em;}
-.auth-dialog #auth-forgot[hidden]{display:block!important;visibility:hidden;}
-/* La comprobación de seguridad no ocupa nada salvo que pida marcar algo. */
-#auth-captcha-widget{font-size:0;line-height:0;}
-#auth-captcha[data-needed="true"]{margin-top:.9rem;}
-#auth-captcha:not([data-needed="true"]) .auth-captcha-row{display:none;}
-.auth-captcha-row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;min-height:44px;}
+/* Sitio reservado para la comprobación de seguridad: al cargar no empuja lo demás. */
+#auth-captcha{margin-top:.8rem;}
+#auth-captcha-widget{min-height:65px;}
+.auth-captcha-row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;min-height:30px;}
 .auth-dialog .auth-captcha-row p{margin:0;min-height:0;}
-.auth-captcha-row .auth-link{flex:none;min-height:44px;}
+.auth-captcha-row .auth-link{flex:none;min-height:44px;margin:-7px 0;}
+.auth-captcha-row .auth-link[data-idle="true"]{visibility:hidden;}
 #auth-title:focus,#marketing-title:focus{outline:none;}
 .auth-dialog #auth-submit{margin-top:.7rem;}
 /* Cabecera con la marca y las dos pestañas. */
@@ -58,8 +50,7 @@
 .auth-tabs button[aria-pressed="true"]{background:var(--card,#fff);color:var(--text);}
 .auth-top button:focus-visible{outline:3px solid #fff;outline-offset:-4px;}
 .auth-tabs button[aria-pressed="true"]:focus-visible{outline-color:var(--gold);}
-/* --auth-keyboard: lo que tapa el teclado del móvil (lo mide auth-ui.js). */
-.auth-body{padding:1.25rem 1.3rem calc(1.3rem + var(--auth-keyboard,0px));}
+.auth-body{padding:1.25rem 1.3rem 1.3rem;}
 .auth-body>:last-child{margin-bottom:0;}
 .auth-dialog h2{margin:0 0 .3rem;}
 .auth-dialog p{line-height:1.6;color:var(--text2);margin:0 0 .3rem;}

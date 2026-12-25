@@ -8,8 +8,5 @@ window.VIGILANTE_AUTH_CONFIG = Object.freeze({
   redirectTo: (location.origin === 'http://localhost:4173'
     ? 'http://localhost:4173' : 'https://calculadoravigilante.com') +
     (['/convenio-2026.html','/derechos-vigilante.html','/guia-nomina-vigilante.html','/preguntas-frecuentes.html']
-      .includes(location.pathname) ? location.pathname : '/'),
-  // Google's own window always comes back here; entrada.js hands the answer over and closes it.
-  windowRedirect: (location.origin === 'http://localhost:4173'
-    ? 'http://localhost:4173' : 'https://calculadoravigilante.com') + '/'
+      .includes(location.pathname) ? location.pathname : '/')
 });
