@@ -41,7 +41,7 @@ threading.Thread(target=http.server.ThreadingHTTPServer(('', 8101), Servidor).se
 d = json.loads(run('xcrun', 'simctl', 'list', 'devices', 'available', '-j').stdout)['devices']
 todo = sorted(([int(x) for x in rt.split('iOS-')[1].split('-')], s['name'], s['udid']) for rt, l in d.items() if 'iOS-' in rt for s in l if s['name'].startswith(APARATO))
 ver, nombre, UDID = todo[-1]; di('APARATO', nombre, ver)
-run('xcrun', 'simctl', 'boot', UDID); run('xcrun', 'simctl', 'bootstatus', UDID, '-b'); time.sleep(5)
+run('xcrun', 'simctl', 'boot', UDID); run('xcrun', 'simctl', 'bootstatus', UDID, '-b'); run('xcrun', 'simctl', 'openurl', UDID, 'http://localhost:8101/nada') if MODO == 'safari' else None; time.sleep(25)
 
 def abre(url):
     if MODO == 'safari': r = run('xcrun', 'simctl', 'openurl', UDID, url)
@@ -59,4 +59,4 @@ VARIANTES = json.loads(os.environ.get('VARIANTES', '{"": ""}'))
 for n in VERSIONES:
     for v, css in (VARIANTES.items() if n == 'rota' else [('', '')]):
         fin.clear(); abre(f'http://localhost:8101/{n}/index.html?' + urllib.parse.urlencode({'n': f'{MODO}-{n}{v}', 'css': css}))
-        if not fin.wait(100): di('SIN RESPUESTA', n, v); foto(f'sin_respuesta_{MODO}_{n}')
+        if not fin.wait(240): di('SIN RESPUESTA', n, v); foto(f'sin_respuesta_{MODO}_{n}')

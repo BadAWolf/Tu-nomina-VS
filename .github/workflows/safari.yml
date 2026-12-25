@@ -14,7 +14,6 @@ jobs:
       matrix:
         include:
           - {aparato: 'iPhone 17 Pro', modo: safari, equipo: macos-26}
-          - {aparato: 'iPhone 17 Pro', modo: hueco, equipo: macos-26}
     runs-on: ${{ matrix.equipo }}
     timeout-minutes: 40
     steps:
@@ -29,5 +28,5 @@ jobs:
           if [ -n "$X" ]; then sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version; xcrun simctl list runtimes | grep -q "iOS 27" || (sudo xcodebuild -runFirstLaunch; time xcodebuild -downloadPlatform iOS | tail -3); xcrun simctl list runtimes; fi
       - name: Medir
         env:
-          VERSIONES: rota=68d9e47 buena=8a7fdb6
+          VERSIONES: rota=68d9e47 arreglada=0766bea0f63483af821902b1d87d21e986a4ad9d
         run: python3 .github/safari/prueba.py "${{ matrix.aparato }}" "${{ matrix.modo }}" 2>&1

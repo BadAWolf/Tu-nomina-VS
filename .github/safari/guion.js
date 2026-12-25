@@ -16,5 +16,6 @@
   document.querySelector('#account-guest [data-auth-open=signup]').click(); await espera(900); await paso('registro'); $('auth-close').click(); await espera(500);
   document.querySelector('#account-guest [data-auth-open=signin]').click(); await espera(900); await paso('entrar'); $('auth-close').click(); await espera(500);
   document.querySelector('.topbar-login').click(); await espera(900); await paso('entrar desde la barra'); $('auth-close').click(); await espera(500);
+  scrollTo(0, 0); await espera(600); document.querySelector('.topbar-login').click(); await espera(900); await paso('entrar arriba'); $('auth-close').click(); await espera(500);
   await manda('/fin', {nombre, errores});
 })();
