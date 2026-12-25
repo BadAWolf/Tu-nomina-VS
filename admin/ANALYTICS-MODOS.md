@@ -1,6 +1,6 @@
 # Uso de la calculadora por modo
 
-Propiedad GA4: **Nomina Vigilante**, `535778137` (cuenta `393428819`).
+Propiedad GA4: **Nomina Vigilante** (nombre antiguo de la marca), `535778137` (cuenta `393428819`).
 
 Se conserva el evento `calculation_complete`: se envía una vez después de cada cálculo correcto. No se crean eventos adicionales ni se altera la serie de cálculos totales. Elegir un modo, editar un turno, abrir el acceso a la cuenta o intentar calcular datos inválidos no cuenta.
 

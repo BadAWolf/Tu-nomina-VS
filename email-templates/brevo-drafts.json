@@ -54,7 +54,7 @@
       "name": "Calculadora Vigilante · Bienvenida al boletín",
       "brevoTemplateId": 2,
       "file": "brevo-welcome.html",
-      "subject": "Gracias por suscribirte a Nómina Vigilante",
+      "subject": "Gracias por suscribirte a Calculadora Vigilante",
       "previewText": "Tú eliges qué correos recibir.",
       "utmCampaign": "bienvenida",
       "active": false,

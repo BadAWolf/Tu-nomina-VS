@@ -60,8 +60,8 @@ begin
      and previous.version = new.version then return null; end if;
   new.email_at_consent := account_email;
   new.recorded_at := clock_timestamp();
-  new.own_text := 'Quiero recibir por correo novedades de la calculadora, consejos y ofertas propias de Nómina Vigilante relacionadas con la seguridad privada.';
-  new.partner_text := 'Quiero recibir por correo promociones de formación, productos y servicios de colaboradores del sector de la seguridad privada, enviadas por Nómina Vigilante, sin ceder mi correo a esos colaboradores.';
+  new.own_text := 'Quiero recibir por correo novedades de la calculadora, consejos y ofertas propias de Calculadora Vigilante relacionadas con la seguridad privada.';
+  new.partner_text := 'Quiero recibir por correo promociones de formación, productos y servicios de colaboradores del sector de la seguridad privada, enviadas por Calculadora Vigilante, sin ceder mi correo a esos colaboradores.';
   return new;
 end;
 $$;

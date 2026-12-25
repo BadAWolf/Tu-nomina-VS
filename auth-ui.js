@@ -3,7 +3,7 @@
   'use strict';
   if (document.getElementById('auth-dialog')) return;
   const PROVINCES = [["02", "Albacete"], ["03", "Alicante / Alacant"], ["04", "Almería"], ["01", "Araba / Álava"], ["33", "Asturias"], ["05", "Ávila"], ["06", "Badajoz"], ["07", "Illes Balears"], ["08", "Barcelona"], ["48", "Bizkaia"], ["09", "Burgos"], ["10", "Cáceres"], ["11", "Cádiz"], ["39", "Cantabria"], ["12", "Castellón / Castelló"], ["13", "Ciudad Real"], ["14", "Córdoba"], ["15", "A Coruña"], ["16", "Cuenca"], ["20", "Gipuzkoa"], ["17", "Girona"], ["18", "Granada"], ["19", "Guadalajara"], ["21", "Huelva"], ["22", "Huesca"], ["23", "Jaén"], ["24", "León"], ["25", "Lleida"], ["27", "Lugo"], ["28", "Madrid"], ["29", "Málaga"], ["30", "Murcia"], ["31", "Navarra"], ["32", "Ourense"], ["34", "Palencia"], ["35", "Las Palmas"], ["36", "Pontevedra"], ["26", "La Rioja"], ["37", "Salamanca"], ["38", "Santa Cruz de Tenerife"], ["40", "Segovia"], ["41", "Sevilla"], ["42", "Soria"], ["43", "Tarragona"], ["44", "Teruel"], ["45", "Toledo"], ["46", "Valencia / València"], ["47", "Valladolid"], ["49", "Zamora"], ["50", "Zaragoza"], ["51", "Ceuta"], ["52", "Melilla"], ["99", "Fuera de España"]];
-  const TEXT = Object.freeze({own: "Quiero recibir por correo novedades de la calculadora, consejos y ofertas propias de Nómina Vigilante relacionadas con la seguridad privada.", partners: "Quiero recibir por correo promociones de formación, productos y servicios de colaboradores del sector de la seguridad privada, enviadas por Nómina Vigilante, sin ceder mi correo a esos colaboradores.", personalize: "Soy mayor de edad y autorizo a Nómina Vigilante a usar la franja de edad y la ciudad o provincia que indique para adaptar los correos publicitarios que haya aceptado. Puedo retirar este permiso y borrar estos datos sin perder mi cuenta."});
+  const TEXT = Object.freeze({own: "Quiero recibir por correo novedades de la calculadora, consejos y ofertas propias de Calculadora Vigilante relacionadas con la seguridad privada.", partners: "Quiero recibir por correo promociones de formación, productos y servicios de colaboradores del sector de la seguridad privada, enviadas por Calculadora Vigilante, sin ceder mi correo a esos colaboradores.", personalize: "Soy mayor de edad y autorizo a Calculadora Vigilante a usar la franja de edad y la ciudad o provincia que indique para adaptar los correos publicitarios que haya aceptado. Puedo retirar este permiso y borrar estos datos sin perder mi cuenta."});
   const el = (tag, attrs = {}, ...children) => {
     const node = document.createElement(tag);
     for (const [key, value] of Object.entries(attrs)) {
@@ -37,7 +37,7 @@
   }
   // Both dialogs open with the same green header: brand, close button and, for the account, the two tabs.
   const header = (closeId, ...extra) => el('div', {className: 'auth-top'},
-    el('div', {className: 'auth-brand'}, el('img', {src: 'brand.svg', alt: '', width: '34', height: '34'}), el('span', {text: 'Nómina Vigilante'}),
+    el('div', {className: 'auth-brand'}, el('img', {src: 'brand.svg', alt: '', width: '34', height: '34'}), el('span', {text: 'Calculadora Vigilante'}),
       el('button', {className: 'auth-close', id: closeId, type: 'button', 'aria-label': 'Cerrar'}, '×')), ...extra);
   const auth = el('dialog', {className: 'auth-dialog', id: 'auth-dialog', 'aria-labelledby': 'auth-title', 'aria-describedby': 'auth-intro'},
     header('auth-close', el('div', {className: 'auth-tabs', id: 'auth-tabs', role: 'group', 'aria-label': 'Entrar o crear cuenta'},

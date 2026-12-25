@@ -310,3 +310,15 @@ html:not(.guide-gated) .guide-gate{display:none!important;}
 }
 /* Tablas legales en el móvil: las palabras de la primera columna no se parten. */
 .legal-page td:first-child,.legal-page th:first-child{min-width:7.5rem;}
+/* «Calculadora Vigilante» va en dos líneas en el móvil para no chocar con el botón de la barra. */
+@media(max-width:600px){
+  .topbar .brand-name{white-space:nowrap;max-width:none;}
+  .topbar .brand-name em{display:block;}
+  .legal-page .topbar-inner{flex-wrap:nowrap;}
+}
+@media(max-width:380px){
+  .calculator-page .topbar-login svg,.calculator-page .topbar-member svg{display:none;}
+}
+@media(max-width:340px){
+  .legal-page .brand-name{font-size:.8rem;}
+}
