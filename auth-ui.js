@@ -93,50 +93,13 @@
   const toast = el('p', {id: 'account-toast', className: 'account-toast', role: 'status', 'aria-live': 'polite', hidden: true});
   document.body.append(auth, welcome, toast);
 
-  // Fades the window out in its place and only then closes it. Closing first and fading later
-  // depends on the browser: Safari moves the window while it disappears.
-  const leaving = new Map();
-  function stay(dialog) {
-    const task = leaving.get(dialog);
-    leaving.delete(dialog); dialog.classList.remove('is-leaving');
-    if (task) { clearTimeout(task.timer); task.end(); }
-  }
-  function leave(dialog) {
-    if (!dialog.open) return Promise.resolve();
-    if (leaving.has(dialog)) return leaving.get(dialog).done;
-    if (document.hidden || !dialog.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { dialog.close(); return Promise.resolve(); }
-    const task = {timer: setTimeout(() => dialog.close(), 160)};
-    task.done = new Promise(resolve => { task.end = resolve; });
-    leaving.set(dialog, task);
-    dialog.classList.add('is-leaving');
-    return task.done;
-  }
-  // With the keyboard on screen the lower part of the window is covered: that much room is added
-  // at the end of the content, so every field and button can still be brought into view.
-  const view = window.visualViewport;
-  let keyboard = 0;
-  view?.addEventListener('resize', () => {
-    const covered = view.scale > 1.02 ? 0 : Math.round(document.documentElement.clientHeight - view.height);
-    keyboard = covered > 120 ? covered : 0;
-    for (const dialog of [auth, welcome]) dialog.style.setProperty('--auth-keyboard', keyboard + 'px');
-  });
-  // A finger, a wheel or the page keys move the content of the window, never the page behind it.
-  // It listens on the document because the dimmed area is not part of the dialog for every browser,
-  // and only while a window is open, so the page itself keeps scrolling without waiting for any script.
-  function guard(event) {
-    if (!event.cancelable || keyboard || event.ctrlKey || event.touches?.length > 1) return;
-    if (event.type === 'keydown' && !/^Page(Up|Down)$/.test(event.key)) return;
-    const body = event.target.closest?.('.auth-body');
-    if (!body || body.scrollHeight <= body.clientHeight) event.preventDefault();
-  }
-  const opening = new MutationObserver(() => {
-    const change = auth.open || welcome.open ? 'addEventListener' : 'removeEventListener';
-    for (const type of ['touchmove', 'wheel', 'keydown']) document[change](type, guard, {passive: false});
-  });
+  // A finger moves the content of the window, never the page behind it. Touches on the dimmed area reach the dialog too.
   for (const dialog of [auth, welcome]) {
-    opening.observe(dialog, {attributeFilter: ['open']});
-    dialog.addEventListener('close', () => stay(dialog));
-    dialog.addEventListener('cancel', event => { if (event.target === dialog && event.cancelable) { event.preventDefault(); leave(dialog); } });
+    dialog.addEventListener('touchmove', event => {
+      if (event.touches.length > 1 || !event.cancelable) return;
+      const body = event.target.closest?.('.auth-body');
+      if (!body || body.scrollHeight <= body.clientHeight) event.preventDefault();
+    }, {passive: false});
   }
 
   // Reveal the province only when the person chooses to receive emails.
@@ -156,7 +119,6 @@
     sync();
   }
   window.VigilanteAuthUI = Object.freeze({
-    leave, stay,
     read(prefix) {
       const $ = id => document.getElementById(prefix + '-' + id);
       const personalize = $('personalize').checked && Boolean($('province').value);

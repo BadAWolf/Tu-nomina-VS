@@ -66,7 +66,7 @@
     window.VigilanteAuthUI?.fill('auth-marketing', null);
     message('',false,true);
     dialog.showModal();
-    $('marketing-title').focus({preventScroll:true});
+    $('marketing-close').focus();
   }
   async function offerWelcome() {
     const expected = account, ticket = request;
@@ -166,7 +166,7 @@
   };
   // Ask after authentication without stacking dialogs or delaying member tools.
   document.addEventListener('close', () => { setTimeout(showWelcome,0); }, true);
-  $('marketing-close')?.addEventListener('click', () => window.VigilanteAuthUI.leave(dialog));
+  $('marketing-close')?.addEventListener('click', () => dialog.close());
   prefs?.addEventListener('toggle', () => { if (prefs.open) load(); });
   async function update(withdraw) {
     if (loading || !account) return;
@@ -199,8 +199,8 @@
       await save(Boolean(choice.own),Boolean(choice.partners),profileFrom(choice),'account_activation',expected);
       if (ticket !== request) return;
       welcomeNeeded = false;
-      window.VigilanteAuthUI.leave(dialog);
-      window.VigilanteAuthUI.toast(choice.own || choice.partners ? 'Preferencias guardadas. Solo recibirás lo que has elegido.' : 'Preferencias guardadas: sin publicidad.');
+      dialog.close();
+      window.VigilanteAuthUI?.toast(choice.own || choice.partners ? 'Preferencias guardadas. Solo recibirás lo que has elegido.' : 'Preferencias guardadas: sin publicidad.');
     } catch (_) {
       if (ticket === request) message('No se pudo guardar tu elección. Puedes cerrar esta ventana y seguir usando la web.',true,true);
     } finally { if (ticket === request) setBusy(false); }
