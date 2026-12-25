@@ -1,0 +1,37 @@
+name: Safari de iPhone y iPad
+
+on:
+  push:
+    branches: [prueba-safari]
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    strategy:
+      fail-fast: false
+      matrix:
+        equipo: [macos-26]
+    runs-on: ${{ matrix.equipo }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Simuladores
+        run: |
+          sw_vers; xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available | grep -iE "^--|ipad pro|iphone 1[67]" | head -60
+      - name: Medir
+        run: |
+          sudo safaridriver --enable || true
+          mkdir -p salida
+          python3 .github/safari/medir.py salida 2>&1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: salida-${{ matrix.equipo }}
+          path: salida
