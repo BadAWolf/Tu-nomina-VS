@@ -12,7 +12,7 @@ test('Inspector: salario, actividad, transporte, extras y quinquenios de su fila
  assert.equal(nomina({pagas:3}).bruto,2070.19);assert.equal(nomina({anios:5}).antig,57.84);assert.equal(nomina({anios:10}).antig,115.68);
  assert.equal(nomina({anios:5}).basePaga,1603.74);
  assert.throws(()=>nomina({anios:30}),/antigüedad/);assert.equal(nomina({anios:30,antiguedadReconocida:350}).antig,350);
- assert.throws(()=>nomina({anio:2027}),/2026/);
+ assert.throws(()=>nomina({anio:2025}),/2026 y 2027/);
 });
 test('Inspector: cotización y retención sobre los conceptos que le corresponden',()=>{
  const r=nomina({});assert.equal(r.baseCotizacion,2070.19);assert.equal(r.ss,134.57);assert.equal(r.irpf,168.37);assert.equal(r.neto,1380.77);
@@ -26,7 +26,7 @@ test('Inspector: nocturnidad 1,44 €/h sin pedir tarifa, sin pluses propios de 
  assert.equal(nomina({horas:170}).valorHora,13.01);assert.equal(nomina({horas:170}).extra,104.08);
 });
 test('Inspector: residencia y noches especiales se añaden sin inflar pagas',()=>{
- const r=nomina({residencia:true,horas:170,nochesNavidad:[{anio:2026,dia:24,descanso:false},{anio:2026,dia:31,descanso:true}]});
+ const r=nomina({residencia:true,horas:170,nochesNavidad:[{anio:2026,dia:24}]});
  assert.equal(r.residencia,379.03);assert.equal(r.valorHora,15.57);assert.equal(r.basePaga,1545.90);assert.equal(r.navidad,83.48);
 });
 test('Inspector: parcial, vacaciones y mejoras conservan los datos necesarios',()=>{

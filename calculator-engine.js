@@ -1,24 +1,48 @@
-/* Motor de cálculo 2026, sin acceso al DOM: nómina, finiquito y baja.
-   Tablas: Convenio estatal de empresas de seguridad (BOE-A-2026-8569). */
+/* Motor de cálculo, sin acceso al DOM: nómina, finiquito y baja.
+   Tablas de cada año: Convenio estatal de empresas de seguridad (BOE-A-2026-8569).
+   Para añadir un año: TABLAS aquí y COTIZACION en calculation-rules.js (admin/TABLAS.md). */
 (function(root){
 'use strict';
 var VigilanteRules=root.VigilanteRules||(typeof require==='function'?require('./calculation-rules.js'):null);
 var Auxiliar=root.AuxiliarCalc||(typeof require==='function'?require('./auxiliar-engine.js'):null);
-var CATS = {
-  sin_arma:  {salBase:1161.28,pelig:24.08, act:0,     trans:137.81,vest:112.28,nocH:1.26},
-  con_arma:  {salBase:1161.28,pelig:179.90,act:0,     trans:137.81,vest:112.28,nocH:1.26},
-  escolta:   {salBase:1161.28,pelig:177.15,act:0,     trans:137.81,vest:115.67,nocH:1.26,esc:312.99},
-  explosivos:{salBase:1161.28,pelig:210.55,act:40.17, trans:137.81,vest:112.25,nocH:1.26},
-  fondos:    {salBase:1227.74,pelig:179.90,act:210.19,trans:137.81,vest:113.27,nocH:1.27,cBase:1285.55,cVest:114.56,cNoc:1.36},
-  tr_explo:  {salBase:1227.74,pelig:191.59,act:152.44,trans:137.81,vest:113.27,nocH:1.27,cBase:1285.55,cVest:114.56,cNoc:1.36},
-  jefe_seguridad:{salBase:1823.83,pelig:0,act:0,trans:137.81,vest:0,nocH:0},
-  inspector:{salBase:1516.11,pelig:0,act:29.79,trans:137.81,vest:0,nocH:1.44},
-  auxiliar:{salBase:1235.35,pelig:0,act:0,trans:0,vest:0,nocH:.77}
+// cBase, cVest y cNoc son los importes de quien conduce. quin: quinquenio; cQuin, el de conductor.
+var TABLAS={
+  2026:{festivo:1.02,cats:{
+    sin_arma:  {salBase:1161.28,pelig:24.08, act:0,     trans:137.81,vest:112.28,nocH:1.26,quin:45.86},
+    con_arma:  {salBase:1161.28,pelig:179.90,act:0,     trans:137.81,vest:112.28,nocH:1.26,quin:45.86},
+    escolta:   {salBase:1161.28,pelig:177.15,act:0,     trans:137.81,vest:115.67,nocH:1.26,esc:312.99,quin:45.86},
+    explosivos:{salBase:1161.28,pelig:210.55,act:40.17, trans:137.81,vest:112.25,nocH:1.26,quin:45.86},
+    fondos:    {salBase:1227.74,pelig:179.90,act:210.19,trans:137.81,vest:113.27,nocH:1.27,quin:46.59,cBase:1285.55,cVest:114.56,cNoc:1.36,cQuin:50.23},
+    tr_explo:  {salBase:1227.74,pelig:191.59,act:152.44,trans:137.81,vest:113.27,nocH:1.27,quin:46.59,cBase:1285.55,cVest:114.56,cNoc:1.36,cQuin:50.23},
+    jefe_seguridad:{salBase:1823.83,pelig:0,act:0,trans:137.81,vest:0,nocH:0,quin:85.49},
+    inspector:{salBase:1516.11,pelig:0,act:29.79,trans:137.81,vest:0,nocH:1.44,quin:57.84}
+  }},
+  2027:{festivo:1.06,cats:{
+    sin_arma:  {salBase:1201.92,pelig:24.93, act:0,     trans:142.63,vest:116.21,nocH:1.30,quin:47.47},
+    con_arma:  {salBase:1201.92,pelig:186.20,act:0,     trans:142.63,vest:116.21,nocH:1.30,quin:47.47},
+    escolta:   {salBase:1201.92,pelig:183.36,act:0,     trans:142.63,vest:119.72,nocH:1.30,esc:323.94,quin:47.47},
+    explosivos:{salBase:1201.92,pelig:217.92,act:41.58, trans:142.63,vest:116.18,nocH:1.30,quin:47.47},
+    fondos:    {salBase:1270.71,pelig:186.20,act:217.55,trans:142.63,vest:117.23,nocH:1.31,quin:48.22,cBase:1330.54,cVest:118.57,cNoc:1.41,cQuin:51.99},
+    tr_explo:  {salBase:1270.71,pelig:198.30,act:157.78,trans:142.63,vest:117.23,nocH:1.31,quin:47.99,cBase:1330.54,cVest:118.57,cNoc:1.40,cQuin:51.74},
+    jefe_seguridad:{salBase:1887.67,pelig:0,act:0,trans:142.63,vest:0,nocH:0,quin:88.48},
+    inspector:{salBase:1569.17,pelig:0,act:30.84,trans:142.63,vest:0,nocH:1.49,quin:59.86}
+  }}
 };
-var QUINQUENIO = {sin_arma:45.86,con_arma:45.86,escolta:45.86,explosivos:45.86,fondos:46.59,tr_explo:46.59,jefe_seguridad:85.49,inspector:57.84};
+// Auxiliar de servicios tiene otro convenio: todavía sin tabla de 2027.
+var AUXILIAR={salBase:1235.35,pelig:0,act:0,trans:0,vest:0,nocH:.77,quin:0};
+var CATS=Object.assign({},TABLAS[2026].cats,{auxiliar:AUXILIAR});
+var ANIOS=Object.keys(TABLAS).map(Number);
+function aniosDe(categoria){return esAuxiliar(categoria)?Auxiliar.ANIOS:ANIOS;}
+// Año de tablas para una fecha: el suyo o, si no lo hay, el más cercano.
+function anioVigente(fecha){return Math.min(ANIOS[ANIOS.length-1],Math.max(ANIOS[0],(fecha||new Date()).getFullYear()));}
+function tabla(anio){
+  anio=anio===undefined?ANIOS[0]:anio;
+  if(!Object.prototype.hasOwnProperty.call(TABLAS,anio))throw new RangeError('La calculadora tiene las tablas de '+ANIOS.join(' y ')+'. Elige una fecha de esos años.');
+  return TABLAS[anio];
+}
 function esMando(categoria){return categoria==='jefe_seguridad'||categoria==='inspector';}
 function esAuxiliar(categoria){return categoria==='auxiliar';}
-function tarifaFestivo(categoria){return esAuxiliar(categoria)?.22:1.02;}
+function tarifaFestivo(categoria,anio){return esAuxiliar(categoria)?.22:tabla(anio).festivo;}
 function numeroPagas(categoria){return esAuxiliar(categoria)?2:3;}
 function requiereTarifaNocturna(categoria){return categoria==='jefe_seguridad';}
 function numeroPuesto(value,label,max){
@@ -26,15 +50,11 @@ function numeroPuesto(value,label,max){
   return Number(value);
 }
 function antigMando(o,anios){
-  return anios>=30?numeroPuesto(o.antiguedadReconocida,'la antigüedad mensual reconocida a jornada completa',3000):calcAntig(anios,o.categoria,false);
+  return anios>=30?numeroPuesto(o.antiguedadReconocida,'la antigüedad mensual reconocida a jornada completa',3000):calcAntig(anios,o.categoria,false,o.anio);
 }
-function validarMando(o){
-  if(o.anio!==undefined&&o.anio!==2026)throw new RangeError('Estas tablas y cotizaciones son de 2026. Elige un periodo de 2026.');
-}
-var JORNADA=162, HORAS_ANUALES=1782, PLUS_FEST=1.02, PLUS_NOCHE_ESPECIAL=83.48;
+var JORNADA=162, HORAS_ANUALES=1782;
 // Art. 44.b y anexo II.12. La noche se identifica por el 24/31 de diciembre.
-// 2025 se conserva para el turno que empieza de madrugada el 1 de enero de 2026.
-var NOCHES_NAVIDAD={2025:81.05,2026:83.48,2027:86.40,2028:89.86,2029:93.45,2030:97.66};
+var NOCHES_NAVIDAD={2026:83.48,2027:86.40,2028:89.86,2029:93.45,2030:97.66};
 function importeNocheEspecial(anio,categoria){
   if(esAuxiliar(categoria))return Auxiliar.importeNocheEspecial(anio);
   if(!Object.prototype.hasOwnProperty.call(NOCHES_NAVIDAD,anio))throw new RangeError('No hay importe verificado para esa Nochebuena o Nochevieja.');
@@ -47,21 +67,26 @@ function plusesNavidad(noches){
     var key=n.anio+'-12-'+n.dia;
     if(![24,31].includes(n.dia)||seen.has(key))throw new RangeError('Cada noche especial solo puede cobrarse una vez.');
     seen.add(key);
-    return {anio:n.anio,dia:n.dia,descanso:n.descanso===true,importe:n.descanso===true?0:importeNocheEspecial(n.anio)};
+    return {anio:n.anio,dia:n.dia,importe:importeNocheEspecial(n.anio)};
   });
 }
-var BASE_MAXIMA=5101.20, BASE_MINIMA_HORA_PARCIAL=8.58;
 
 // Categoría efectiva, con la variante de conductor cuando existe.
-function catEf(k,esCond){
+function catEf(k,esCond,anio){
   if(!Object.prototype.hasOwnProperty.call(CATS,k))throw new RangeError('Selecciona una categoría disponible del convenio.');
-  var c=CATS[k];
+  var c=esAuxiliar(k)?AUXILIAR:tabla(anio).cats[k];
   if(esCond&&c.cBase)return {salBase:c.cBase,pelig:c.pelig,act:c.act,trans:c.trans,vest:c.cVest,nocH:c.cNoc,esc:0};
   return {salBase:c.salBase,pelig:c.pelig,act:c.act||0,trans:c.trans,vest:c.vest,nocH:c.nocH,esc:c.esc||0};
 }
 function tienePlusFestivo(categoria){return !['fondos','tr_explo','jefe_seguridad','inspector'].includes(categoria);}
 function r2(n){var centimos=Math.abs(n)*100;return Math.sign(n)*Math.round(centimos+Number.EPSILON*Math.max(1,centimos))/100;}
-function calcAntig(a,cat,conductor){return esAuxiliar(cat)?0:r2(Math.floor(a/5)*(conductor&&CATS[cat].cBase?50.23:QUINQUENIO[cat]));}
+function calcAntig(a,cat,conductor,anio){
+  if(esAuxiliar(cat))return 0;
+  var c=tabla(anio).cats[cat];
+  return r2(Math.floor(a/5)*(conductor&&c.cQuin?c.cQuin:c.quin));
+}
+// Bruto mensual de tablas a jornada completa, sin antigüedad ni pluses variables.
+function mensualTablas(k,anio){var c=catEf(k,false,anio);return r2(c.salBase+c.pelig+c.act+c.trans+c.vest+c.esc);}
 // Art. 53: valor de la hora ordinaria/extra = (12 mensualidades + 3 pagas) ÷ 1.782 h.
 function calcHoraExtra(sb,p,act,ant,esc){
   return r2(((sb+p+act+ant)*15+(esc||0)*12)/HORAS_ANUALES);
@@ -69,8 +94,7 @@ function calcHoraExtra(sb,p,act,ant,esc){
 function calcularNomina(o){
   if(esAuxiliar(o.categoria))return Auxiliar.nomina(o);
   var mando=esMando(o.categoria);
-  if(mando)validarMando(o);
-  var cat=catEf(o.categoria,o.conductor);
+  var cat=catEf(o.categoria,o.conductor,o.anio),cot=VigilanteRules.limits(o.anio);
   var hp=o.jornada==='parcial'?o.horasContrato:JORNADA;
   var ratio=hp/JORNADA;
   var hVac=r2(o.diasVac*hp/31);
@@ -78,7 +102,7 @@ function calcularNomina(o){
   // Jornada completa: mes entero. Parcial y días sueltos: en proporción a las horas.
   var factor=!mando&&o.jornada!=='completa'&&hJor<hp?hJor/hp:1;
   var f=ratio*factor;
-  var ant=mando?antigMando(o,o.anios):calcAntig(o.anios,o.categoria,o.conductor);
+  var ant=mando?antigMando(o,o.anios):calcAntig(o.anios,o.categoria,o.conductor,o.anio);
   var r={hp:hp,ratio:ratio,factor:factor,hVac:hVac,hJor:hJor,quinquenios:Math.floor(o.anios/5)};
   r.base=r2(cat.salBase*f); r.pelig=r2(cat.pelig*f); r.act=r2(cat.act*f);
   r.escolta=r2(cat.esc*f); r.trans=r2(cat.trans*f); r.vest=r2(cat.vest*f);
@@ -101,9 +125,9 @@ function calcularNomina(o){
   r.nocheTarifa=requiereTarifaNocturna(o.categoria)&&o.horasNoche>0?numeroPuesto(o.tarifaNocturna,'la tarifa de nocturnidad reconocida (0 solo si se compensa de otra forma)',100):cat.nocH;
   r.noche=r2(o.horasNoche*r.nocheTarifa);
   r.festAplicable=tienePlusFestivo(o.categoria);
-  r.fest=r.festAplicable?r2(o.horasFestivo*PLUS_FEST):0;
-  r.detalleNavidad=o.nochesNavidad===undefined?[]:plusesNavidad(o.nochesNavidad);
-  r.navidad=o.nochesNavidad===undefined?r2((o.nochesEspeciales||0)*PLUS_NOCHE_ESPECIAL):r2(r.detalleNavidad.reduce(function(s,n){return s+n.importe;},0));
+  r.fest=r.festAplicable?r2(o.horasFestivo*tarifaFestivo(o.categoria,o.anio)):0;
+  r.detalleNavidad=plusesNavidad(o.nochesNavidad||[]);
+  r.navidad=r2(r.detalleNavidad.reduce(function(s,n){return s+n.importe;},0));
   // Pluses de vacaciones: si no se indica la media, se estiman con los turnos del mes
   // (lo cobrado en noches y festivos por cada día no de vacaciones, aplicado a los días de vacaciones).
   var diasMes=o.diasMes||30;
@@ -127,23 +151,23 @@ function calcularNomina(o){
   if(mando){
     // CC y CP se topan por separado: las horas extra no reducen la base CC.
     // Se detiene el supuesto de solidaridad, no se presenta un neto incompleto.
-    if(baseCot>BASE_MAXIMA)throw new RangeError('La remuneración cotizable supera 5.101,20 € al mes. Hay que revisar topes y cotización de solidaridad con tu nómina; no se puede dar un neto fiable con este formulario.');
+    if(baseCot>cot.max)throw new RangeError('La remuneración cotizable supera el tope de '+cot.max.toLocaleString('es-ES',{minimumFractionDigits:2,useGrouping:'always'})+' € al mes. Hay que revisar topes y cotización de solidaridad con tu nómina; no se puede dar un neto fiable con este formulario.');
     var he=o.jornada==='completa'?r.extra:0,cc=r2(baseCot-he),cp=baseCot;
     if(o.jornada==='parcial'){
-      var minHora={1:11.98,2:9.94,3:8.65,4:8.58,5:8.58,6:8.58,7:8.58}[o.grupoCotizacion];
+      var minHora=cot.minHora[o.grupoCotizacion];
       if(!minHora)throw new RangeError('Indica el grupo de cotización (1 a 7) de tu nómina para calcular el mínimo por hora.');
-      cc=Math.max(cc,r2(o.horas*minHora));cp=Math.max(cp,r2(o.horas*8.58));
+      cc=Math.max(cc,r2(o.horas*minHora));cp=Math.max(cp,r2(o.horas*cot.minHora[7]));
     }
     r.baseCotizacion=cp;
-    r.cuotas=VigilanteRules.contributions(cc,cp,he,o.contrato==='temporal');
+    r.cuotas=VigilanteRules.contributions(cc,cp,he,o.contrato==='temporal',o.anio);
     r.ss=r.cuotas.total;r.irpf=r2(r.bruto*(o.irpf||0)/100);r.neto=r2(r.bruto-r.ss-r.irpf);
     return r;
   }
-  if(o.jornada==='parcial')baseCot=Math.max(baseCot,r2(o.horas*BASE_MINIMA_HORA_PARCIAL));
-  baseCot=Math.min(baseCot,BASE_MAXIMA);
+  if(o.jornada==='parcial')baseCot=Math.max(baseCot,r2(o.horas*cot.minHora[7]));
+  baseCot=Math.min(baseCot,cot.max);
   var cotExtra=o.jornada==='completa'?Math.min(r.extra,baseCot):0;
   r.baseCotizacion=baseCot;
-  r.cuotas=VigilanteRules.contributions(r2(baseCot-cotExtra),baseCot,cotExtra,o.contrato==='temporal');
+  r.cuotas=VigilanteRules.contributions(r2(baseCot-cotExtra),baseCot,cotExtra,o.contrato==='temporal',o.anio);
   r.ss=r.cuotas.total;
   r.irpf=r2(r.bruto*(o.irpf||0)/100);
   r.neto=r2(r.bruto-r.ss-r.irpf);
@@ -179,11 +203,12 @@ function propPaga(d1,d2,paga){
 function calcularFiniquito(o){
   if(esAuxiliar(o.categoria))return Auxiliar.finiquito(o,propPaga);
   var mando=esMando(o.categoria);
-  if(mando){validarMando(o);if(o.fin.slice(0,4)!=='2026')throw new RangeError('El fin del contrato debe estar en 2026 para utilizar estas tablas.');}
-  var cat=catEf(o.categoria,o.conductor);
+  // Vacaciones, pagas pendientes e indemnización se liquidan con las tablas del año en que acaba el contrato.
+  o=Object.assign({},o,{anio:Number(o.fin.slice(0,4))});
+  var cat=catEf(o.categoria,o.conductor,o.anio);
   var hp=o.jornada==='completa'?JORNADA:o.horasContrato,ratio=hp/JORNADA;
   var r={dias:VigilanteRules.days(o.inicio,o.fin),aniosAnt:VigilanteRules.seniorityYears(o.inicio,o.fin)};
-  var ant=mando?antigMando(o,r.aniosAnt):calcAntig(r.aniosAnt,o.categoria,o.conductor);
+  var ant=mando?antigMando(o,r.aniosAnt):calcAntig(r.aniosAnt,o.categoria,o.conductor,o.anio);
   var responsableMes=!mando&&o.responsable?cat.salBase*0.10*ratio:0;
   var residencia=o.residencia?cat.salBase*.25*ratio:0;
   // Salario de un mes completo (para valorar las vacaciones) y base de una paga extra.
@@ -199,7 +224,7 @@ function calcularFiniquito(o){
   r.liqBruta=r2(r.vacaciones+r.julio+r.navidad+r.marzo);
   var temporal=o.motivo==='temporal'||o.motivo==='sustitucion';
   // Las pagas ya cotizaron mes a mes con su prorrata; las vacaciones no disfrutadas cotizan ahora.
-  r.ssVac=VigilanteRules.contributions(r.vacaciones,r.vacaciones,0,temporal).total;
+  r.ssVac=VigilanteRules.contributions(r.vacaciones,r.vacaciones,0,temporal,o.anio).total;
   r.irpfLiq=r2(r.liqBruta*o.irpf/100);
   r.liqNeto=r2(r.liqBruta-r.ssVac-r.irpfLiq);
   r.salarioAnual=r2((cat.salBase+cat.pelig+cat.act+cat.esc+ant)*ratio*12+(responsableMes+residencia)*12+r.basePaga*3);
@@ -223,27 +248,51 @@ function porcentajeBaja(day,tipo,nbaja){
   if(tipo==='hospitalizacion'&&day<=40)return 1;
   return VigilanteRules.illnessRate(day,nbaja,nbaja===1);
 }
+// Año de tablas de cada día de la baja. Sin fecha de inicio, todos los días son del mismo año.
+function anioDia(o,day){
+  if(!o.inicio)return o.anio;
+  var fecha=new Date(o.inicio+'T00:00:00Z');fecha.setUTCDate(fecha.getUTCDate()+day-1);
+  return Math.min(ANIOS[ANIOS.length-1],fecha.getUTCFullYear());
+}
+// Cuotas de los días [desde, hasta], con los tipos del año de cada día.
+function cuotasBaja(o,desde,cc,cp,temporal){
+  var porAnio={};
+  for(var day=desde;day<=o.dias;day++){var a=anioDia(o,day);porAnio[a]=(porAnio[a]||0)+1;}
+  return r2(Object.keys(porAnio).reduce(function(s,a){
+    return s+VigilanteRules.contributions(r2(cc*porAnio[a]),r2(cp*porAnio[a]),0,temporal,a==='undefined'?undefined:Number(a)).total;
+  },0));
+}
 function calcularBaja(o){
   if(esAuxiliar(o.categoria))return Auxiliar.baja(o);
   var mando=esMando(o.categoria);
-  if(mando)validarMando(o);
-  var cat=catEf(o.categoria,o.conductor);
-  var ant=mando?antigMando(o,o.anios):calcAntig(o.anios,o.categoria,o.conductor);
-  // Art. 43.i: forma parte del salario de tablas. Una base real aportada ya
+  if(o.inicio){
+    if(!VigilanteRules.validDate(o.inicio))throw new RangeError('Escribe el primer día de la baja.');
+    o=Object.assign({},o,{anio:Number(o.inicio.slice(0,4))});
+  }
+  tabla(o.anio);
+  // Art. 43.i: la residencia forma parte del salario de tablas. Una base real aportada ya
   // incluye el complemento: solo se añade a la estimación y al salario garantizado.
-  var tabla=r2(cat.salBase+cat.pelig+cat.act+cat.esc+cat.trans+cat.vest+ant+(o.residencia?cat.salBase*.25:0));
-  if(mando)return calcularBajaMando(o,tabla);
-  var prorrata=r2((cat.salBase+cat.pelig+cat.act+ant)*3/12);
+  function salario(anio){
+    var cat=catEf(o.categoria,o.conductor,anio);
+    var ant=mando?antigMando(Object.assign({},o,{anio:anio}),o.anios):calcAntig(o.anios,o.categoria,o.conductor,anio);
+    return {tabla:r2(cat.salBase+cat.pelig+cat.act+cat.esc+cat.trans+cat.vest+ant+(o.residencia?cat.salBase*.25:0)),
+      prorrata:r2((cat.salBase+cat.pelig+cat.act+ant)*3/12)};
+  }
+  var tablas={};
+  function tablaDia(day){var a=anioDia(o,day);if(!tablas[a])tablas[a]=salario(a).tabla;return tablas[a];}
+  if(mando)return calcularBajaMando(o,tablaDia);
   var r={estimada:!(o.baseMensual>0)};
-  r.baseMensual=o.baseMensual>0?r2(o.baseMensual):r2(tabla+prorrata);
+  // La base es la del mes anterior: en enero se estima con las tablas de diciembre.
+  var previo=o.inicio&&o.inicio.slice(5,7)==='01'?Math.max(ANIOS[0],o.anio-1):o.anio,anterior=salario(previo);
+  r.baseMensual=o.baseMensual>0?r2(o.baseMensual):r2(anterior.tabla+anterior.prorrata);
   r.baseDiaria=r2(r.baseMensual/30);
-  r.tablaDiaria=r2(tabla/30);
+  r.tablaDiaria=r2(tablaDia(1)/30);
   r.tramos=[];
   for(var day=1;day<=o.dias;day++){
     var pct,importe,nota='';
     if(o.tipo==='laboral'){
       if(day===1){pct=null;importe=0;nota='nomina';}
-      else{pct=1;importe=Math.max(r.baseDiaria*0.75,r.tablaDiaria);}
+      else{pct=1;importe=Math.max(r.baseDiaria*0.75,r2(tablaDia(day)/30));}
     }else{pct=porcentajeBaja(day,o.tipo,o.nbaja);importe=r.baseDiaria*pct;}
     var ultimo=r.tramos[r.tramos.length-1];
     if(ultimo&&ultimo.pct===pct&&ultimo.nota===nota){ultimo.hasta=day;ultimo.importe+=importe;}
@@ -251,8 +300,7 @@ function calcularBaja(o){
   }
   r.tramos.forEach(function(t){t.importe=r2(t.importe);});
   r.bruto=r2(r.tramos.reduce(function(s,t){return s+t.importe;},0));
-  var baseCot=r2(r.baseDiaria*o.dias);
-  r.ss=VigilanteRules.contributions(baseCot,baseCot,0,false).total;
+  r.ss=cuotasBaja(o,1,r.baseDiaria,r.baseDiaria,false);
   r.irpf=r2(r.bruto*o.irpf/100);
   r.neto=r2(r.bruto-r.ss-r.irpf);
   return r;
@@ -260,22 +308,23 @@ function calcularBaja(o){
 
 // Los mandos usan bases reales: las tablas no permiten deducir
 // las mejoras de empresa. No se redondea la base diaria antes de multiplicar.
-function calcularBajaMando(o,tabla){
+function calcularBajaMando(o,tablaDia){
+  var limites=VigilanteRules.limits(o.anio);
   var base=numeroPuesto(o.baseMensual,'la base de contingencias comunes de tu nómina anterior');
   var diasCot=numeroPuesto(o.diasCotizados,'los días cotizados de esa base',31);
   if(!base||!Number.isInteger(diasCot)||diasCot<1)throw new RangeError('Indica la base real y sus días cotizados (de 1 a 31).');
   var cc=base/diasCot,cp=o.baseCPDiaria>0?o.baseCPDiaria:cc;
-  if(cc>170.04+1e-8||cp>170.04+1e-8||cc<47.48||cp<47.48)throw new RangeError('Revisa las bases diarias de 2026. Este cálculo de baja cubre jornada completa con contrato vigente; parcial y situaciones especiales necesitan las bases de la resolución.');
+  if(cc>limites.maxDia+1e-8||cp>limites.maxDia+1e-8||cc<limites.minDia||cp<limites.minDia)throw new RangeError('Revisa las bases diarias. Este cálculo de baja cubre jornada completa con contrato vigente; parcial y situaciones especiales necesitan las bases de la resolución.');
   var profesional=o.tipo==='laboral'||o.tipo==='profesional';
   var diaria=profesional?numeroPuesto(o.baseReguladoraDiaria,'la base reguladora diaria reconocida por la mutua'):cc;
   if(!diaria)throw new RangeError('La base reguladora diaria debe ser mayor que cero.');
   var ingreso=o.tipo==='hospitalizacion'?numeroPuesto(o.diaHospital,'el día del proceso en que ingresaste',545):0;
   if(o.tipo==='hospitalizacion'&&(!Number.isInteger(ingreso)||ingreso<1||ingreso>o.dias))throw new RangeError('El día de ingreso debe estar dentro de la baja.');
-  var r={estimada:false,baseMensual:base,baseDiaria:diaria,tablaDiaria:tabla/30,tramos:[]};
+  var r={estimada:false,baseMensual:base,baseDiaria:diaria,tablaDiaria:tablaDia(1)/30,tramos:[]};
   for(var day=1;day<=o.dias;day++){
     var pct,importe,nota='';
     if(o.tipo==='laboral'&&day===1){pct=null;importe=0;nota='nomina';}
-    else if(profesional){pct=o.tipo==='laboral'?1:.75;importe=o.tipo==='laboral'?Math.max(diaria*.75,tabla/30):diaria*.75;}
+    else if(profesional){pct=o.tipo==='laboral'?1:.75;importe=o.tipo==='laboral'?Math.max(diaria*.75,tablaDia(day)/30):diaria*.75;}
     else{
       var hospital=ingreso>0&&day>=ingreso&&day<ingreso+40;
       pct=hospital?1:VigilanteRules.illnessRate(day,o.nbaja,o.sinProcesosPrevios===true);
@@ -287,14 +336,13 @@ function calcularBajaMando(o,tabla){
   }
   r.tramos.forEach(function(t){t.importe=r2(t.importe);});
   r.bruto=r2(r.tramos.reduce(function(s,t){return s+t.importe;},0));
-  // Sin fechas, la cotización es orientativa por los días de prestación.
-  var pagados=o.dias-(o.tipo==='laboral'?1:0);
-  r.ss=VigilanteRules.contributions(r2(cc*pagados),r2(cp*pagados),0,o.contrato==='temporal').total;
+  // La cotización es orientativa, por los días de prestación.
+  r.ss=cuotasBaja(o,o.tipo==='laboral'?2:1,cc,cp,o.contrato==='temporal');
   r.irpf=r2(r.bruto*o.irpf/100);r.neto=r2(r.bruto-r.ss-r.irpf);
   return r;
 }
 
-var api={CATS:CATS,JORNADA:JORNADA,catEf:catEf,tienePlusFestivo:tienePlusFestivo,calcAntig:calcAntig,
+var api={CATS:CATS,ANIOS:ANIOS,aniosDe:aniosDe,anioVigente:anioVigente,mensualTablas:mensualTablas,JORNADA:JORNADA,catEf:catEf,tienePlusFestivo:tienePlusFestivo,calcAntig:calcAntig,
   esAuxiliar:esAuxiliar,tarifaFestivo:tarifaFestivo,numeroPagas:numeroPagas,
   esMando:esMando,requiereTarifaNocturna:requiereTarifaNocturna,importeNocheEspecial:importeNocheEspecial,
   calcularNomina:calcularNomina,calcularFiniquito:calcularFiniquito,vacacionesGeneradas:vacacionesGeneradas,calcularBaja:calcularBaja};

@@ -123,7 +123,7 @@ function construirPDF(tipo){
   var doc=window.VigilantePDF.create({sponsor:window.VIGILANTE_PDF_SPONSOR||null,title:cfg.title,date:hoyLargo(),data:ctxPDF[tipo],netLabel:cfg.netLabel,
     net:document.getElementById(cfg.netoId).textContent,
     monthly:null,
-    auxiliar:ctxPDF[tipo]["Convenio"]==='Servicios auxiliares · 2026',
+    auxiliar:ctxPDF[tipo]["Convenio"]==='Servicios auxiliares',
     notes:tipo==='finiquito'?[document.getElementById('f-notas-calculo').textContent].concat(el('f-aviso-plazo').hidden?[]:[el('f-aviso-plazo').textContent]):tipo==='baja'?[C.esAuxiliar(bcatActual)?el('b-aux-limites').textContent:el('b-notas').textContent]:(C.esMando(catActual)||C.esAuxiliar(catActual))?[el('n-notas-mando').textContent]:null,
     projection:false,
     blocks:leerResultado(cfg.cont).map(function(b){return {title:b.titulo,rows:b.filas.map(function(f){return {label:f.c,value:f.v,total:f.total,negative:f.neg,exempt:f.exento};})};}),
@@ -627,7 +627,6 @@ function guardarDialogoRegistrado(){
   var anterior=CUAD[mk]&&CUAD[mk][d];
   if(anterior&&anterior.turno&&tramos.length&&JSON.stringify(tramos)===JSON.stringify(anterior.tramos))dia.turno=anterior.turno;
   if(anterior&&anterior.libre&&!tramos.length&&!vac)dia.libre=true;
-  if(CUAD[mk]&&CUAD[mk][d]&&CUAD[mk][d].descansoNavidad)dia.descansoNavidad=true;
   var incompleto=Array.from(document.querySelectorAll('#dlg-tramos .tramo')).some(function(row){return !!row.querySelector('.t-ini').value!==!!row.querySelector('.t-fin').value;});
   if(incompleto){document.getElementById('dlg-nota').textContent='Completa el inicio y el final de cada tramo.';return;}
   var candidato=JSON.parse(JSON.stringify(CUAD));
@@ -636,7 +635,7 @@ function guardarDialogoRegistrado(){
   var conflicto=validarCuadrante(candidato,Number(mk.slice(0,4)),Number(mk.slice(5))-1);
   if(conflicto){document.getElementById('dlg-nota').textContent=conflicto;return;}
   if(!CUAD[mk]) CUAD[mk]={};
-  if(!tramos.length&&!vac&&!dia.libre&&!dia.fest&&!dia.nofest&&!dia.descansoNavidad){ delete CUAD[mk][d]; }
+  if(!tramos.length&&!vac&&!dia.libre&&!dia.fest&&!dia.nofest){ delete CUAD[mk][d]; }
   else { CUAD[mk][d]=dia; }
   if(!Object.keys(CUAD[mk]).length) delete CUAD[mk];
   guardarCuad(); pintarCalendario(); cerrarDialogo();
@@ -742,82 +741,84 @@ function num(n){return String(Math.round(n*100)/100).replace(".",",");}
 function valor(id){return document.getElementById(id).value;}
 function numero(id){return Number(valor(id))||0;}
 function el(id){return document.getElementById(id);}
+/* Año de las tablas de cada calculadora: el del mes del cuadrante, el elegido al escribir las horas,
+   el del último día de trabajo o el del primer día de baja. */
+function anioNomina(){
+  if(MODO_HORAS==='cuadrante')return calAnio;
+  return C.esAuxiliar(catActual)?C.aniosDe(catActual)[0]:Number(valor('n-anio'));
+}
+function anioFecha(id){return VigilanteRules.validDate(valor(id))?Number(valor(id).slice(0,4)):C.anioVigente();}
+function anioVista(p){return p==='n'?anioNomina():anioFecha(p==='f'?'f-fin':'b-inicio');}
+// Para mostrar importes: si no hay tablas de ese año, las más cercanas.
+function anioMostrado(p,cat){
+  var anios=C.aniosDe(cat);
+  return Math.min(anios[anios.length-1],Math.max(anios[0],anioVista(p)));
+}
+function actualizarImportesCategorias(){
+  [['n','btn'],['f','fbtn'],['b','bbtn']].forEach(function(v){
+    Object.keys(CATS).forEach(function(c){
+      el(v[1]+'-'+c).querySelector('.cat-salary').textContent=C.mensualTablas(c,anioMostrado(v[0],c)).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'})+' € brutos/mes';
+    });
+  });
+}
+/* Art. 44.b: el plus es de quien trabaja la noche del 24 al 25 o del 31 al 1. Se suma si hay turno antes
+   y después de medianoche (franja 22:00-06:00), en diciembre. Con solo una de las dos partes no se suma: se avisa. */
 function detalleNochesEspeciales(a,m){
   if(m!==11&&m!==0)return [];
   var anio=m===11?a:a-1,out=[];
-  (m===11?[24,31]:[31]).forEach(function(d){
-    var ini=new Date(anio,11,d,22),fin=new Date(anio,11,d+1,6),primero=null;
+  [24,31].forEach(function(d){
+    var ini=new Date(anio,11,d,22),medianoche=new Date(anio,11,d+1),fin=new Date(anio,11,d+1,6),antes=false,despues=false;
     [d-1,d,d+1].forEach(function(n){var fecha=new Date(anio,11,n),entry=datosDia(fecha.getFullYear(),fecha.getMonth(),fecha.getDate());
       (entry&&entry.tramos||[]).forEach(function(t){
         var f=tramoAFechas(fecha.getFullYear(),fecha.getMonth(),fecha.getDate(),t);
-        var medianoche=new Date(anio,11,d+1);
-        if(f&&(C.esAuxiliar(catActual)?f.ini<medianoche&&f.fin>medianoche:f.ini<fin&&f.fin>ini)){var inicio=Math.max(+ini,+f.ini);if(primero===null||inicio<primero)primero=inicio;}
+        if(!f)return;
+        if(f.ini<medianoche&&f.fin>ini)antes=true;
+        if(f.ini<fin&&f.fin>medianoche)despues=true;
       });
     });
-    if(primero!==null){
-      var fecha=new Date(primero),anchor=datosDia(anio,11,d);
-      out.push({anio:anio,dia:d,descanso:!!(anchor&&anchor.descansoNavidad),mesImputacion:claveMes(fecha.getFullYear(),fecha.getMonth())});
-    }
+    if(!antes&&!despues)return;
+    // La madrugada del 1 de enero se trabaja en enero; el resto, en diciembre.
+    var enEnero=d===31&&!antes;
+    if((m===0)===enEnero)out.push({anio:anio,dia:d,completa:antes&&despues,antes:antes});
   });return out;
 }
 function nochesNavidadFormulario(){
-  if(MODO_HORAS==='cuadrante')return detalleNochesEspeciales(calAnio,calMes).filter(function(n){return n.mesImputacion===claveMes(calAnio,calMes);});
-  return [24,31].filter(function(d){return el('n-especial-'+d).checked;}).map(function(d){
-    return {anio:d===31?Number(valor('n-especial-anio')):2026,dia:d,descanso:el('n-especial-descanso-'+d).checked};
-  });
+  if(MODO_HORAS==='cuadrante')return detalleNochesEspeciales(calAnio,calMes).filter(function(n){return n.completa;}).map(function(n){return {anio:n.anio,dia:n.dia};});
+  return [24,31].filter(function(d){return el('n-especial-'+d).checked;}).map(function(d){return {anio:anioNomina(),dia:d};});
 }
 function trasladarNochesAManual(){
-  [24,31].forEach(function(d){el('n-especial-'+d).checked=false;el('n-especial-descanso-'+d).checked=false;});
-  el('n-especial-anio').value='2026';
-  if(calAnio!==2026)return;
-  nochesNavidadFormulario().forEach(function(n){
-    el('n-especial-'+n.dia).checked=true;el('n-especial-descanso-'+n.dia).checked=n.descanso;
-    if(n.dia===31)el('n-especial-anio').value=String(n.anio);
-  });
+  var noches=nochesNavidadFormulario();
+  if(C.ANIOS.includes(calAnio))el('n-anio').value=String(calAnio);
+  [24,31].forEach(function(d){el('n-especial-'+d).checked=noches.some(function(n){return n.dia===d;});});
 }
 var specialRenderKey='';
 function actualizarNochesEspeciales(){
-  var manual=MODO_HORAS!=='cuadrante';
-  el('n-especial-card').hidden=!manual&&calMes!==11&&calMes!==0;
+  var manual=MODO_HORAS!=='cuadrante',nights=manual?[]:detalleNochesEspeciales(calAnio,calMes);
+  el('n-especial-card').hidden=!manual&&calMes!==11&&!nights.length;
   el('n-especial-manual').hidden=!manual;el('n-especial-calendario').hidden=manual;
   if(manual){
-    [24,31].forEach(function(d){
-      var active=el('n-especial-'+d).checked;
-      el('n-especial-opciones-'+d).hidden=!active;
-      if(!active)el('n-especial-descanso-'+d).checked=false;
-    });
-    el('n-especial-importe-24').textContent=fmt(C.importeNocheEspecial(2026,catActual))+' brutos';
-    el('n-especial-importe-31').textContent=fmt(C.importeNocheEspecial(Number(valor('n-especial-anio')),catActual))+' brutos';
-    el('n-especial-resumen').textContent=C.esAuxiliar(catActual)?'Solo turnos que empiezan antes de medianoche y terminan después. En parcial, el importe se ajusta a tu jornada.':'Activa solo las noches trabajadas de esta nómina.';
+    document.querySelectorAll('.n-especial-de').forEach(function(n){n.textContent=' de '+anioNomina();});
+    [24,31].forEach(function(d){el('n-especial-importe-'+d).textContent=fmt(C.importeNocheEspecial(anioNomina(),catActual))+' brutos';});
+    el('n-especial-resumen').textContent='Actívala si tu turno pasó de la noche a la madrugada.'+(C.esAuxiliar(catActual)?' En jornada parcial, el importe se ajusta a tus horas.':'');
     return;
   }
-  var nights=detalleNochesEspeciales(calAnio,calMes),key=JSON.stringify([catActual,calAnio,calMes,nights]);
-  el('n-especial-resumen').textContent=nights.length?'Detectadas por tus turnos. Solo cambia la opción si has acordado descanso compensatorio.':'Se añadirán automáticamente cuando haya turnos en esas noches.';
+  el('n-especial-resumen').textContent=nights.length?'Según tus turnos:':'Se añadirán solas cuando haya turnos en esas noches.';
+  var key=JSON.stringify([catActual,calAnio,calMes,nights]);
   if(key===specialRenderKey)return;specialRenderKey=key;
   var box=el('n-especial-calendario');box.replaceChildren();
   nights.forEach(function(n){
     var row=document.createElement('div');row.className='special-night-choice';
     var title=document.createElement('p');title.className='field-label';
-    var amount;try{amount=fmt(C.importeNocheEspecial(n.anio,catActual));}catch(_){amount='importe pendiente de verificar';}
-    title.textContent=(n.dia===24?'Nochebuena':'Nochevieja')+' '+n.anio+' · '+amount;row.append(title);
-    if(n.mesImputacion!==claveMes(calAnio,calMes)){
-      var note=document.createElement('p');note.className='field-hint';note.textContent='Se cuenta una sola vez en '+n.mesImputacion+'. No se suma en este mes.';row.append(note);
-    }else{
-      var label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=n.descanso;
-      check.dataset.anio=n.anio;check.dataset.dia=n.dia;check.id='n-descanso-'+n.anio+'-'+n.dia;
-      label.append(check,document.createTextNode('Compensada con descanso (sin cobrar el plus)'));row.append(label);
+    var amount;try{amount=fmt(C.importeNocheEspecial(n.anio,catActual));}catch(_){amount='importe sin publicar';}
+    title.textContent=(n.dia===24?'Nochebuena':'Nochevieja')+' '+n.anio+' · '+(n.completa?amount:'no sumada');row.append(title);
+    if(!n.completa){
+      var note=document.createElement('p');note.className='field-hint';
+      note.textContent=(n.antes?'Saliste antes de medianoche':'Entraste ya de madrugada')+' y el plus es para quien trabaja la noche. Pregunta en tu empresa si también te lo paga ('+amount+').';
+      row.append(note);
     }
     box.append(row);
   });
 }
-el('n-especial-calendario').addEventListener('change',function(event){
-  var input=event.target;if(input.type!=='checkbox')return;
-  var a=Number(input.dataset.anio),d=Number(input.dataset.dia),key=claveMes(a,11);
-  if(![24,31].includes(d))return;
-  if(!CUAD[key])CUAD[key]={};if(!CUAD[key][d])CUAD[key][d]={tramos:[]};
-  if(input.checked)CUAD[key][d].descansoNavidad=true;else delete CUAD[key][d].descansoNavidad;
-  guardarCuad();actualizarNochesEspeciales();
-});
 function showR(rid,lid,vid,lbl,val,cls){
   var row=el(rid);
   cls=cls||"up";
@@ -900,13 +901,13 @@ function grupoPagas(ids,activa,inactiva){
 function actualizarPlusesCategoria(){
   var conductor=el('switchCond').checked;
   var a=parseInt(valor('aniosAntiguedad'),10)||0, q=Math.floor(a/5);
-  var cat=catEf(catActual,conductor);
+  var anio=anioMostrado('n',catActual),cat=catEf(catActual,conductor,anio);
   el('badge-noc').textContent=C.requiereTarifaNocturna(catActual)?'Según acuerdo':'+'+cat.nocH.toFixed(2).replace('.',',')+' €/h';
   el('badge-fest').hidden=!tienePlusFestivo(catActual);
-  el('badge-fest').textContent='+'+fmt(C.tarifaFestivo(catActual))+'/h';
+  el('badge-fest').textContent='+'+fmt(C.tarifaFestivo(catActual,anio))+'/h';
   el("hint-antiguedad").textContent=q<1
-    ?"Cada 5 años cobras un quinquenio ("+fmt(calcAntig(5,catActual,conductor))+"/mes)"
-    :q+" quinquenio"+(q>1?"s":"")+" = +"+fmt(calcAntig(a,catActual,conductor))+"/mes";
+    ?"Cada 5 años cobras un quinquenio ("+fmt(calcAntig(5,catActual,conductor,anio))+"/mes)"
+    :q+" quinquenio"+(q>1?"s":"")+" = +"+fmt(calcAntig(a,catActual,conductor,anio))+"/mes";
   if(C.esMando(catActual)&&a>=30)el('hint-antiguedad').textContent='Introduce el importe reconocido para conservar los trienios anteriores a 1997.';
 }
 
@@ -919,7 +920,6 @@ function actualizarDatosPuesto(){
   [{p:'n',c:catActual,s:'switchResponsable'},{p:'f',c:fcatActual,s:'switchResponsableF'},{p:'b',c:bcatActual}].forEach(function(v){
     var p=v.p,mando=C.esMando(v.c),aux=C.esAuxiliar(v.c);
     el(p+'-auxiliar-convenio').hidden=!aux;
-    if(p!=='b')el(p+'-auxiliar-card').hidden=!aux;
     el(p+'-residencia-card').hidden=aux;el(p+'-residencia').disabled=aux;
     if(aux)el(p+'-residencia').checked=false;
     if(p!=='f')el(p==='n'?'aniosAntiguedad':'b-anios').closest('.card').hidden=aux;
@@ -946,8 +946,7 @@ function actualizarDatosPuesto(){
   el('n-tarifa-adicional-field').hidden=!n||!adicional||(!parcial&&!plus);
   el('n-adicional-nota').hidden=el('n-tarifa-adicional-field').hidden;
   el('n-pluses-mando').hidden=!n||((!tarifaPactada||noche<=0)&&vac<=0&&!plus&&(!adicional||!parcial));
-  el('vac-plus-field').hidden=n||C.esAuxiliar(catActual)||vac<=0;
-  el('n-aux-vac').hidden=!C.esAuxiliar(catActual)||vac<=0;
+  el('vac-plus-field').hidden=n||vac<=0;
   var plusCard=el('switchPlus').closest('.card');
   plusCard.querySelector('.switch-text').textContent=n?'Tengo un complemento pactado':'Tengo un plus de servicio';
   plusCard.querySelector('.switch-sub').textContent=n?'Importe de este mes, sin repetir residencia ni nocturnidad':'Metro, aeropuerto, servicio especial...';
@@ -966,7 +965,9 @@ function actualizarDatosPuesto(){
   document.querySelector('label[for="b-baseManual"]').textContent='Base de cotización del mes anterior (€)'+(b?'':' · Opcional');
   el('b-baseManual').closest('.card').querySelector('details').hidden=b;
   el('b-anios').closest('.card').querySelector('.field-hint').textContent=b?'Se usa para el salario de convenio en accidente laboral':'Se usa para estimar tu base si no la escribes';
+  el('n-anio-field').hidden=C.esAuxiliar(catActual);
   actualizarTextoAuxiliar();
+  actualizarImportesCategorias();
   actualizarPlusesCategoria();
   actualizarNochesEspeciales();
 }
@@ -977,33 +978,28 @@ function actualizarTextoAuxiliar(){
   if(aux)explanation.textContent='Cuenta únicamente las horas efectivas entre las 22:00 y las 06:00, hasta la jornada ordinaria. Un turno de 02:00 a 10:00 tiene 4 horas nocturnas. Pueden coincidir con horas festivas.';
   else explanation.innerHTML=explanation.dataset.original;
   if(aux){
-    el('hint-jornada').textContent='Mes completo según tu contrato. El exceso sobre 162 h (o tu jornada parcial) se calcula aparte; si tienes cuadrante anual, indica el reparto del mes en complementos.';
-    el('switchPlus').closest('.card').querySelector('.switch-sub').textContent='Complemento de puesto de este mes, sin repetir otros pluses';
+    el('switchPlus').closest('.card').querySelector('.switch-sub').textContent='Idiomas, aeropuerto, puesto… Suma los que ponga tu nómina';
   }
   var fest=el('hFest').closest('.field').querySelector('.explanation-content');
   if(!fest.dataset.original)fest.dataset.original=fest.innerHTML;
-  if(aux)fest.textContent='Cuenta sábados, domingos y festivos oficiales del centro de trabajo. No se cobra este plus si tu contrato es expresamente para esos días; indícalo en complementos de auxiliar.';
+  if(aux)fest.textContent='Cuenta sábados, domingos y festivos oficiales del centro de trabajo. Si tu contrato es solo para esos días, este plus no se cobra: déjalo a 0.';
   else fest.innerHTML=fest.dataset.original;
 }
 function datosAuxiliar(p){
-  var data={anio:p==='n'&&MODO_HORAS==='cuadrante'?calAnio:2026,residencia:false};
-  if(p==='b')return Object.assign(data,{contrato:valor('b-contrato-mando'),diasCotizados:numero('b-dias-cotizados'),baseReguladoraDiaria:numero('b-br-diaria'),baseCPDiaria:numero('b-cp-diaria')});
-  Object.assign(data,{complementoPersonal:numero(p+'-aux-personal'),idiomas:numero(p+'-aux-idiomas')});
-  if(p==='f')return Object.assign(data,{complementoPuesto:numero('f-aux-puesto'),mediaVariables:numero('f-aux-media')});
-  var ratio=jornActual==='parcial'?numero('hPactadas')/162:1;
-  var otros=valor('n-aux-vac-otros')===''?((el('switchResponsable').checked?74.48:0)+data.idiomas*55.17)*ratio:numero('n-aux-vac-otros');
-  return Object.assign(data,{contrato:valor('n-contrato-mando'),horasAeropuerto:numero('n-aux-aeropuerto'),soloFestivos:el('n-aux-solo-festivos').checked,
-    horasReferencia:valor('n-aux-referencia')===''?null:numero('n-aux-referencia'),tarifaAdicional:numero('n-aux-tarifa'),
-    mediaPlusVac:numero('n-aux-vac-noche')*.77+numero('n-aux-vac-fest')*.22+numero('n-aux-vac-aero')*.77+otros});
+  if(p==='b')return {residencia:false,inicio:valor('b-inicio'),contrato:valor('b-contrato-mando'),diasCotizados:numero('b-dias-cotizados'),baseReguladoraDiaria:numero('b-br-diaria'),baseCPDiaria:numero('b-cp-diaria')};
+  if(p==='f')return {residencia:false};
+  return {residencia:false,anio:anioNomina(),contrato:valor('n-contrato-mando'),mediaPlusVac:null};
 }
 function datosPuesto(p,c){
-  var data={residencia:!C.esAuxiliar(c)&&el(p+'-residencia').checked};
   if(C.esAuxiliar(c))return datosAuxiliar(p);
+  var data={residencia:el(p+'-residencia').checked};
+  if(p==='n')data.anio=anioNomina();
+  if(p==='b')data.inicio=valor('b-inicio');
   if(!C.esMando(c))return data;
   var nullable=function(id){return valor(id)===''?null:numero(id);};
-  Object.assign(data,{antiguedadReconocida:nullable(p+'-antig-reconocida'),anio:2026});
+  data.antiguedadReconocida=nullable(p+'-antig-reconocida');
   if(p!=='f')data.contrato=valor(p+'-contrato-mando');
-  if(p==='n')Object.assign(data,{anio:MODO_HORAS==='cuadrante'?calAnio:2026,tarifaNocturna:nullable('n-tarifa-noche'),mediaPlusVac:nullable('n-media-vac'),pagaReconocida:nullable('n-paga-real'),tarifaAdicional:nullable('n-tarifa-adicional'),grupoCotizacion:valor('n-grupo-cotizacion')});
+  if(p==='n')Object.assign(data,{tarifaNocturna:nullable('n-tarifa-noche'),mediaPlusVac:nullable('n-media-vac'),pagaReconocida:nullable('n-paga-real'),tarifaAdicional:nullable('n-tarifa-adicional'),grupoCotizacion:valor('n-grupo-cotizacion')});
   if(p==='b')Object.assign(data,{diasCotizados:numero('b-dias-cotizados'),baseReguladoraDiaria:nullable('b-br-diaria'),baseCPDiaria:nullable('b-cp-diaria'),diaHospital:numero('b-hospital-dia'),sinProcesosPrevios:el('b-sin-procesos').checked});
   return data;
 }
@@ -1079,8 +1075,7 @@ function actualizarHintVac(){
 }
 function actualizarComplementoVacaciones(){
   var conVacaciones=MODO_HORAS==='manual'?el('switchVac').checked:totalesMes(calAnio,calMes).diasVac>0;
-  el('vac-plus-field').hidden=!(cuentaVacacionesActiva&&conVacaciones)||C.esAuxiliar(catActual);
-  el('n-aux-vac').hidden=!(cuentaVacacionesActiva&&conVacaciones&&C.esAuxiliar(catActual));
+  el('vac-plus-field').hidden=!(cuentaVacacionesActiva&&conVacaciones);
 }
 
 el("btnCalc").addEventListener("click",function(){calcNomina();});
@@ -1124,7 +1119,6 @@ function calcNominaRegistrado(){
   if(datos.jornada==='parcial'&&datos.horasContrato>=JORNADA){fail("A tiempo parcial, las horas de contrato deben ser menos de 162. Si haces 162, elige jornada completa.");return;}
   if(datos.horas<=0&&datos.diasVac<=0){fail(MODO_HORAS==='cuadrante'?"Añade tus turnos en el cuadrante para calcular.":"Escribe las horas que has trabajado este mes.");return;}
   if(datos.horasNoche>datos.horas){fail("Las horas nocturnas no pueden ser más que las horas totales.");return;}
-  if(!mes&&datos.nochesNavidad.length===2&&datos.nochesNavidad[0].anio!==datos.nochesNavidad[1].anio){fail('Selecciona noches de la misma nómina. La madrugada del 1 de enero de 2026 no coincide con Nochebuena de diciembre de 2026.');return;}
   if(!mes&&datos.nochesNavidad.length&&datos.horasNoche<=0){fail('Has indicado una noche especial. Añade también sus horas en el campo de horas nocturnas.');return;}
   Object.assign(datos,datosPuesto('n',catActual));
   if(C.esMando(catActual))datos.horasFestivo=0;
@@ -1160,7 +1154,7 @@ function calcNominaRegistrado(){
   showR("row-vacplus","lbl-vacplus","r-vacplus",((C.esMando(catActual)||C.esAuxiliar(catActual))?'Promedio de pluses en vacaciones (':'Pluses de noches y festivos en vacaciones (')+datos.diasVac+" días)",r.vacPlus);
   showR("row-extra","lbl-extra","r-extra",(jornActual==="parcial"?"Horas complementarias — ":"Horas extra — ")+num(r.horasExtra)+" h × "+fmt(r.valorHora),r.extra);
   showR("row-noc","lbl-noc","r-noc","Plus nocturnidad — "+num(r.horasNochePagables===undefined?datos.horasNoche:r.horasNochePagables)+" h × "+fmt(r.nocheTarifa),r.noche);
-  showR("row-fest","lbl-fest","r-fest","Plus fin de semana y festivos — "+num(datos.horasFestivo)+" h × "+fmt(C.tarifaFestivo(catActual)),r.fest);
+  showR("row-fest","lbl-fest","r-fest","Plus fin de semana y festivos — "+num(datos.horasFestivo)+" h × "+fmt(C.tarifaFestivo(catActual,anioNomina())),r.fest);
   [24,31].forEach(function(d){var noche=r.detalleNavidad.find(function(n){return n.dia===d;}),id=d===24?'nochebuena':'nochevieja';showR('row-'+id,'lbl-'+id,'r-'+id,'Plus '+(d===24?'Nochebuena':'Nochevieja')+(noche?' '+noche.anio:''),noche?noche.importe:0);});
   showR("row-prorr","lbl-prorr","r-prorr",datos.pagas+" paga"+(datos.pagas!==1?"s":"")+" extra prorrateada"+(datos.pagas!==1?"s":""),r.prorrata);
   el("r-bruto").textContent=fmt(r.bruto);
@@ -1183,21 +1177,22 @@ function calcNominaRegistrado(){
     "Antigüedad":datos.anios>0?datos.anios+" años ("+r.quinquenios+" quinquenio"+(r.quinquenios!==1?"s":"")+")":"Sin antigüedad",
     "Responsable de equipo":datos.responsable?"Sí":"No",
     "Pagas extra prorrateadas":datos.pagas>0?datos.pagas+" de "+C.numeroPagas(catActual):"Ninguna",
-    "Retención IRPF":num(datos.irpf)+" %"
+    "Retención IRPF":num(datos.irpf)+" %",
+    "Tablas y cotizaciones":String(anioNomina())
   };
   if(datos.residencia)ctxPDF.nomina['Residencia Ceuta / Melilla']='25 % del salario base, sin pagas extra';
   el('n-notas-mando').hidden=!C.esMando(catActual);
-  if(r.detalleNavidad.length)ctxPDF.nomina['Noches especiales']=r.detalleNavidad.map(function(n){return (n.dia===24?'Nochebuena':'Nochevieja')+' '+n.anio+': '+(n.descanso?'descanso compensatorio':fmt(n.importe));}).join('; ');
+  if(r.detalleNavidad.length)ctxPDF.nomina['Noches especiales']=r.detalleNavidad.map(function(n){return (n.dia===24?'Nochebuena':'Nochevieja')+' '+n.anio+': '+fmt(n.importe);}).join('; ');
   if(C.esMando(catActual)){
     delete ctxPDF.nomina['Responsable de equipo'];
     ctxPDF.nomina['Antigüedad']=fmt(r.antig)+'/mes'+(datos.anios>=30?' · importe reconocido':'');
     el('n-notas-mando').textContent='Mes completo. Complementos e IRPF según tus datos.'+(datos.diasVac>0?' Pluses de vacaciones: '+(datos.mediaPlusVac===null?'no incluidos al no indicar el promedio.':fmt(datos.mediaPlusVac)+' de media mensual ÷ 31 × '+datos.diasVac+' días.'):'');
   }
   if(C.esAuxiliar(catActual)){
-    delete ctxPDF.nomina['Antigüedad'];ctxPDF.nomina['Convenio']='Servicios auxiliares · 2026';ctxPDF.nomina['Complemento personal']=fmt(r.antig)+'/mes';
+    delete ctxPDF.nomina['Antigüedad'];ctxPDF.nomina['Convenio']='Servicios auxiliares';
     ctxPDF.nomina['Responsable']=ctxPDF.nomina['Responsable de equipo'];delete ctxPDF.nomina['Responsable de equipo'];
     el('n-notas-mando').hidden=false;
-    el('n-notas-mando').textContent='Mes completo según tu contrato. Nocturnidad: solo horas efectivas de 22:00 a 06:00, hasta la jornada ordinaria. Complementos e IRPF según tus datos.'+(datos.diasVac>0?' Vacaciones: promedio mensual de pluses '+fmt(datos.mediaPlusVac)+' ÷ 31 × '+datos.diasVac+' días.':'')+' No incluye dietas, suplidos ni ayudas familiares.';
+    el('n-notas-mando').textContent='Mes completo según tu contrato. Nocturnidad: solo horas efectivas de 22:00 a 06:00, hasta la jornada ordinaria. Complementos e IRPF según tus datos. No incluye dietas, suplidos ni ayudas familiares.';
   }
   irAResultado("resultado");
 }
@@ -1299,7 +1294,7 @@ function calcFiniquitoRegistrado(){
     ?'La indemnización por fin de contrato temporal paga IRPF, como el resto del finiquito. Se calcula sobre un salario anual de '+fmt(r.salarioAnual)+'.'
     :'La indemnización por despido no paga IRPF ni Seguridad Social dentro de los límites legales: te llega entera. Se calcula sobre un salario anual de '+fmt(r.salarioAnual)+'.'):'';
   el('fr-total-neto').textContent=fmt(r.total);
-  el('f-notas-calculo').textContent='No incluye el sueldo de los días trabajados del último mes, horas extra ni otros pluses variables. Compáralo siempre con el documento de tu empresa.';
+  el('f-notas-calculo').textContent='No incluye el sueldo de los días trabajados del último mes, horas extra ni otros pluses variables. Compáralo siempre con el documento de tu empresa.'+(r.marzo>0&&sf.slice(5)<'03-15'?' La paga de marzo se calcula con la tabla de '+sf.slice(0,4)+'; si tu empresa la paga con la del año en que la generaste, será algo menor.':'');
   /* Plazo del artículo 59 del Estatuto de los Trabajadores */
   el('f-aviso-plazo').hidden=datos.motivo==='voluntaria';
   el('f-aviso-plazo').textContent=datos.motivo==='voluntaria'?'':'Si no estás de acuerdo con el despido o con el fin del contrato, tienes 20 días hábiles para reclamar. Hacer este cálculo no para el plazo: consulta cuanto antes con un sindicato o un abogado laboralista.';
@@ -1310,14 +1305,15 @@ function calcFiniquitoRegistrado(){
     'Responsable de equipo':datos.responsable?'Sí':'No',
     'Vacaciones pendientes':num(datos.diasVac)+' días',
     'Motivo':el('f-tipodespido').selectedOptions[0].textContent,
-    'Retención IRPF':num(datos.irpf)+' %'
+    'Retención IRPF':num(datos.irpf)+' %',
+    'Tablas y cotizaciones':sf.slice(0,4)
   };
   if(C.esMando(fcatActual)){
     delete ctxPDF.finiquito['Responsable de equipo'];
-    el('f-notas-calculo').textContent+=' Estimación con tablas de 2026 y condiciones estables: no incluye mejoras contractuales ni medias de complementos variables. La cotización de vacaciones es orientativa; la exención de la indemnización depende del cumplimiento de los requisitos legales.';
+    el('f-notas-calculo').textContent+=' Estimación con condiciones estables: no incluye mejoras contractuales ni medias de complementos variables. La cotización de vacaciones es orientativa; la exención de la indemnización depende del cumplimiento de los requisitos legales.';
     if(hayIndem&&datos.motivo!=='temporal')exento.textContent='Indemnización bruta calculada sobre '+fmt(r.salarioAnual)+' al año. No se aplica retención: la exención fiscal requiere cumplir los límites y requisitos legales.';
   }
-  if(C.esAuxiliar(fcatActual)){ctxPDF.finiquito['Responsable']=ctxPDF.finiquito['Responsable de equipo'];delete ctxPDF.finiquito['Responsable de equipo'];ctxPDF.finiquito['Convenio']='Servicios auxiliares · 2026';ctxPDF.finiquito['Complemento personal']=fmt(datos.complementoPersonal)+'/mes a jornada completa';el('f-notas-calculo').textContent+=' Convenio de auxiliares: vacaciones a salario base más complemento personal, dividido entre 31. Indemnización con los complementos que has indicado. Cotización de vacaciones orientativa.';if(hayIndem&&datos.motivo!=='temporal')exento.textContent='Indemnización bruta calculada sobre '+fmt(r.salarioAnual)+' al año. No se aplica retención: la exención fiscal requiere cumplir los límites y requisitos legales.';}
+  if(C.esAuxiliar(fcatActual)){ctxPDF.finiquito['Responsable']=ctxPDF.finiquito['Responsable de equipo'];delete ctxPDF.finiquito['Responsable de equipo'];ctxPDF.finiquito['Convenio']='Servicios auxiliares';el('f-notas-calculo').textContent+=' Convenio de auxiliares: vacaciones a salario base dividido entre 31. La indemnización se calcula con el salario de tablas: si cobras idiomas, puesto u otro complemento fijo, será mayor. Cotización de vacaciones orientativa.';if(hayIndem&&datos.motivo!=='temporal')exento.textContent='Indemnización bruta calculada sobre '+fmt(r.salarioAnual)+' al año. No se aplica retención: la exención fiscal requiere cumplir los límites y requisitos legales.';}
   if(datos.residencia)ctxPDF.finiquito['Residencia Ceuta / Melilla']='25 % del salario base, sin pagas extra';
   el('resultado-finiquito').style.display='block';
   tras_calcular('finiquito');
@@ -1332,6 +1328,14 @@ el("b-tipo").addEventListener("change",function(){
   el("b-field-nbaja").style.display=this.value==="laboral"?"none":"block";
 });
 el("btnCalcBaja").addEventListener("click",function(){calcBaja();});
+
+/* Año de las tablas: hoy, salvo que la persona elija otro. */
+(function(){
+  var hoy=new Date(),dos=function(n){return String(n).padStart(2,'0');};
+  el('n-anio').value=String(C.anioVigente(hoy));
+  el('b-inicio').value=hoy.getFullYear()+'-'+dos(hoy.getMonth()+1)+'-'+dos(hoy.getDate());
+  el('f-fin').addEventListener('change',actualizarDatosPuesto);
+})();
 
 
 
@@ -1381,19 +1385,20 @@ function calcBajaRegistrado(){
     ' Durante la baja sigues cotizando a la Seguridad Social sobre tu base del mes anterior.';
   if(C.esMando(bcatActual)){
     el('b-info-base').textContent='Base reguladora diaria: '+fmt(r.baseDiaria)+'. Base CC aportada: '+fmt(datos.baseMensual)+' por '+datos.diasCotizados+' días cotizados.';
-    el('b-notas').textContent='Estimación para una baja ordinaria continua en 2026, a jornada completa y con contrato vigente. No incluye sueldo trabajado ni mejoras de empresa. Las cuotas se estiman por días de prestación; sin fechas pueden variar por el ajuste mensual a 30 días. No cubre recaídas, contratos parciales ni IT especiales.'+(datos.tipo==='laboral'?' El día del accidente se paga en la nómina de trabajo; el complemento de convenio preserva las pagas extra.':datos.tipo==='profesional'?' Se calcula el 75% legal; no se extiende automáticamente el complemento de accidente laboral.':' La base ya incluye la prorrata de pagas extra; no la sumes de nuevo.');
+    el('b-notas').textContent='Estimación para una baja ordinaria continua, a jornada completa y con contrato vigente. No incluye sueldo trabajado ni mejoras de empresa. Las cuotas se estiman por días de prestación y pueden variar por el ajuste mensual a 30 días. No cubre recaídas, contratos parciales ni IT especiales.'+(datos.tipo==='laboral'?' El día del accidente se paga en la nómina de trabajo; el complemento de convenio preserva las pagas extra.':datos.tipo==='profesional'?' Se calcula el 75% legal; no se extiende automáticamente el complemento de accidente laboral.':' La base ya incluye la prorrata de pagas extra; no la sumes de nuevo.');
   }
   ctxPDF.baja={
     'Categoría':nombreCat(bcatActual,conductor),
     'Tipo de baja':el('b-tipo').selectedOptions[0].textContent,
     'Baja del año':['laboral','profesional'].includes(datos.tipo)?'No aplica':el('b-nbaja').selectedOptions[0].textContent,
+    'Primer día de baja':fechaES(datos.inicio),
     'Días de baja':datos.dias+' días',
     'Base de cotización':fmt(r.baseMensual)+'/mes'+(r.estimada?' (mínima de convenio)':''),
     'Base diaria':fmt(r.baseDiaria),
     'Retención IRPF':num(datos.irpf)+' %'
   };
   if(C.esAuxiliar(bcatActual)){
-    ctxPDF.baja['Convenio']='Servicios auxiliares · 2026';delete ctxPDF.baja['Baja del año'];
+    ctxPDF.baja['Convenio']='Servicios auxiliares';delete ctxPDF.baja['Baja del año'];
     el('b-info-base').textContent='Base reguladora diaria: '+fmt(r.baseDiaria)+'. Base CC: '+fmt(datos.baseMensual)+' por '+datos.diasCotizados+' días cotizados.';
     el('b-notas').textContent='Convenio de auxiliares. Cuotas orientativas para jornada completa y contrato vigente.'+(['laboral','profesional'].includes(datos.tipo)?' El primer día se paga en tu nómina de trabajo.':' La base ya incluye la prorrata de pagas extra; no la sumes de nuevo.');
   }

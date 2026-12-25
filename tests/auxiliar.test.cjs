@@ -9,7 +9,7 @@ test('Auxiliar: revised salary, two extras, independent SS and IRPF',()=>{
  const r=nomina({});assert.equal(r.base,1235.35);assert.equal(r.basePaga,1235.35);assert.equal(r.baseCotizacion,1441.24);
  assert.equal(r.ss,93.68);assert.equal(r.irpf,123.54);assert.equal(r.neto,1018.13);
  assert.equal(nomina({pagas:2}).bruto,1441.24);assert.equal(nomina({pagas:1}).prorrata,102.95);
- assert.throws(()=>nomina({pagas:3}),/pagas/);assert.throws(()=>nomina({anio:2027}),/2026/);
+ assert.throws(()=>nomina({pagas:3}),/pagas/);assert.throws(()=>nomina({anio:2027}),/todavía no ha publicado la tabla de 2027/);assert.throws(()=>nomina({anio:2025}),/2026/);
 });
 test('Auxiliar never inherits quinquenios, danger, transport, clothing or residence',()=>{
  const r=nomina({anios:35,conductor:true,residencia:true});
@@ -42,14 +42,15 @@ test('Auxiliar: actual twelve-month holiday average replaces duty-linked fixed a
  const r=nomina({horas:0,diasVac:31,responsable:true,idiomas:1,mediaPlusVac:200});
  assert.equal(r.base,1235.35);assert.equal(r.responsable,0);assert.equal(r.idiomas,0);assert.equal(r.vacPlus,200);
  assert.equal(nomina({diasVac:10,horas:100,horasNoche:30,mediaPlusVac:310}).vacPlus,100);
- assert.equal(nomina({diasVac:10,horas:100,horasNoche:30}).vacPlus,0,'Never invent a historical average');
+ // Sin media, como en seguridad privada: noches y festivos del mes por día no de vacaciones, y el plus fijo se mantiene.
+ assert.equal(nomina({diasVac:10,horas:100,horasNoche:30}).vacPlus,11.55);
+ const fijo=nomina({diasVac:10,horas:100,responsable:true});assert.equal(Math.round((fijo.responsable+fijo.vacPlus)*100),7448);
+ assert.equal(nomina({diasVac:31,horas:0,horasNoche:0}).vacPlus,0);
 });
-test('Auxiliar: Christmas and New Year amounts, rest, part-time and unsupported years',()=>{
+test('Auxiliar: Christmas and New Year amounts, part-time and unsupported years',()=>{
  const n={anio:2026,dia:24};assert.equal(nomina({nochesNavidad:[n]}).navidad,55.17);
  assert.equal(nomina({nochesNavidad:[n,{anio:2026,dia:31}]}).navidad,110.34);
- assert.equal(nomina({nochesNavidad:[{...n,descanso:true}]}).navidad,0);
  assert.equal(nomina({jornada:'parcial',horasContrato:81,horas:81,nochesNavidad:[n]}).navidad,27.59);
- assert.equal(c.importeNocheEspecial(2025,'auxiliar'),53.56);
  assert.throws(()=>nomina({nochesNavidad:[n,n]}),/una vez/);assert.throws(()=>c.importeNocheEspecial(2027,'auxiliar'),/verificado/);
 });
 const fin={categoria:'auxiliar',anio:2026,jornada:'completa',inicio:'2025-01-01',fin:'2026-12-31',diasVac:31,prorrateadas:{julio:true,navidad:true,marzo:false},motivo:'objetivo',irpf:0};
@@ -58,7 +59,7 @@ test('Auxiliar settlement: holidays /31, no March payment, annual statutory seve
  assert.equal(r.marzo,0);assert.equal(r.salarioAnual,17294.87);assert.equal(r.indem,1895.33);assert.equal(r.total,3050.38);
  const x=c.calcularFiniquito({...fin,complementoPersonal:100,responsable:true,idiomas:1,complementoPuesto:50,mediaVariables:25});
  assert.equal(x.vacaciones,1335.35);assert.equal(x.salarioAnual,21150.67);
- assert.throws(()=>c.calcularFiniquito({...fin,fin:'2027-01-01'}),/2026/);
+ assert.throws(()=>c.calcularFiniquito({...fin,fin:'2027-01-01'}),/2027/);
 });
 test('Auxiliar settlement: accrual of July and Christmas retains paid-in-period assumption',()=>{
  const r=c.calcularFiniquito({...fin,inicio:'2026-01-01',fin:'2026-06-30',diasVac:0,prorrateadas:{julio:false,navidad:false}});
@@ -93,7 +94,7 @@ test('Auxiliar UI: all three centered selectors; conditional fields restore when
   }
   d.getElementById('paga-mar').click();d.getElementById('btn-auxiliar').click();assert.equal(d.getElementById('paga-mar').hidden,true);assert.equal(d.getElementById('paga-mar').classList.contains('active'),false);
   set('hTTotal',162);w.calcNominaRegistrado();assert.equal(d.getElementById('r-neto').textContent,'1141,67 €');
-  assert.equal(d.getElementById('aniosAntiguedad').closest('.card').hidden,true);assert.equal(w.ctxPDF.nomina.Convenio,'Servicios auxiliares · 2026');
+  assert.equal(d.getElementById('aniosAntiguedad').closest('.card').hidden,true);assert.equal(w.ctxPDF.nomina.Convenio,'Servicios auxiliares');
   d.getElementById('btn-sin_arma').click();assert.equal(d.getElementById('paga-mar').hidden,false);assert.equal(w.ctxPDF.nomina,null);
  }finally{w.close();}
 });
@@ -109,28 +110,38 @@ test('Auxiliar calendar: special night must cross midnight; end/start exactly at
  const {w,d}=ui();try{
   d.getElementById('btn-auxiliar').click();w.calAnio=2026;w.calMes=11;
   for(const [i,f,count]of [['22:00','06:00',1],['22:00','00:00',0],['00:00','06:00',0],['02:00','10:00',0],['23:59','00:01',1]]){
-   w.CUAD={'2026-12':{24:{tramos:[{i,f}]}}};assert.equal(w.detalleNochesEspeciales(2026,11).length,count,i+'–'+f);
+   w.CUAD={'2026-12':{24:{tramos:[{i,f}]}}};assert.equal(w.detalleNochesEspeciales(2026,11).filter(n=>n.completa).length,count,i+'–'+f);
   }
-  w.CUAD={'2026-12':{31:{tramos:[{i:'22:00',f:'06:00'}]}}};assert.equal(w.detalleNochesEspeciales(2027,0)[0].mesImputacion,'2026-12');
+  w.CUAD={'2026-12':{31:{tramos:[{i:'22:00',f:'06:00'}]}}};assert.equal(w.detalleNochesEspeciales(2027,0).length,0);assert.equal(w.detalleNochesEspeciales(2026,11)[0].completa,true);
  }finally{w.close();}
 });
-test('Auxiliar UI: optional complements, holiday average in hours, no stale private-category extras',()=>{
+test('Auxiliar UI: only what everybody knows; other pluses go in one field and holidays are estimated',()=>{
  const {w,d,set}=ui();try{
-  d.getElementById('btn-auxiliar').click();set('hTTotal',162);set('n-aux-personal',100);set('n-aux-idiomas',1);set('n-aux-aeropuerto',20);
-  w.calcNominaRegistrado();assert.equal(d.getElementById('r-antig').textContent,'+100,00 €');assert.equal(d.getElementById('r-aux-idiomas').textContent,'+55,17 €');assert.equal(d.getElementById('r-aux-aeropuerto').textContent,'+15,40 €');
-  w.actualizarAccesoVacaciones(true);d.getElementById('switchVac').checked=true;set('diasVac',31);set('hTTotal',0);set('n-aux-aeropuerto',0);set('n-aux-vac-noche',40);set('n-aux-vac-fest',20);
-  w.calcNominaRegistrado();assert.equal(d.getElementById('r-vacplus').textContent,'+90,37 €');assert.equal(d.getElementById('n-aux-vac').hidden,false);
-  d.getElementById('btn-sin_arma').click();assert.equal(d.getElementById('n-aux-vac').hidden,true);
+  d.getElementById('btn-auxiliar').click();assert.equal(d.querySelector('[id^="n-aux-"],[id^="f-aux-"],#n-auxiliar-card,#f-auxiliar-card'),null);
+  assert.equal(d.getElementById('n-anio-field').hidden,true);
+  set('hTTotal',162);d.getElementById('switchPlus').checked=true;set('plusServicio',70.57);
+  w.calcNominaRegistrado();assert.equal(d.getElementById('r-plusserv').textContent,'+70,57 €');assert.match(d.getElementById('plusServicio').closest('.card').textContent,/Idiomas, aeropuerto/);
+  w.actualizarAccesoVacaciones(true);d.getElementById('switchVac').checked=true;set('diasVac',10);set('hTTotal',100);set('hNoc',30);
+  assert.equal(d.getElementById('vac-plus-field').hidden,false);w.calcNominaRegistrado();assert.equal(d.getElementById('r-vacplus').textContent,'+11,55 €');
+  d.getElementById('btn-sin_arma').click();assert.equal(d.getElementById('n-anio-field').hidden,false);
+ }finally{w.close();}
+});
+test('Auxiliar UI: months, settlements and sick leave of 2027 explain that there is no table yet',()=>{
+ const {w,d,set}=ui();try{
+  d.getElementById('btn-auxiliar').click();w.CUAD={'2027-01':{4:{tramos:[{i:'08:00',f:'16:00'}]}}};w.calAnio=2027;w.calMes=0;
+  d.getElementById('modo-cuadrante').click();w.calcNominaRegistrado();assert.equal(w.ctxPDF.nomina,null);assert.match(d.getElementById('errorBox').textContent,/tabla de 2027/);
+  d.getElementById('fbtn-auxiliar').click();set('f-inicio','2025-01-01');set('f-fin','2027-01-15');w.calcFiniquitoRegistrado();assert.equal(w.ctxPDF.finiquito,null);assert.match(d.getElementById('f-errorBox').textContent,/tabla de 2027/);
+  d.getElementById('bbtn-auxiliar').click();set('b-inicio','2027-01-15');set('b-dias',10);set('b-baseManual',1800);w.calcBajaRegistrado();assert.equal(w.ctxPDF.baja,null);assert.match(d.getElementById('b-errorBox').textContent,/tabla de 2027/);
  }finally{w.close();}
 });
 test('Auxiliar UI settlement and IT preserve category and correct convenio in generated PDFs',()=>{
  const {w,d,set}=ui();try{
   d.getElementById('fbtn-auxiliar').click();set('f-inicio','2025-01-01');set('f-fin','2026-12-31');set('f-tipodespido','objetivo');w.calcFiniquitoRegistrado();
-  assert.equal(d.getElementById('fr-indem').textContent,'+1895,33 €');assert.equal(w.ctxPDF.finiquito.Convenio,'Servicios auxiliares · 2026');
+  assert.equal(d.getElementById('fr-indem').textContent,'+1895,33 €');assert.equal(w.ctxPDF.finiquito.Convenio,'Servicios auxiliares');
   for(const tipo of ['finiquito'])assert.ok(w.construirPDF(tipo).output('arraybuffer').byteLength>5000);
   d.getElementById('bbtn-auxiliar').click();set('b-dias',30);w.calcBajaRegistrado();assert.equal(w.ctxPDF.baja,null);
   set('b-baseManual',1800);set('b-irpf',10);w.calcBajaRegistrado();assert.equal(d.getElementById('br-neto').textContent,'838,80 €');assert.equal(d.getElementById('b-field-nbaja').style.display,'none');
-  assert.equal(w.ctxPDF.baja.Convenio,'Servicios auxiliares · 2026');assert.ok(w.construirPDF('baja').output('arraybuffer').byteLength>5000);
+  assert.equal(w.ctxPDF.baja.Convenio,'Servicios auxiliares');assert.ok(w.construirPDF('baja').output('arraybuffer').byteLength>5000);
   set('b-tipo','laboral');set('b-br-diaria',48.04133333);set('b-dias',2);w.calcBajaRegistrado();assert.match(d.querySelector('.b-tramo:last-of-type')?.textContent||d.getElementById('b-res-top').textContent,/90%/);
  }finally{w.close();}
 });

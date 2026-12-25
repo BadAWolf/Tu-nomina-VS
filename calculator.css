@@ -322,14 +322,10 @@ html.nv-session-pending #account-section::before{content:"Entrando en tu cuenta‚
 .puesto-card[hidden],.puesto-card [hidden]{display:none!important;}
 .special-nights[hidden],.special-nights [hidden]{display:none!important;}
 .special-nights .field{margin-top:1rem;}
+#n-especial-manual{margin-top:.8rem;}
 .special-night-choice{padding:.75rem 0;border-top:1px solid var(--border);}
-.special-night-choice label{display:flex;align-items:center;gap:.65rem;min-height:44px;font-size:var(--type-note);}
-.special-night-choice input{width:1.15rem;height:1.15rem;accent-color:var(--gold);flex:0 0 auto;}
 
 .special-night-manual+.special-night-manual{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);}
-.special-night-options{margin-top:.65rem;}
-.special-night-options .puesto-check{min-height:44px;align-items:center;font-size:var(--type-note);}
-.special-night-options .puesto-check input{margin-top:0;}
 
 /* La categor√≠a de otro convenio ocupa una fila propia, centrada. */
 .cat-grid .cat-btn-auxiliar{grid-column:1 / -1;justify-self:center;width:calc((100% - 1.3rem)/3);min-width:12rem;}

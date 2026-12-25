@@ -416,14 +416,13 @@ test('El diálogo de un día mantiene el foco con Tab, cierra con Escape y lo de
   }finally{x.w.close();}
 });
 
-test('Cambiar un turno navideño mantiene la compensación por descanso del mismo día',async()=>{
+test('Cambiar un turno navideño conserva el plus, y un descanso guardado antes ya no lo quita',async()=>{
   const calendar={'2026-12':{'24':{tramos:[{i:'22:00',f:'06:00'}],vac:false,fest:false,nofest:false,descansoNavidad:true}}};
   const x=await setup({calendar});try{
     x.w.calMes=11;x.w.pintarCalendario();x.apply('night12',24);
-    assert.equal(x.day(24).descansoNavidad,true);
+    assert.equal(x.day(24).descansoNavidad,undefined);
     assert.deepEqual(plain(x.day(24).tramos),[{i:'19:00',f:'07:00'}]);
-    assert.equal(x.w.nochesNavidadFormulario().length,1);
-    assert.equal(x.w.nochesNavidadFormulario()[0].descanso,true);
+    assert.deepEqual(plain(x.w.nochesNavidadFormulario()),[{anio:2026,dia:24}]);
   }finally{x.w.close();}
 });
 
