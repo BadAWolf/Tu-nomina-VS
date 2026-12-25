@@ -9,8 +9,34 @@
 .account-secondary{background:var(--surface,#fff);color:var(--text);border:1px solid var(--border);}
 .account-primary:disabled{opacity:.6;cursor:wait;}
 .account-card [hidden],.auth-dialog [hidden]{display:none!important;}
-.auth-dialog{width:min(440px,calc(100% - 2rem));max-height:92dvh;overflow:auto;margin:auto;padding:0;border:0;border-radius:18px;background:var(--card,#fff);color:var(--text);box-shadow:0 24px 80px #0003;}
+/* La cabecera queda fija arriba y solo se desplaza el contenido: al tirar con el dedo no asoma el fondo.
+   La ventana empieza siempre a la misma altura, para que no salte al cambiar de pestaña. */
+.auth-dialog{--auth-top:max(3dvh,calc(50dvh - 350px));width:min(440px,calc(100% - 2rem));max-height:calc(97dvh - var(--auth-top));overflow:hidden;margin:var(--auth-top) auto auto;padding:0;border:0;border-radius:18px;background:var(--card,#fff);color:var(--text);box-shadow:0 24px 80px #0003;}
 .auth-dialog::backdrop{background:#0e2e25b3;}
+.auth-dialog[open]{display:flex;flex-direction:column;}
+.auth-top{flex:none;}
+.auth-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
+/* Con una ventana abierta, la página de detrás no se mueve. */
+html:has(.auth-dialog[open]){overflow:hidden;scrollbar-gutter:stable;}
+/* Entra y sale con suavidad. Los navegadores antiguos la muestran sin animación. */
+.auth-dialog{opacity:0;transform:translateY(14px) scale(.985);transition:opacity .2s ease,transform .26s cubic-bezier(.2,.8,.25,1),overlay .26s allow-discrete,display .26s allow-discrete;}
+.auth-dialog::backdrop{opacity:0;transition:opacity .24s ease,overlay .24s allow-discrete,display .24s allow-discrete;}
+.auth-dialog[open],.auth-dialog[open]::backdrop{opacity:1;}
+.auth-dialog[open]{transform:none;}
+@starting-style{
+  .auth-dialog[open]{opacity:0;transform:translateY(14px) scale(.985);}
+  .auth-dialog[open]::backdrop{opacity:0;}
+}
+.auth-tabs button,.auth-close{transition:background-color .18s ease,color .18s ease;}
+/* Sitio reservado para la comprobación de seguridad: al cargar no empuja lo demás. */
+#auth-captcha{margin-top:.8rem;}
+#auth-captcha-widget{min-height:65px;}
+.auth-captcha-row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;min-height:30px;}
+.auth-dialog .auth-captcha-row p{margin:0;min-height:0;}
+.auth-captcha-row .auth-link{flex:none;min-height:44px;margin:-7px 0;}
+.auth-captcha-row .auth-link[data-idle="true"]{visibility:hidden;}
+#auth-title:focus,#marketing-title:focus{outline:none;}
+.auth-dialog #auth-submit{margin-top:.7rem;}
 /* Cabecera con la marca y las dos pestañas. */
 .auth-top{background:var(--gold);color:#fff;padding:.9rem 1.3rem 0;}
 .auth-brand{display:flex;align-items:center;gap:.55rem;min-height:44px;padding-bottom:.55rem;font-weight:700;}

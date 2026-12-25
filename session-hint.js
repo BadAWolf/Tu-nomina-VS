@@ -9,6 +9,10 @@
   if (!returning && !stored) return;
   root.classList.add('nv-session-pending');
   if (returning) root.classList.add('nv-session-returning');
+  // Open the connection now: the check that follows starts a little sooner.
+  var link = document.createElement('link');
+  link.rel = 'preconnect'; link.href = 'https://qhqbrtxzbfokqdlhstuo.supabase.co'; link.crossOrigin = 'anonymous';
+  document.head.appendChild(link);
   // If the account code never answers, the usual buttons come back.
   setTimeout(function () { root.classList.remove('nv-session-pending', 'nv-session-returning'); }, 10000);
 })();
