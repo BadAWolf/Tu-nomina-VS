@@ -448,6 +448,14 @@ test('An answer kept by the first script becomes a session, a new password or no
   [{sessionError:true,arrived:{...tokens,type:'signup'}},x=>{assert.match(x.d.getElementById('auth-status').textContent,/Revisa la conexión/);assert.equal(x.w.VigilanteAuth.member,false);}],
  ]){const x=await setup(state);try{await tick();await tick();check(x);}finally{x.close();}}
 });
+test('Signing in keeps the account card in place; signing out never moves the page',async()=>{
+ const x=await setup({user:member,accepted:true});try{
+  const moves=[];x.w.scrollBy=data=>moves.push(data.top);let top=300;
+  x.d.getElementById('account-section').getBoundingClientRect=()=>({top:top-=100,bottom:600});
+  assert.equal(x.w.VigilanteAuth.member,true);x.click('account-signout');await tick();await tick();
+  assert.equal(x.w.VigilanteAuth.member,false);assert.deepEqual(moves,[],'the buttons to sign in again would end up below the screen');
+ }finally{x.close();}
+});
 test('Google uses the configured callback and only the google provider',async()=>{
  const x=await setup();try{x.d.querySelector('[data-auth-open="signin"]').click();x.click('auth-google');await tick();assert.equal(x.calls[0][0],'google');assert.equal(x.calls[0][1].provider,'google');assert.equal(x.calls[0][1].options.redirectTo,'http://localhost:4173/');}finally{x.close();}
 });
