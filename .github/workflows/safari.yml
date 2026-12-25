@@ -25,6 +25,11 @@ jobs:
           sw_vers; xcodebuild -version
           xcrun simctl list runtimes
           xcrun simctl list devices available | grep -iE "^--|ipad pro|iphone 1[67]" | head -60
+      - name: ¿Hay Chromium de iOS para el simulador?
+        continue-on-error: true
+        run: |
+          curl -s 'https://www.googleapis.com/storage/v1/b/chromium-browser-snapshots/o?delimiter=/&fields=prefixes' | head -60
+          curl -s 'https://www.googleapis.com/storage/v1/b/chromium-browser-asan/o?delimiter=/&fields=prefixes' | head -40
       - name: Medir
         run: |
           sudo safaridriver --enable || true

@@ -44,6 +44,11 @@ def main():
         carpeta = f'/tmp/{nombre}'
         run('git', 'worktree', 'add', '-f', carpeta, commit)
         puertos[nombre] = 8101 + i
+        # Safari pasa a https también lo local; aquí se sirve sin https.
+        for f in os.listdir(carpeta):
+            if f.endswith('.html'):
+                h = open(f'{carpeta}/{f}', encoding='utf-8').read().replace('upgrade-insecure-requests', '')
+                open(f'{carpeta}/{f}', 'w', encoding='utf-8').write(h)
         subprocess.Popen([sys.executable, '-m', 'http.server', str(puertos[nombre])], cwd=carpeta, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     drv = subprocess.Popen(['safaridriver', '-p', '4444', '--diagnose'], stdout=open(f'{SALIDA}/safaridriver.log', 'w'), stderr=subprocess.STDOUT)
     time.sleep(2)
@@ -79,7 +84,8 @@ def main():
                 ('tarjeta-entrar', "document.querySelector('#account-guest [data-auth-open=signin]').scrollIntoView({block:'center'})", '#account-guest [data-auth-open=signin]'),
             ):
                 try:
-                    wd('POST', S + '/url', {'url': f'http://localhost:{puerto}/index.html?{caso}'}); time.sleep(2)
+                    wd('POST', S + '/url', {'url': f'http://localhost:{puerto}/index.html?{caso}'}); time.sleep(2.5)
+                    print('   hay ventana', js("return !!document.getElementById('auth-dialog')&&!!window.VigilanteAuth"))
                     js("const b=document.getElementById('cookie-banner');if(b)b.hidden=true;" + preparar); time.sleep(.8)
                     antes = js('return [Math.round(scrollY),innerHeight]')
                     toca(boton); time.sleep(1.2); m = js(MEDIR); print(caso, 'antes', antes, json.dumps(m), flush=True); foto(f'{version}_{caso}')
