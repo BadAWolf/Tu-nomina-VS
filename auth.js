@@ -15,6 +15,8 @@
   let verificationTask=null, verifiedAt=0;
   // sessionUser: owner of the stored session. unreachable: the last check failed for lack of connection, not of account.
   let sessionUser=null, unreachable=false, retries=0, activation=null;
+  // entering: a sign-in that has just arrived is being checked. waiting: Google is open in its own window.
+  let entering=false, waiting=false, failedEntry=false;
   function invalidate(){revision++;verifiedAt=0;verificationTask=null;}
   function temporary(error){return Boolean(error)&&(error.name==='AuthRetryableFetchError'||error.status===0||error.status===429||error.status>=500);}
   // Bounds stalled network requests; database RLS remains the authorization boundary.
@@ -29,13 +31,20 @@
   const titles = {signup:'Crea tu cuenta gratis',signin:'Te damos la bienvenida',reset:'Recupera tu contraseña',recovery:'Elige una contraseña nueva',consent:'Último paso'};
   const buttons = {signup:'Crear mi cuenta',signin:'Entrar',reset:'Enviar enlace de recuperación',recovery:'Guardar contraseña',consent:'Activar mi cuenta'};
   const intros = {
-    signup:'Para descargar el PDF, añadir vacaciones, calcular la baja y el finiquito y leer las guías.',
+    signup:'Para descargar el PDF y usar las vacaciones, la baja, el finiquito y las guías.',
     signin:'Entra para usar todas tus herramientas.',
     reset:'Te enviaremos un enlace para elegir una nueva contraseña.',
     recovery:'Usa al menos 12 caracteres y una contraseña que no utilices en otras webs.',
     consent:'Acepta las condiciones para activar tu cuenta. Si quieres, elige también qué correos recibir.'
   };
-  function message(text, error) { status.textContent = text; status.dataset.error = String(Boolean(error)); }
+  const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  function message(text, error) {
+    status.textContent = text; status.dataset.error = String(Boolean(error));
+    // The notice is under the button: bring it into view if the form is longer than the window.
+    const body = dialog.querySelector('.auth-body');
+    const below = text ? status.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom : 0;
+    if (below > 0) body.scrollBy({top: below + 16, behavior: still() ? 'auto' : 'smooth'});
+  }
   // One field and a «Ver» button replace typing the password twice.
   function showPasswordText(visible) {
     password.type = visible ? 'text' : 'password';
@@ -58,11 +67,12 @@
   function readPending(){try{return JSON.parse(sessionStorage.getItem(pendingKey)||'null');}catch(_){return null;}}
   function writePending(value){try{if(value)sessionStorage.setItem(pendingKey,JSON.stringify(value));else sessionStorage.removeItem(pendingKey);}catch(_){}}
   const pendingSession = () => document.documentElement.classList.contains('nv-session-pending');
-  // The check has an answer: stop showing the state guessed by session-hint.js.
+  // The check has an answer: stop showing the state guessed by entrada.js.
   function settle() { document.documentElement.classList.remove('nv-session-pending','nv-session-returning'); }
   function render(nextUser) {
     user = nextUser && nextUser.email_confirmed_at && !nextUser.is_anonymous ? nextUser : null;
     const member = Boolean(user && accepted && !recovery);
+    const place = accountSection?.getBoundingClientRect(), changes = member !== document.documentElement.classList.contains('nv-member');
     if ($('account-guest')) $('account-guest').hidden = member;
     if ($('account-member')) $('account-member').hidden = !user;
     if (accountSection) {
@@ -88,18 +98,17 @@
     if (!member) $('tab-nomina')?.click();
     document.documentElement.classList.toggle('nv-member', member);
     document.documentElement.classList.toggle('nv-signed-in', Boolean(user));
+    // Whoever enters from the account card, further down the page, finds the new card in the same place.
+    if (changes && place && place.top < innerHeight && place.bottom > 0) {
+      const from = Math.max(place.top, 90), by = accountSection.getBoundingClientRect().top - from;
+      if (Math.abs(by) > 1) window.scrollBy({top: by, behavior: 'instant'});
+    }
     document.dispatchEvent(new CustomEvent('vigilante:account', {detail: {member, signedIn: Boolean(user)}}));
-  }
-  // Changing tab grows or shrinks the window from where it was, instead of jumping.
-  function glide(before) {
-    if (!dialog.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const after = dialog.offsetHeight, ease = 'cubic-bezier(.2,.8,.25,1)';
-    if (Math.abs(after - before) > 4) dialog.animate([{height: before + 'px'}, {height: after + 'px'}], {duration: 260, easing: ease});
-    dialog.querySelector('.auth-body').animate([{opacity: .25}, {opacity: 1}], {duration: 220, easing: 'ease-out'});
   }
   function open(nextMode) {
     if (busy) return;
-    const before = dialog.open ? dialog.offsetHeight : 0;
+    const already = dialog.open, tabs = $('auth-tabs').hidden, parts = Array.from(dialog.querySelectorAll('.auth-body [id][hidden]'));
+    window.VigilanteAuthUI?.stay(dialog);
     mode = recovery ? 'recovery' : nextMode || 'signup';
     $('auth-title').textContent = titles[mode];
     $('auth-intro').textContent = intros[mode];
@@ -126,13 +135,17 @@
     submit.textContent = buttons[mode];
     password.value = ''; showPasswordText(false);
     message('');
-    if (!dialog.open) dialog.showModal();
+    if (!already) dialog.showModal();
     window.VigilanteCaptcha?.show(mode);
     // On a phone the keyboard would jump up and cover the Google button: wait until a field is tapped.
     const touch = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches;
     (touch ? $('auth-title') : showEmail ? email : showPassword ? password : terms).focus({preventScroll:true});
-    dialog.querySelector('.auth-body').scrollTop = 0;
-    if (before) glide(before);
+    const body = dialog.querySelector('.auth-body');
+    body.scrollTop = 0;
+    // Between steps the window keeps its size and place. What stays does not blink; what is new fades in.
+    if (already && dialog.animate && !still())
+      for (const part of tabs !== $('auth-tabs').hidden ? [body] : [$('auth-title'), $('auth-intro'), ...parts.filter(part => !part.hidden)])
+        part.animate([{opacity: 0}, {opacity: 1}], {duration: 200, easing: 'ease-out'});
   }
   // force starts a new check even if another one is running, whose answer is then discarded.
   async function verifiedUser(force=false) {
@@ -148,7 +161,12 @@
       const acceptance = id => client.from('legal_acceptances').select('version').eq('user_id',id).eq('version',legalVersion).maybeSingle();
       // With a known session both questions travel together: half the wait.
       const known = sessionUser, early = known ? Promise.resolve(acceptance(known)).catch(error => ({error})) : null;
-      const {data,error} = await client.auth.getUser();
+      let {data,error} = await client.auth.getUser();
+      // Signed in from another tab: the news can arrive before the stored session can be read here.
+      for (let tries = 0; known && error?.name === 'AuthSessionMissingError' && request === revision && tries < 6; tries++) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        ({data,error} = await client.auth.getUser());
+      }
       if (request !== revision) return newer();
       if (temporary(error)) { unreachable=true; throw error; }
       if (error || !data.user) { unreachable=false;accepted=false; settle();render(null);if(!error)verifiedAt=Date.now(); return null; }
@@ -179,10 +197,12 @@
     if (retries >= 4) return;
     setTimeout(async () => { if (!unreachable || busy) return; await verifiedUser(); await afterSignIn(); }, 2000 * 2 ** retries++);
   }
-  function finish(text) {
+  async function finish(text = 'Tu cuenta está lista. Ya tienes acceso a todas las herramientas.') {
     const action = pending; pending = null;
-    if(dialog.open) dialog.close();
-    notice(text || 'Tu cuenta está lista. Ya tienes acceso a todas las herramientas.');
+    // Written in the card before the window goes, so that nothing moves once it is gone.
+    if ($('account-notice')) $('account-notice').textContent = text;
+    await window.VigilanteAuthUI?.leave(dialog);
+    notice(text);
     if(action) action();
   }
   // termsAccepted: the person ticked the conditions box, now or when registering by email.
@@ -214,9 +234,10 @@
     window.VigilanteMarketing?.expectChoice();
     try {
       await recordAcceptance(true);
+      // The account is ready: the optional choice is saved while the person goes on.
+      await finish('Correo confirmado. Tu cuenta está lista.');
       await saveMarketing(saved);
       client.auth.updateUser({data:{nv_signup:null}}).catch(()=>{});
-      finish('Correo confirmado. Tu cuenta está lista.');
       return true;
     } catch (_) { window.VigilanteMarketing?.releaseChoice(); return false; }
   }
@@ -224,11 +245,12 @@
     if (recovery || !user) return;
     if (accepted) {
       // The access was completed elsewhere, for example by opening the email link in another tab.
-      if (dialog.open && !busy && ['signup','signin','consent'].includes(mode)) finish('Has iniciado sesión.');
+      if (dialog.open && !busy && ['signup','signin','consent'].includes(mode)) await finish('Has iniciado sesión.');
       return;
     }
     if (await completeEmailSignup()) return;
-    if (!accepted && !dialog.open) open('consent');
+    // The window may still be showing the form that was used to reach Google.
+    if (!accepted && (!dialog.open || ['signup','signin'].includes(mode))) open('consent');
   }
   window.VigilanteAuth = {
     require: async function(action){
@@ -254,7 +276,7 @@
     $('tab-'+link.dataset.accountTab)?.click();
     document.querySelector('.tab-selector')?.scrollIntoView();
   });
-  $('auth-close').addEventListener('click',()=>dialog.close());
+  $('auth-close').addEventListener('click',()=>window.VigilanteAuthUI.leave(dialog));
   dialog.addEventListener('close',()=>{pending=null;password.value='';showPasswordText(false);window.VigilanteCaptcha?.close();});
   reveal.addEventListener('click',()=>{showPasswordText(password.type==='password');password.focus();});
   form.addEventListener('submit',async event=>{
@@ -274,9 +296,9 @@
         const choice=window.VigilanteAuthUI?.read('signup');
         window.VigilanteMarketing?.expectChoice();
         await recordAcceptance(terms.checked);
-        await saveMarketing(choice);
         writePending(null);
-        finish();
+        await finish();
+        saveMarketing(choice);
         return;
       }
       if(currentMode==='reset'){
@@ -289,7 +311,7 @@
         if(result.error) throw result.error;
         recovery=false; password.value='';
         await verifiedUser(true); busy=false;
-        if(accepted) finish('Contraseña actualizada.'); else open('consent');
+        if(accepted) await finish('Contraseña actualizada.'); else open('consent');
         return;
       }
       if(currentMode==='signup'){
@@ -301,7 +323,7 @@
         if(result.data.session){
           await verifiedUser(true);
           window.VigilanteMarketing?.expectChoice();
-          await recordAcceptance(true);await saveMarketing(choice);finish();
+          await recordAcceptance(true);await finish();saveMarketing(choice);
         }
         else {message('¡Casi está! Te hemos enviado un correo: pulsa el enlace para confirmar tu cuenta. Revisa también el spam. Si ya tenías cuenta con ese correo no te llegará nada: pulsa «Entrar» o «Continuar con Google».');resend.hidden=false;}
         return;
@@ -312,7 +334,7 @@
       if(!user) throw new Error('verification');
       window.VigilanteAnalytics?.track('login',{method:'Email'});
       busy=false;
-      if(accepted) finish('Has iniciado sesión.');
+      if(accepted) await finish('Has iniciado sesión.');
       else if(!(await completeEmailSignup())) open('consent');
     } catch(error){
       window.VigilanteMarketing?.releaseChoice();
@@ -340,15 +362,87 @@
   });
   google.disabled=!config.googleEnabled;
   $('auth-google-note').hidden=Boolean(config.googleEnabled);
-  const googleLabel=google.textContent;
+  /* Google opens in a window of its own (a tab on phones and tablets), so this page is never
+     loaded again: nothing is painted twice and whatever was typed stays. entrada.js, at the other
+     end, leaves the answer in ANSWER and closes the window. */
+  const ANSWER='nv-entrada', OPENED='nv-ventana', googleLabel=google.textContent;
+  // wholePage: the window came to nothing here, so the next press goes to Google and back with this page.
+  let googleWindow=null, backTimer=0, wholePage=false;
+  function store(key,value){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);return true;}catch(_){return false;}}
+  function readAnswer(){try{return JSON.parse(localStorage.getItem(ANSWER)||'null');}catch(_){return null;}}
+  function takeAnswer(){
+    const answer=readAnswer();if(!answer)return null;
+    store(ANSWER,null);
+    return Date.now()-answer.at<120000?answer:null;
+  }
   function restoreGoogle(){google.textContent=googleLabel;google.disabled=!config.googleEnabled;}
+  // Browsers only allow a new window at the very moment of the click, so its address is written
+  // here instead of asking the SDK. The installed app has no windows.
+  function openWindow(){
+    if(wholePage||window.navigator.standalone||window.matchMedia?.('(display-mode: standalone)').matches||!store(OPENED,String(Date.now())))return false;
+    const url=config.url+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(config.windowRedirect);
+    const width=480,height=680,middle=(start,size,own)=>Math.max(0,Math.round((start||0)+((size||own)-own)/2));
+    try{googleWindow=window.open(url,'nv-google','popup,width='+width+',height='+height+',left='+middle(window.screenX,window.outerWidth,width)+',top='+middle(window.screenY,window.outerHeight,height));}catch(_){googleWindow=null;}
+    if(!googleWindow){store(OPENED,null);return false;}
+    waiting=true;giveUp(6000);
+    return true;
+  }
+  // Nothing has come back while this page is in view: offer the button again.
+  function giveUp(delay){
+    clearTimeout(backTimer);
+    backTimer=setTimeout(()=>{if(waiting&&!busy&&!document.hidden&&!readAnswer()){wholePage=true;restoreGoogle();}},delay);
+  }
+  // The answer is checked with the server before it becomes a session.
+  async function enter(answer){
+    entering=true;
+    if(answer.type==='recovery'){accepted=false;recovery=true;}
+    try{
+      const result=await client.auth.setSession({access_token:answer.access_token,refresh_token:answer.refresh_token});
+      if(result.error||!result.data?.session)throw result.error||new Error('session');
+      return true;
+    }catch(_){recovery=false;return false;}
+    finally{entering=false;}
+  }
+  async function receive(){
+    const answer=takeAnswer();
+    if(!answer)return;
+    waiting=false;wholePage=false;clearTimeout(backTimer);
+    try{googleWindow?.close();}catch(_){}
+    googleWindow=null;
+    // Google was closed or refused: the form is still here, just as it was.
+    if(answer.error||!answer.access_token||busy)return restoreGoogle();
+    busy=true;google.textContent='Entrando…';google.disabled=true;submit.disabled=true;
+    await ready;
+    const entered=Boolean(client)&&await enter(answer);
+    if(entered)await verifiedUser(true);
+    busy=false;submit.disabled=false;
+    if(!entered||!user){
+      if(dialog.open)message('No hemos podido conectar. Revisa la conexión y vuelve a intentarlo.',true);
+      else notice('No hemos podido completar la entrada. Vuelve a intentarlo.');
+    }
+    else if(accepted&&!dialog.open)notice('Has iniciado sesión.');
+    else await afterSignIn();
+    restoreGoogle();
+  }
+  window.addEventListener('storage',event=>{if(waiting&&event.key===ANSWER&&event.newValue)receive();});
+  // Back on this page: collect the answer if it is here; if not, it may still be on its way.
+  function back(){
+    if(!waiting||document.hidden)return;
+    if(readAnswer())receive();else giveUp(900);
+  }
+  window.addEventListener('focus',back);
+  document.addEventListener('visibilitychange',back);
+  window.addEventListener('pagehide',()=>{if(waiting){waiting=false;store(OPENED,null);}});
   window.addEventListener('pageshow',event=>{if(event.persisted)restoreGoogle();});
   google.addEventListener('click',async()=>{
-    await ready;if(!client || !config.googleEnabled || busy)return;
-    busy=true;google.disabled=true;google.textContent='Abriendo Google…';
+    if(busy||!config.googleEnabled)return;
+    google.disabled=true;google.textContent='Abriendo Google…';
     // Keep any choice already ticked, to show it again in the last step after Google.
     if(mode==='signup')writePending(window.VigilanteAuthUI?.read('signup'));
+    if(openWindow())return;
+    busy=true;
     try{
+      await ready;if(!client)throw new Error('offline');
       const result=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:config.redirectTo}});
       if(result.error)throw result.error;
       // The browser is already leaving: keep the button quiet, unless it never leaves.
@@ -371,12 +465,17 @@
       // Persist across visits and refresh short-lived access tokens. Never sign out on tab close.
       client=sdk.createClient(config.url,config.publishableKey,{global:{fetch:authFetch},auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
       window.VigilanteMarketing?.init(client, verifiedUser);
+      // Coming back from Google or from an email link: entrada.js kept the answer and cleaned the address.
+      const arrived=window.NVEntrada||takeAnswer();
+      entering=Boolean(arrived?.access_token);
       client.auth.onAuthStateChange((event,session)=>{
         const id=session?.user?.id||null;
+        // Nobody has entered yet, but someone is about to: do not draw the page for a visitor.
+        if(entering&&!id)return;
         // Renewing the session of the same person must not discard a check in progress.
         if(id&&id===sessionUser&&event!=='PASSWORD_RECOVERY')verifiedAt=0;else invalidate();
         sessionUser=id;
-        if(event==='PASSWORD_RECOVERY'){accepted=false;recovery=true;setTimeout(()=>open('recovery'),0);return;}
+        if(event==='PASSWORD_RECOVERY'||(recovery&&entering&&event==='SIGNED_IN')){accepted=false;recovery=true;setTimeout(()=>open('recovery'),0);return;}
         if(event==='SIGNED_OUT'||!session){accepted=false;recovery=false;pending=null;settle();render(null);return;}
         // Return before any async Auth operation, to avoid the SDK's internal lock.
         if(event==='SIGNED_IN'||!user) setTimeout(async()=>{
@@ -385,7 +484,8 @@
           await afterSignIn();
         },0);
       });
-    }catch(_){client=null;settle();render(null);notice('El acceso a cuentas no está disponible ahora mismo. Puedes seguir calculando tu nómina.');}
+      if(entering)failedEntry=!(await enter(arrived));
+    }catch(_){client=null;entering=false;settle();render(null);notice('El acceso a cuentas no está disponible ahora mismo. Puedes seguir calculando tu nómina.');}
   })();
   document.addEventListener('visibilitychange',()=>{if(document.hidden)verifiedAt=0;});
   window.addEventListener('online',()=>{if(unreachable&&!busy){retries=0;verifiedUser().then(afterSignIn);}});
@@ -393,7 +493,15 @@
     await verifiedUser();
     // The SDK leaves a lone «#» in the address after reading the access.
     if(!location.hash&&location.href.endsWith('#'))history.replaceState(history.state,'',location.pathname+location.search);
-    if(location.hash.includes('error=')){open('signin');message('Este enlace ya se ha usado o ha caducado. Prueba a entrar con tu correo y tu contraseña. Si te falta confirmar la cuenta, pide otro correo aquí abajo.',true);resend.hidden=false;history.replaceState(null,'',location.pathname);}
+    const problem=new URLSearchParams(location.hash.slice(1));
+    if(problem.get('error')){
+      const link=/otp|link/i.test(problem.get('error_code')+' '+problem.get('error_description'));
+      open('signin');
+      message(link?'Este enlace ya se ha usado o ha caducado. Prueba a entrar con tu correo y tu contraseña. Si te falta confirmar la cuenta, pide otro correo aquí abajo.'
+        :'No se ha completado la entrada con Google. Inténtalo de nuevo o entra con tu correo.',true);
+      resend.hidden=!link;history.replaceState(null,'',location.pathname);
+    }
+    else if(failedEntry&&!user){open('signin');message('No hemos podido completar la entrada. Revisa la conexión y vuelve a intentarlo.',true);}
     else if(location.hash==='#registro' && !user){history.replaceState(null,'',location.pathname);open('signup');}
     else await afterSignIn();
   });
