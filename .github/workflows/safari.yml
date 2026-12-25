@@ -13,24 +13,22 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {aparato: 'iPad Pro 13', modo: safari}
-          - {aparato: 'iPhone 17 Pro', modo: safari}
-          - {aparato: 'iPad Pro 13', modo: hueco}
-          - {aparato: 'iPad Pro 13', modo: hueco-limites}
-          - {aparato: 'iPhone 17 Pro', modo: hueco}
-    runs-on: macos-26
-    timeout-minutes: 25
+          - {aparato: 'iPhone 17 Pro', modo: safari, equipo: macos-26}
+          - {aparato: 'iPhone', modo: safari, equipo: macos-27}
+          - {aparato: 'iPhone 17 Pro', modo: hueco, equipo: macos-26}
+    runs-on: ${{ matrix.equipo }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Simuladores
+        run: |
+          ls -d /Applications/Xcode*.app; xcrun simctl list runtimes
+          X=$(ls -d /Applications/Xcode*27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version; xcrun simctl list runtimes | grep -q "iOS 27" || (sudo xcodebuild -runFirstLaunch; time xcodebuild -downloadPlatform iOS | tail -3); xcrun simctl list runtimes; fi
       - name: Medir
         env:
           VERSIONES: rota=68d9e47 buena=8a7fdb6
         run: python3 .github/safari/prueba.py "${{ matrix.aparato }}" "${{ matrix.modo }}" 2>&1
-      - name: Chromium para el simulador
-        if: matrix.modo == 'hueco-limites'
-        continue-on-error: true
-        run: |
-          for p in ios-release/ mac-release-ios-asan/; do curl -s "https://www.googleapis.com/storage/v1/b/chromium-browser-asan/o?prefix=$p&fields=items(name,size,timeCreated)&maxResults=1000" | python3 -c "import json,sys;d=json.load(sys.stdin).get('items',[]);d.sort(key=lambda x:x['timeCreated']);print(len(d));[print(x) for x in d[-3:]]"; done
