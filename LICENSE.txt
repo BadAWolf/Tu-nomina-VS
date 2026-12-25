@@ -1,5 +1,5 @@
 Nómina Vigilante — calculadoravigilante.com
-Copyright (c) 2026 Carlos Adán Miro. Todos los derechos reservados.
+Copyright (c) 2026 El titular de calculadoravigilante.com. Todos los derechos reservados.
 
 Salvo autorización expresa del titular o los usos permitidos por la ley, no se
 concede licencia para redistribuir, vender o explotar el código original, los

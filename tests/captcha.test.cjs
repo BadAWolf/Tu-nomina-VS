@@ -26,6 +26,15 @@ test('Changing form ignores callbacks from the previous challenge; errors allow 
  await api.show('consent');assert.equal(w.document.getElementById('auth-captcha').hidden,true);
  }finally{w.close();}
 });
+test('Waiting for the check resolves with its answer, its failure or the closed form',async()=>{
+ const {w,state,api}=setup();try{
+ await api.show('signin');let done=false;const waiting=api.wait().then(()=>{done=true;});
+ await new Promise(resolve=>setTimeout(resolve,150));assert.equal(done,false);
+ state.callbacks.at(-1).callback('late');await waiting;assert.equal(api.take(),'late');
+ const failing=api.wait();state.callbacks.at(-1)['error-callback']();await failing;assert.throws(()=>api.take(),{code:'captcha_required'});
+ api.reset();const closing=api.wait();api.close();await closing;
+ }finally{w.close();}
+});
 test('Disabled captcha does not render or load third-party scripts',async()=>{
  const {w,state,api}=setup(false);try{await api.show('signup');assert.equal(api.take(),undefined);assert.equal(state.callbacks.length,0);assert.equal(w.document.querySelector('script[src*="challenges.cloudflare.com"]'),null);}finally{w.close();}
 });

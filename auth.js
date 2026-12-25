@@ -11,9 +11,12 @@
   const legalVersion = '2026-09-15';
   const pendingKey = 'nv_pending_signup';
   let client = null, user = null, accepted = false, pending = null;
-  let mode = 'signup', recovery = false, revision = 0, ready, busy = false, activating = false;
+  let mode = 'signup', recovery = false, revision = 0, ready, busy = false;
   let verificationTask=null, verifiedAt=0;
+  // sessionUser: owner of the stored session. unreachable: the last check failed for lack of connection, not of account.
+  let sessionUser=null, unreachable=false, retries=0, activation=null;
   function invalidate(){revision++;verifiedAt=0;verificationTask=null;}
+  function temporary(error){return Boolean(error)&&(error.name==='AuthRetryableFetchError'||error.status===0||error.status===429||error.status>=500);}
   // Bounds stalled network requests; database RLS remains the authorization boundary.
   async function authFetch(input,init={}){
     const controller=new AbortController();
@@ -45,9 +48,11 @@
     if (box) box.textContent = text;
     window.VigilanteAuthUI?.toast(text);
   }
-  function captchaToken(){
+  async function captchaToken(){
     if(!config.captcha?.enabled)return undefined;
     if(!window.VigilanteCaptcha)throw Object.assign(new Error('captcha_required'),{code:'captcha_required'});
+    // With a saved password people press the button before the check has finished.
+    await window.VigilanteCaptcha.wait?.();
     return window.VigilanteCaptcha.take();
   }
   function readPending(){try{return JSON.parse(sessionStorage.getItem(pendingKey)||'null');}catch(_){return null;}}
@@ -114,27 +119,45 @@
     window.VigilanteCaptcha?.show(mode);
     (showEmail ? email : showPassword ? password : terms).focus();
   }
+  // force starts a new check even if another one is running, whose answer is then discarded.
   async function verifiedUser(force=false) {
     await ready;
     if (!client) return null;
     if(!force&&verifiedAt&&Date.now()-verifiedAt<15000)return user;
-    if(verificationTask)return verificationTask;
+    if(!force&&verificationTask)return verificationTask;
     const request = ++revision;
-    verificationTask=(async()=>{
+    // A discarded check follows the newer one, so nobody is left without an answer.
+    const newer = () => verificationTask || verifiedUser();
+    const task=(async()=>{
     try {
       const {data,error} = await client.auth.getUser();
-      if (request !== revision) return user;
-      if (error || !data.user) { accepted=false; render(null);if(!error)verifiedAt=Date.now(); return null; }
+      if (request !== revision) return newer();
+      if (temporary(error)) { unreachable=true; throw error; }
+      if (error || !data.user) { unreachable=false;accepted=false; render(null);if(!error)verifiedAt=Date.now(); return null; }
       const result = await client.from('legal_acceptances').select('version').eq('user_id',data.user.id).eq('version',legalVersion).maybeSingle();
-      if (request !== revision) return user;
-      accepted = !result.error && Boolean(result.data);
+      if (request !== revision) return newer();
+      if (result.error) { unreachable=true; throw result.error; }
+      unreachable = false; retries = 0;
+      accepted = Boolean(result.data);
       render(data.user);
-      if(!result.error)verifiedAt=Date.now();
-    } catch (_) { if(request===revision){accepted=false;render(null);} }
+      verifiedAt=Date.now();
+    } catch (_) {
+      if (request !== revision) return newer();
+      if (sessionUser) unreachable = true;
+      // Losing the connection does not log anyone out: keep what was already checked for the same person.
+      if (!user || user.id !== sessionUser) { accepted=false; render(null); }
+      if (unreachable) retryLater();
+    }
     finally {if(request===revision)verificationTask=null;}
     return user;
     })();
-    return verificationTask;
+    // Already discarded if the session changed while the request was being prepared.
+    if (request === revision) verificationTask=task;
+    return task;
+  }
+  function retryLater() {
+    if (retries >= 4) return;
+    setTimeout(async () => { if (!unreachable || busy) return; await verifiedUser(); await afterSignIn(); }, 2000 * 2 ** retries++);
   }
   function finish(text) {
     const action = pending; pending = null;
@@ -151,7 +174,7 @@
     if(result.error && result.error.code!=='23505') throw result.error;
     const newlyActivated = !result.error && !previous.data?.length;
     await verifiedUser(true);
-    if(!accepted) throw new Error('acceptance');
+    if(!accepted) throw new Error(unreachable?'verification':'acceptance');
     if(newlyActivated) window.VigilanteAnalytics?.track('sign_up', {method: user.app_metadata?.provider === 'google' ? 'Google' : 'Email'});
   }
   async function saveMarketing(choice) {
@@ -160,10 +183,14 @@
     catch (_) { window.VigilanteMarketing.releaseChoice(); }
   }
   // Email sign-up: the choices travel with the account until the address is confirmed.
-  async function completeEmailSignup() {
+  // Shared while it runs: opening the link can ask for it twice at once.
+  function completeEmailSignup() {
+    if (!activation) activation = activateEmailSignup().finally(() => { activation = null; });
+    return activation;
+  }
+  async function activateEmailSignup() {
     const saved = user?.user_metadata?.nv_signup;
-    if (activating || accepted || !saved || saved.terms !== legalVersion) return false;
-    activating = true;
+    if (accepted || !saved || saved.terms !== legalVersion) return false;
     window.VigilanteMarketing?.expectChoice();
     try {
       await recordAcceptance(true);
@@ -172,10 +199,14 @@
       finish('Correo confirmado. Tu cuenta está lista.');
       return true;
     } catch (_) { window.VigilanteMarketing?.releaseChoice(); return false; }
-    finally { activating = false; }
   }
   async function afterSignIn() {
-    if (recovery || !user || accepted) return;
+    if (recovery || !user) return;
+    if (accepted) {
+      // The access was completed elsewhere, for example by opening the email link in another tab.
+      if (dialog.open && !busy && ['signup','signin','consent'].includes(mode)) finish('Has iniciado sesión.');
+      return;
+    }
     if (await completeEmailSignup()) return;
     if (!accepted && !dialog.open) open('consent');
   }
@@ -183,6 +214,7 @@
     require: async function(action){
       await verifiedUser();
       if(user && accepted && !recovery) return action();
+      if(unreachable && !user && !recovery) { notice('No hemos podido comprobar tu cuenta. Revisa la conexión y vuelve a intentarlo.'); return; }
       pending = action;
       open(recovery ? 'recovery' : user ? 'consent' : 'signup');
     },
@@ -217,7 +249,7 @@
     busy=true;submit.disabled=true; google.disabled=true; message('Un momento…');
     const currentMode=mode;
     try {
-      const verification=['signup','signin','reset'].includes(currentMode)?captchaToken():undefined;
+      const verification=['signup','signin','reset'].includes(currentMode)?await captchaToken():undefined;
       if(currentMode==='consent'){
         const choice=window.VigilanteAuthUI?.read('signup');
         window.VigilanteMarketing?.expectChoice();
@@ -251,7 +283,7 @@
           window.VigilanteMarketing?.expectChoice();
           await recordAcceptance(true);await saveMarketing(choice);finish();
         }
-        else {message('¡Casi está! Te hemos enviado un correo: pulsa el enlace para confirmar tu cuenta. Revisa también el spam.');resend.hidden=false;}
+        else {message('¡Casi está! Te hemos enviado un correo: pulsa el enlace para confirmar tu cuenta. Revisa también el spam. Si ya tenías cuenta con ese correo no te llegará nada: pulsa «Entrar» o «Continuar con Google».');resend.hidden=false;}
         return;
       }
       const result=await client.auth.signInWithPassword({email:email.value.trim(),password:password.value,options:{captchaToken:verification}});
@@ -270,7 +302,8 @@
         : error.status===429 ? 'Demasiados intentos. Espera un minuto y vuelve a intentarlo.'
         : error.code==='email_not_confirmed' ? 'Confirma primero tu correo. Si no encuentras el mensaje, pide otro aquí abajo.'
         : error.message==='acceptance' ? 'Marca la casilla de las condiciones para continuar.'
-        : currentMode==='signin' ? 'No se pudo iniciar sesión. Comprueba el correo y la contraseña.'
+        : temporary(error)||error.message==='verification' ? 'No hemos podido conectar. Revisa la conexión y vuelve a intentarlo.'
+        : currentMode==='signin' ? 'El correo o la contraseña no coinciden. Si creaste la cuenta con Google, pulsa «Continuar con Google».'
         : 'No se pudo completar la operación. Inténtalo más tarde.',true);
     } finally {busy=false;submit.disabled=false;google.disabled=!config.googleEnabled;window.VigilanteCaptcha?.reset();}
   });
@@ -279,7 +312,7 @@
     await ready;if(!client||busy)return;
     busy=true;resend.disabled=true;
     try{
-      const result=await client.auth.resend({type:'signup',email:email.value.trim(),options:{emailRedirectTo:config.redirectTo,captchaToken:captchaToken()}});
+      const result=await client.auth.resend({type:'signup',email:email.value.trim(),options:{emailRedirectTo:config.redirectTo,captchaToken:await captchaToken()}});
       if(result.error)throw result.error;
       message('Si hay una verificación pendiente, recibirás un nuevo correo.');
     }catch(error){message(error.code==='captcha_required'?'Completa la comprobación de seguridad antes de reenviar el correo.':'No se pudo reenviar el correo. Espera un minuto e inténtalo de nuevo.',true);}
@@ -314,11 +347,14 @@
       client=sdk.createClient(config.url,config.publishableKey,{global:{fetch:authFetch},auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
       window.VigilanteMarketing?.init(client, verifiedUser);
       client.auth.onAuthStateChange((event,session)=>{
-        invalidate();
+        const id=session?.user?.id||null;
+        // Renewing the session of the same person must not discard a check in progress.
+        if(id&&id===sessionUser&&event!=='PASSWORD_RECOVERY')verifiedAt=0;else invalidate();
+        sessionUser=id;
         if(event==='PASSWORD_RECOVERY'){accepted=false;recovery=true;setTimeout(()=>open('recovery'),0);return;}
         if(event==='SIGNED_OUT'||!session){accepted=false;recovery=false;pending=null;render(null);return;}
         // Return before any async Auth operation, to avoid the SDK's internal lock.
-        if(event==='SIGNED_IN') setTimeout(async()=>{
+        if(event==='SIGNED_IN'||!user) setTimeout(async()=>{
           if(busy)return;
           await verifiedUser();
           await afterSignIn();
@@ -327,9 +363,10 @@
     }catch(_){client=null;notice('El acceso a cuentas no está disponible ahora mismo. Puedes seguir calculando tu nómina.');}
   })();
   document.addEventListener('visibilitychange',()=>{if(document.hidden)verifiedAt=0;});
+  window.addEventListener('online',()=>{if(unreachable&&!busy){retries=0;verifiedUser().then(afterSignIn);}});
   ready.then(async()=>{
     await verifiedUser();
-    if(location.hash.includes('error=')){open('signin');message('El enlace ha caducado o no es válido. Escribe tu correo y solicita uno nuevo.',true);resend.hidden=false;history.replaceState(null,'',location.pathname);}
+    if(location.hash.includes('error=')){open('signin');message('Este enlace ya se ha usado o ha caducado. Prueba a entrar con tu correo y tu contraseña. Si te falta confirmar la cuenta, pide otro correo aquí abajo.',true);resend.hidden=false;history.replaceState(null,'',location.pathname);}
     else if(location.hash==='#registro' && !user){history.replaceState(null,'',location.pathname);open('signup');}
     else await afterSignIn();
   });

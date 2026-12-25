@@ -9,7 +9,7 @@ async function setup(state={}){
   w.matchMedia=()=>({matches:false,addListener(){},addEventListener(){}});
   const calls=[];let callback;
   const auth={
-    getUser:async()=>{state.verifications=(state.verifications||0)+1;return state.networkError?Promise.reject(new Error('offline')):{data:{user:state.user||null},error:null};},
+    getUser:async()=>{state.verifications=(state.verifications||0)+1;if(state.renews){state.renews=false;callback('TOKEN_REFRESHED',{user:state.user});callback('INITIAL_SESSION',{user:state.user});await tick();}if(state.connectionLost)return {data:{user:null},error:{name:'AuthRetryableFetchError',status:0}};return state.networkError?Promise.reject(new Error('offline')):{data:{user:state.user||null},error:null};},
     onAuthStateChange:cb=>{callback=cb;},
     signUp:async data=>{calls.push(['signup',data]);return {data:{user:null,session:null},error:null};},
     signInWithPassword:async data=>{calls.push(['signin',data]);if(state.loginError)return {error:{code:'email_not_confirmed'}};state.user=member;callback('SIGNED_IN',{user:member});return {data:{user:member,session:{}},error:null};},
@@ -240,6 +240,52 @@ test('Recovery hides signup fields and updates password only after recovery even
 });
 test('Offline verification fails closed while payroll keeps working',async()=>{
  const x=await setup({networkError:true});try{x.fill('hTTotal','162');x.click('btnCalc');assert.notEqual(x.d.getElementById('r-neto').textContent,'—');x.click('tab-baja');await tick();assert.equal(x.d.getElementById('auth-dialog').open,true);assert.equal(x.d.getElementById('account-member').hidden,true);}finally{x.close();}
+});
+test('Coming back with an expired token recognises the member while the session renews itself',async()=>{
+ const x=await setup({user:member,accepted:true,renews:true});try{
+  await tick();await tick();
+  assert.equal(x.d.getElementById('account-title').textContent,'Mi cuenta');assert.equal(x.d.getElementById('account-guest').hidden,true);
+  assert.equal(x.w.VigilanteAuth.member,true);assert.equal(x.d.getElementById('auth-dialog').open,false);
+ }finally{x.close();}
+});
+test('Losing the connection keeps the member in the same view instead of logging out',async()=>{
+ const x=await setup({user:member,accepted:true});try{
+  x.emit('SIGNED_IN');await tick();x.click('tab-finiquito');await tick();
+  assert.equal(x.d.getElementById('view-finiquito').style.display,'block');
+  x.state.connectionLost=true;x.emit('SIGNED_IN');await tick();
+  assert.equal(x.w.VigilanteAuth.member,true);assert.equal(x.d.getElementById('view-finiquito').style.display,'block');
+  assert.equal(x.d.getElementById('auth-dialog').open,false);
+  x.state.connectionLost=false;x.state.user=null;x.emit('SIGNED_OUT');await tick();
+  assert.equal(x.w.VigilanteAuth.member,false);assert.equal(x.d.getElementById('view-nomina').style.display,'block');
+ }finally{x.close();}
+});
+test('A member without connection is told so, not asked to register, and recovers when it returns',async()=>{
+ const x=await setup({user:member,accepted:true,connectionLost:true});try{
+  x.click('tab-finiquito');await tick();
+  assert.equal(x.w.VigilanteAuth.member,false);assert.equal(x.d.getElementById('auth-dialog').open,false);
+  assert.match(x.d.getElementById('account-notice').textContent,/Revisa la conexión/);
+  x.state.connectionLost=false;x.w.dispatchEvent(new x.w.Event('online'));await tick();
+  assert.equal(x.w.VigilanteAuth.member,true);
+ }finally{x.close();}
+});
+test('Settlement warns about the deadline to challenge a dismissal, on screen and in the PDF notes',async()=>{
+ const x=await setup({user:member,accepted:true});try{
+  const notice=x.d.getElementById('f-aviso-plazo');let notes=null;
+  x.fill('f-inicio','2024-03-01');x.fill('f-fin','2026-10-05');x.fill('f-tipodespido','improcedente');x.w.calcFiniquitoRegistrado();
+  assert.equal(notice.hidden,false);assert.match(notice.textContent,/20 días hábiles/);
+  x.w.VigilantePDF={create:options=>{notes=options.notes;throw new Error('stop');}};
+  assert.throws(()=>x.w.construirPDF('finiquito'));assert.ok(Array.from(notes).includes(notice.textContent));
+  x.fill('f-tipodespido','voluntaria');x.w.calcFiniquitoRegistrado();assert.equal(notice.hidden,true);
+  assert.throws(()=>x.w.construirPDF('finiquito'));assert.equal(notes.length,1);
+ }finally{x.close();}
+});
+test('The owner is named only in the legal pages, which stay out of search results',()=>{
+ for(const file of fs.readdirSync(root).filter(name=>name.endsWith('.html'))){
+  const html=read(file),legal=['condiciones.html','privacidad.html'].includes(file);
+  assert.equal(/Carlos|Adán/.test(html),legal,file);
+  if(legal)assert.match(html,/name="robots" content="noindex/);
+  assert.doesNotMatch(html,/autónomo[.,]/,file);
+ }
 });
 test('Google uses the configured callback and only the google provider',async()=>{
  const x=await setup();try{x.d.querySelector('[data-auth-open="signin"]').click();x.click('auth-google');await tick();assert.equal(x.calls[0][0],'google');assert.equal(x.calls[0][1].provider,'google');assert.equal(x.calls[0][1].options.redirectTo,'http://localhost:4173/');}finally{x.close();}

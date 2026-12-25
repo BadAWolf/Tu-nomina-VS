@@ -97,6 +97,9 @@ Referencias: [Favicon en Google Search](https://developers.google.com/search/doc
 - `auth-ui.js` dibuja la ventana de la cuenta con dos pestañas, «Entrar» y «Crear cuenta». La contraseña se pide una vez, con un botón «Ver». «Reenviar el correo de verificación» solo aparece cuando hace falta. El botón de Google no lleva icono hasta tener el oficial.
 - El PDF del cuadrante lo dibuja `dibujarCuadrantePDF` (`calculator.js`): cada turno sale entero el día en que empieza, el día siguiente a una noche pone «Saliente» y «Días trabajados» cuenta los turnos. El reparto real de horas por día natural no cambia.
 - Colaborador en el PDF: no se imprime nada mientras no exista `window.VIGILANTE_PDF_SPONSOR = {name, phone, email, web, logo, qr}` (logo y QR como `data:image/png`). Siempre sale rotulado «Con la colaboración de».
+- Sesión: al renovarse sola no se descarta la comprobación en curso, y perder la conexión no cierra la sesión ni cambia de vista (`verifiedUser` en `auth.js`). Si no se puede comprobar la cuenta, se avisa y se reintenta en vez de pedir otra vez el registro.
+- Titular: el nombre solo aparece en condiciones y privacidad, que llevan `noindex`. El NIF y el domicilio, solo en condiciones. No añadirlo a guías, portada, contacto ni correos.
+- Finiquito: si el motivo no es la baja voluntaria, el resultado y el PDF avisan de los 20 días hábiles para reclamar.
 
 ## Comunidad y buscadores
 
