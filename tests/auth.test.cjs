@@ -46,10 +46,32 @@ async function setup(state={}){
   for (const dialog of d.querySelectorAll('dialog')) {dialog.showModal=function(){this.open=true;};dialog.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};}
   w.eval(read('marketing.js'));
   state.analytics=[];w.VigilanteAnalytics={track:(...args)=>state.analytics.push(args)};
-  w.eval(read('auth.js').replace("import('./vendor/supabase.js')","Promise.resolve(window.__sdk)"));
+  if(!state.sdkMissing)w.VigilanteSupabase=w.__sdk;
+  w.eval(read('auth.js'));
   await tick();
   return {w,d,state,calls,close:()=>w.close(),emit:event=>callback(event,{user:state.user}),click:id=>d.getElementById(id).click(),fill:(id,value)=>{d.getElementById(id).value=value;},submit:()=>d.getElementById('auth-form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}))};
 }
+test('No public script uses import() or modules: Chrome 159 blocks them under the strict policy',()=>{
+ for(const file of fs.readdirSync(root).filter(f=>f.endsWith('.js')))assert.doesNotMatch(read(file).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm,''),/\bimport\s*\(/,file);
+ for(const file of fs.readdirSync(root).filter(f=>f.endsWith('.html')))assert.doesNotMatch(read(file),/type="module"/,file);
+ const w=new JSDOM('',{runScripts:'outside-only',url:'https://example.test/'}).window;w.eval(read('vendor/supabase.iife.js')+';window.__made=typeof VigilanteSupabase.createClient');assert.equal(w.__made,'function');w.close();
+});
+test('Without the accounts file the buttons explain it instead of doing nothing',async()=>{
+ const x=await setup({sdkMissing:true});try{
+  const tag=x.d.querySelector('script[src^="vendor/supabase.iife.js"]');tag.dispatchEvent(new x.w.Event('error'));await tick();
+  const again=x.d.head.querySelector('script[src*="otra=1"]');assert.equal(again.integrity,tag.integrity);again.dispatchEvent(new x.w.Event('error'));await tick();
+  x.d.querySelector('[data-auth-open="signin"]').click();x.click('auth-google');await tick();
+  assert.match(x.d.getElementById('auth-status').textContent,/Recarga la página/);assert.equal(x.calls.length,0);
+ }finally{x.close();}
+});
+test('A second attempt at the accounts file is enough to sign in with Google',async()=>{
+ const x=await setup({sdkMissing:true});try{
+  x.d.querySelector('script[src^="vendor/supabase.iife.js"]').dispatchEvent(new x.w.Event('error'));await tick();
+  x.w.VigilanteSupabase=x.w.__sdk;x.d.head.querySelector('script[src*="otra=1"]').dispatchEvent(new x.w.Event('load'));await tick();
+  x.d.querySelector('[data-auth-open="signin"]').click();x.click('auth-google');await tick();
+  assert.equal(x.calls.filter(c=>c[0]==='google').length,1);
+ }finally{x.close();}
+});
 test('Guest can calculate repeatedly; PDF, finiquito and baja request registration',async()=>{
  const x=await setup();try{x.fill('hTTotal','162');x.click('btnCalc');assert.notEqual(x.d.getElementById('r-neto').textContent,'—');const first=x.d.getElementById('r-neto').textContent;
  x.fill('hTTotal','190');x.click('btnCalc');assert.notEqual(x.d.getElementById('r-neto').textContent,first);
