@@ -5,7 +5,7 @@
   const $ = id => document.getElementById(id);
   const dialog = $('auth-dialog'), form = $('auth-form'), status = $('auth-status');
   if (!config || !dialog || !form) return;
-  const email = $('auth-email'), password = $('auth-password'), confirm = $('auth-confirm');
+  const email = $('auth-email'), password = $('auth-password'), reveal = $('auth-reveal'), resend = $('auth-resend');
   const terms = $('auth-terms'), submit = $('auth-submit'), google = $('auth-google');
   const accountSection = $('account-section'), sectorResources = $('sector-resources');
   const legalVersion = '2026-09-15';
@@ -24,15 +24,22 @@
     finally{clearTimeout(timer);init.signal?.removeEventListener('abort',abort);}
   }
   const titles = {signup:'Crea tu cuenta gratis',signin:'Te damos la bienvenida',reset:'Recupera tu contraseña',recovery:'Elige una contraseña nueva',consent:'Último paso'};
-  const buttons = {signup:'Crear cuenta gratis',signin:'Iniciar sesión',reset:'Enviar enlace de recuperación',recovery:'Guardar contraseña',consent:'Activar mi cuenta'};
+  const buttons = {signup:'Crear mi cuenta',signin:'Entrar',reset:'Enviar enlace de recuperación',recovery:'Guardar contraseña',consent:'Activar mi cuenta'};
   const intros = {
-    signup:'Calcula la baja y el finiquito, añade vacaciones, descarga tus PDF y accede a las guías del sector.',
-    signin:'Entra con tu cuenta para usar todas las herramientas.',
+    signup:'Para descargar el PDF, añadir vacaciones, calcular la baja y el finiquito y leer las guías.',
+    signin:'Entra para usar todas tus herramientas.',
     reset:'Te enviaremos un enlace para elegir una nueva contraseña.',
     recovery:'Usa al menos 12 caracteres y una contraseña que no utilices en otras webs.',
     consent:'Acepta las condiciones para activar tu cuenta. Si quieres, elige también qué correos recibir.'
   };
   function message(text, error) { status.textContent = text; status.dataset.error = String(Boolean(error)); }
+  // One field and a «Ver» button replace typing the password twice.
+  function showPasswordText(visible) {
+    password.type = visible ? 'text' : 'password';
+    reveal.textContent = visible ? 'Ocultar' : 'Ver';
+    reveal.setAttribute('aria-label', visible ? 'Ocultar la contraseña' : 'Ver la contraseña');
+    reveal.setAttribute('aria-pressed', String(visible));
+  }
   function notice(text) {
     const box = $('account-notice');
     if (box) box.textContent = text;
@@ -58,9 +65,12 @@
         else if (accountSection.nextElementSibling !== sectorResources) accountSection.after(sectorResources);
       }
     }
-    if ($('account-title')) $('account-title').textContent = member ? 'Tu cuenta está activa' : 'Has iniciado sesión';
-    if ($('account-benefits')) $('account-benefits').textContent = member ? 'Ya puedes calcular la baja y el finiquito, añadir vacaciones, descargar tus PDF y leer las guías del sector.'
-      : recovery ? 'Completa el cambio de contraseña para continuar.' : 'Acepta las condiciones para activar tu cuenta. También puedes cerrar la sesión.';
+    if ($('account-title')) $('account-title').textContent = member ? 'Mi cuenta' : 'Has iniciado sesión';
+    if ($('account-avatar')) $('account-avatar').textContent = user?.email ? user.email[0].toUpperCase() : '';
+    if ($('account-links')) $('account-links').hidden = !member;
+    if ($('account-activate')) $('account-activate').hidden = member || recovery;
+    if ($('account-benefits')) $('account-benefits').hidden = member;
+    if ($('account-benefits')) $('account-benefits').textContent = recovery ? 'Completa el cambio de contraseña para continuar.' : 'Acepta las condiciones para activar tu cuenta. También puedes cerrar la sesión.';
     if ($('account-email')) $('account-email').textContent = user ? user.email : '';
     window.VigilanteMarketing?.setUser(recovery ? null : user, member);
     window.actualizarAccesoVacaciones?.(member);
@@ -79,14 +89,13 @@
     $('auth-intro').textContent = intros[mode];
     const showEmail = ['signup','signin','reset'].includes(mode);
     const showPassword = ['signup','signin','recovery'].includes(mode);
-    const showConfirm = ['signup','recovery'].includes(mode);
     const showMarketing = ['signup','consent'].includes(mode);
     $('auth-email-field').hidden = !showEmail; email.disabled = !showEmail;
     $('auth-password-field').hidden = !showPassword; password.disabled = !showPassword;
     password.minLength = mode === 'signin' ? 1 : 12;
     password.autocomplete = mode === 'signin' ? 'current-password' : 'new-password';
     $('auth-password-hint').hidden = mode === 'signin';
-    $('auth-confirm-field').hidden = !showConfirm; confirm.disabled = !showConfirm;
+    $('auth-forgot').hidden = mode !== 'signin';
     $('auth-marketing-step').hidden = !showMarketing;
     $('signup-fields').disabled = !showMarketing;
     if (showMarketing) window.VigilanteAuthUI?.fill('signup', mode === 'consent' ? readPending() : null);
@@ -94,11 +103,12 @@
     terms.disabled = !showMarketing; terms.checked = false;
     if(mode === 'signup') window.VigilanteAnalytics?.track('sign_up_start');
     $('auth-provider-options').hidden = !['signup','signin'].includes(mode);
-    $('auth-switches').hidden = !['signup','signin','reset'].includes(mode);
-    $('auth-switches').querySelectorAll('[data-auth-open]').forEach(link => { link.hidden = link.dataset.authOpen === mode; });
-    $('auth-resend').hidden = mode !== 'signin';
+    $('auth-tabs').hidden = !['signup','signin','reset'].includes(mode);
+    $('auth-tabs').querySelectorAll('[data-auth-open]').forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.authOpen === mode)));
+    // Only offered when a verification email is actually pending.
+    resend.hidden = true;
     submit.textContent = buttons[mode];
-    password.value = ''; confirm.value = ''; confirm.setCustomValidity('');
+    password.value = ''; showPasswordText(false);
     message('');
     if (!dialog.open) dialog.showModal();
     window.VigilanteCaptcha?.show(mode);
@@ -185,18 +195,25 @@
     event.preventDefault();
     open(trigger.dataset.authOpen);
   });
+  // Shortcuts in the account card: open the settlement or sick leave calculator.
+  $('account-links')?.addEventListener('click', event => {
+    const link = event.target.closest('[data-account-tab]');
+    if (!link) return;
+    $('tab-'+link.dataset.accountTab)?.click();
+    document.querySelector('.tab-selector')?.scrollIntoView();
+  });
   $('auth-close').addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('close',()=>{pending=null;password.value='';confirm.value='';window.VigilanteCaptcha?.close();});
-  confirm.addEventListener('input',()=>confirm.setCustomValidity(''));
-  password.addEventListener('input',()=>confirm.setCustomValidity(''));
+  dialog.addEventListener('close',()=>{pending=null;password.value='';showPasswordText(false);window.VigilanteCaptcha?.close();});
+  reveal.addEventListener('click',()=>{showPasswordText(password.type==='password');password.focus();});
   form.addEventListener('submit',async event=>{
     event.preventDefault();
     if(busy)return;
-    if(!confirm.disabled) confirm.setCustomValidity(password.value===confirm.value?'':'Las contraseñas no coinciden.');
     if(!form.reportValidity()) return;
     await ready;
     if(busy)return;
     if(!client){message('No se puede conectar al registro. Puedes seguir calculando tu nómina.',true);return;}
+    // Browsers save a password only from a password field.
+    showPasswordText(false);
     busy=true;submit.disabled=true; google.disabled=true; message('Un momento…');
     const currentMode=mode;
     try {
@@ -218,7 +235,7 @@
       if(currentMode==='recovery'){
         const result=await client.auth.updateUser({password:password.value});
         if(result.error) throw result.error;
-        recovery=false; password.value='';confirm.value='';
+        recovery=false; password.value='';
         await verifiedUser(true); busy=false;
         if(accepted) finish('Contraseña actualizada.'); else open('consent');
         return;
@@ -228,13 +245,13 @@
         const data={nv_signup:{terms:legalVersion,own:Boolean(choice.own),partners:Boolean(choice.partners),personalize:Boolean(choice.personalize),province:choice.province||null}};
         const result=await client.auth.signUp({email:email.value.trim(),password:password.value,options:{emailRedirectTo:config.redirectTo,captchaToken:verification,data}});
         if(result.error) throw result.error;
-        password.value='';confirm.value='';
+        password.value='';
         if(result.data.session){
           await verifiedUser(true);
           window.VigilanteMarketing?.expectChoice();
           await recordAcceptance(true);await saveMarketing(choice);finish();
         }
-        else message('¡Casi está! Te hemos enviado un correo: pulsa el enlace para confirmar tu cuenta. Revisa también el spam.');
+        else {message('¡Casi está! Te hemos enviado un correo: pulsa el enlace para confirmar tu cuenta. Revisa también el spam.');resend.hidden=false;}
         return;
       }
       const result=await client.auth.signInWithPassword({email:email.value.trim(),password:password.value,options:{captchaToken:verification}});
@@ -247,25 +264,26 @@
       else if(!(await completeEmailSignup())) open('consent');
     } catch(error){
       window.VigilanteMarketing?.releaseChoice();
+      if(error.code==='email_not_confirmed')resend.hidden=false;
       message(error.code==='captcha_required' ? 'Completa la comprobación de seguridad antes de continuar.'
         : error.code==='captcha_failed' ? 'La comprobación de seguridad no es válida. Reinténtalo.'
         : error.status===429 ? 'Demasiados intentos. Espera un minuto y vuelve a intentarlo.'
-        : error.code==='email_not_confirmed' ? 'Confirma primero tu correo. Puedes solicitar otro mensaje de verificación.'
+        : error.code==='email_not_confirmed' ? 'Confirma primero tu correo. Si no encuentras el mensaje, pide otro aquí abajo.'
         : error.message==='acceptance' ? 'Marca la casilla de las condiciones para continuar.'
         : currentMode==='signin' ? 'No se pudo iniciar sesión. Comprueba el correo y la contraseña.'
         : 'No se pudo completar la operación. Inténtalo más tarde.',true);
     } finally {busy=false;submit.disabled=false;google.disabled=!config.googleEnabled;window.VigilanteCaptcha?.reset();}
   });
-  $('auth-resend').addEventListener('click',async()=>{
+  resend.addEventListener('click',async()=>{
     if(!email.reportValidity()||busy)return;
     await ready;if(!client||busy)return;
-    busy=true;$('auth-resend').disabled=true;
+    busy=true;resend.disabled=true;
     try{
       const result=await client.auth.resend({type:'signup',email:email.value.trim(),options:{emailRedirectTo:config.redirectTo,captchaToken:captchaToken()}});
       if(result.error)throw result.error;
       message('Si hay una verificación pendiente, recibirás un nuevo correo.');
     }catch(error){message(error.code==='captcha_required'?'Completa la comprobación de seguridad antes de reenviar el correo.':'No se pudo reenviar el correo. Espera un minuto e inténtalo de nuevo.',true);}
-    finally{busy=false;$('auth-resend').disabled=false;window.VigilanteCaptcha?.reset();}
+    finally{busy=false;resend.disabled=false;window.VigilanteCaptcha?.reset();}
   });
   google.disabled=!config.googleEnabled;
   $('auth-google-note').hidden=Boolean(config.googleEnabled);
@@ -311,7 +329,7 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)verifiedAt=0;});
   ready.then(async()=>{
     await verifiedUser();
-    if(location.hash.includes('error=')){open('signin');message('El enlace ha caducado o no es válido. Solicita uno nuevo.',true);history.replaceState(null,'',location.pathname);}
+    if(location.hash.includes('error=')){open('signin');message('El enlace ha caducado o no es válido. Escribe tu correo y solicita uno nuevo.',true);resend.hidden=false;history.replaceState(null,'',location.pathname);}
     else if(location.hash==='#registro' && !user){history.replaceState(null,'',location.pathname);open('signup');}
     else await afterSignIn();
   });

@@ -447,7 +447,7 @@ test('Las plantillas y los mismos horarios introducidos a mano producen la misma
       manual.button('#dlg-guardar').click();
     }
     assert.deepEqual(quick.totals(),manual.totals());
-    const {jsPDF}=require('jspdf'),results=[];
+    const {jsPDF}=require('jspdf'),results=[],importe=v=>v.replace(/^\+/,'').replace(/(\d)(?=\d{3},\d{2} €)/,'$1.');
     for(const x of [quick,manual]){
       const printed=[];
       x.w.jspdf={jsPDF:function(options){
@@ -461,9 +461,9 @@ test('Las plantillas y los mismos horarios introducidos a mano producen la misma
       const pdf=x.w.construirPDF('nomina');
       assert.equal(pdf.getNumberOfPages(),1);
       assert.equal(Buffer.from(pdf.output('arraybuffer')).subarray(0,5).toString(),'%PDF-');
-      for(const row of x.w.leerResultado('resultado').flatMap(block=>block.filas))assert.ok(printed.includes(row.v),'PDF conserva importe '+row.v);
-      assert.ok(printed.includes(x.d.getElementById('r-neto').textContent));
-      for(const hour of ['07:00','19:00','06:00','10:00','18:00','22:00'])assert.ok(printed.some(value=>value.includes(hour)),'PDF conserva hora '+hour);
+      for(const row of x.w.leerResultado('resultado').flatMap(block=>block.filas))assert.ok(printed.includes(importe(row.v)),'PDF conserva importe '+row.v);
+      assert.ok(printed.includes(importe(x.d.getElementById('r-neto').textContent)));
+      for(const hour of ['7 a 19 h','6 a 10 h','18 a 22 h'])assert.ok(printed.some(value=>value.includes(hour)),'PDF conserva hora '+hour);
       results.push(plain(x.w.ctxPDF.nomina));
     }
     assert.deepEqual(results[0],results[1]);

@@ -91,6 +91,13 @@ La web no puede sustituir directamente la imagen guardada por el sistema de un v
 
 Referencias: [Favicon en Google Search](https://developers.google.com/search/docs/appearance/favicon-in-search), [actualización de manifiestos en Chrome](https://web.dev/articles/manifest-updates).
 
+## Identidad, cuenta y PDF
+
+- La barra verde, la portada con el escudo (`escudo.svg`) y la escala de letra están al final de `brand.css` y valen para todas las páginas. Guías y páginas informativas usan solo cuatro tamaños de letra.
+- `auth-ui.js` dibuja la ventana de la cuenta con dos pestañas, «Entrar» y «Crear cuenta». La contraseña se pide una vez, con un botón «Ver». «Reenviar el correo de verificación» solo aparece cuando hace falta. El botón de Google no lleva icono hasta tener el oficial.
+- El PDF del cuadrante lo dibuja `dibujarCuadrantePDF` (`calculator.js`): cada turno sale entero el día en que empieza, el día siguiente a una noche pone «Saliente» y «Días trabajados» cuenta los turnos. El reparto real de horas por día natural no cambia.
+- Colaborador en el PDF: no se imprime nada mientras no exista `window.VIGILANTE_PDF_SPONSOR = {name, phone, email, web, logo, qr}` (logo y QR como `data:image/png`). Siempre sale rotulado «Con la colaboración de».
+
 ## Comunidad y buscadores
 
 - La comunidad de WhatsApp es abierta: `community.js` pide la invitación a `community_links` al pulsar el botón, con la clave publicable de `auth-config.js` y sin cuenta, y solo abre enlaces `https://chat.whatsapp.com/…`. La página de la comunidad no carga el sistema de cuentas ni muestra el bloque de registro. La invitación nunca está en el HTML ni en Git (`admin/community-access.sql`, comprobado por `tests/community-rls.sql`). Para frenar el spam, conviene activar en el grupo de WhatsApp la aprobación de nuevos participantes.

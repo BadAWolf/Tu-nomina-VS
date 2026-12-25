@@ -120,7 +120,7 @@ function construirPDF(tipo){
     baja:{title:'Tu prestación por baja (IT)',cont:'resultado-baja',netoId:'br-neto',netLabel:'NETO DE LA BAJA',archivo:'baja-it'}
   }[tipo];
   if(!cfg||!ctxPDF[tipo]){alert('Primero pulsa el botón de calcular.');return;}
-  var doc=window.VigilantePDF.create({title:cfg.title,date:hoyLargo(),data:ctxPDF[tipo],netLabel:cfg.netLabel,
+  var doc=window.VigilantePDF.create({sponsor:window.VIGILANTE_PDF_SPONSOR||null,title:cfg.title,date:hoyLargo(),data:ctxPDF[tipo],netLabel:cfg.netLabel,
     net:document.getElementById(cfg.netoId).textContent,
     monthly:null,
     auxiliar:ctxPDF[tipo]["Convenio"]==='Servicios auxiliares · 2026',
@@ -134,138 +134,101 @@ function construirPDF(tipo){
 }
 
 /* Dibuja el cuadrante del mes en la mitad superior de la hoja */
+/* Cuadrante del PDF: calendario de casillas casi cuadradas a la izquierda y resumen del mes a la derecha. */
 function dibujarCuadrantePDF(doc, y, MG, ancho, W, anio, mes, C){
   var t=totalesMes(anio,mes);
-  var cw=ancho/7;
+  /* Mismos colores que los botones de turno de la web: [fondo, texto] */
+  var TONOS={morning:[[243,203,92],[80,58,8]],afternoon:[[38,115,81],[255,255,255]],night:[[62,72,137],[255,255,255]],
+    day12:[[201,232,225],[24,91,78]],night12:[[41,57,84],[255,255,255]],split:[[123,75,160],[255,255,255]],
+    custom:[[185,212,180],[33,62,51]],vac:[[214,232,248],[36,84,128]]};
+  var ROJO=[176,52,42];
+  function f(size,weight,color){doc.setFont('helvetica',weight);doc.setFontSize(size);doc.setTextColor(color[0],color[1],color[2]);}
+  function hora(s){return Number(s.slice(0,2))+(s.slice(3)==='00'?'':s.slice(2));}
+  function tramoTxt(tr){return hora(tr.i)+' a '+hora(tr.f==='00:00'?'24:00':tr.f)+(tr.i.slice(3)==='00'&&tr.f.slice(3)==='00'?' h':'');}
+  var hh=function(n){return String(Math.round(n*100)/100).replace('.',',')+' h';};
+  function dur(tramos){var m=0;tramos.forEach(function(x){var a=x.i.split(':'),b=x.f.split(':');m+=((b[0]*60+ +b[1])-(a[0]*60+ +a[1])+1440)%1440;});return m/60;}
 
-  var primeroTmp=new Date(anio,mes,1);
-  var offset=(primeroTmp.getDay()+6)%7;
-  var ultimo=new Date(anio,mes+1,0).getDate();
-  var filasMes=Math.ceil((offset+ultimo)/7);
-  var ch=(filasMes>=6)?14.4:17.2;
+  /* Mes a la derecha del título */
+  f(12,'bold',C.ORO);doc.text(MESES_ES[mes]+' de '+anio,W-MG,y-7,{align:'right'});
+  y-=1.4;
 
-  /* Título del mes */
-  doc.setTextColor(C.ORO[0],C.ORO[1],C.ORO[2]);
-  doc.setFont("helvetica","bold"); doc.setFontSize(10);
-  doc.text(MESES_ES[mes].toUpperCase()+" "+anio, W/2, y, {align:"center"});
-  y+=4.5;
+  var offset=(new Date(anio,mes,1).getDay()+6)%7,ultimo=new Date(anio,mes+1,0).getDate();
+  var filas=Math.ceil((offset+ultimo)/7),gap=1.1;
+  var panel=49,hueco=9,cw=(ancho-panel-hueco-gap*6)/7,ch=filas>=6?14.9:16;
+  var top=y,tipos={},orden=[],turnos=0;
 
-  /* Cabecera de días */
-  var DOW=["LUNES","MARTES","MIERCOLES","JUEVES","VIERNES","SABADO","DOMINGO"];
-  for(var i=0;i<7;i++){
-    var esFS=(i>=5);
-    doc.setFillColor.apply(doc,esFS?C.ORObg:C.SURF);
-    doc.setDrawColor(C.LIN[0],C.LIN[1],C.LIN[2]); doc.setLineWidth(0.25);
-    doc.rect(MG+cw*i, y, cw, 6, "FD");
-    doc.setFont("helvetica","bold"); doc.setFontSize(6.2);
-    doc.setTextColor(esFS?C.ORO[0]:C.MUT[0], esFS?C.ORO[1]:C.MUT[1], esFS?C.ORO[2]:C.MUT[2]);
-    doc.text(DOW[i], MG+cw*i+cw/2, y+4, {align:"center"});
-  }
-  y+=6;
-
-  var col=offset, fila=0;
-  for(var v=0; v<offset; v++){
-    doc.setFillColor(255,255,255);
-    doc.setDrawColor(240,238,234); doc.setLineWidth(0.15);
-    doc.rect(MG+cw*v, y, cw, ch, "FD");
-  }
-
-  for(var d=1; d<=ultimo; d++){
-    var x=MG+cw*col, yy=y+ch*fila;
-    var fecha=new Date(anio,mes,d);
-    var r=resumenDia(anio,mes,d);
-    var plus=diaConPlus(fecha);
-
-    var shift=window.VigilanteShifts?window.VigilanteShifts.metadata(anio,mes,d):null;
-    if(shift){ doc.setFillColor.apply(doc,shift.pdf); }
-    else if(r&&r.tipo==="trab"){ doc.setFillColor(237,247,239); }
-    else if(r&&r.tipo==="vac"){ doc.setFillColor(238,244,252); }
-    else if(plus){ doc.setFillColor.apply(doc,C.ORObg); }
-    else { doc.setFillColor.apply(doc,C.SURF); }
-    doc.setDrawColor(C.LIN[0],C.LIN[1],C.LIN[2]); doc.setLineWidth(0.25);
-    doc.rect(x, yy, cw, ch, "FD");
-
-    doc.setFont("helvetica","bold"); doc.setFontSize(7.6);
-    doc.setTextColor(plus?C.ORO[0]:C.MUT[0], plus?C.ORO[1]:C.MUT[1], plus?C.ORO[2]:C.MUT[2]);
-    doc.text(String(d), x+2, yy+4.6);
-    if(plus){
-      doc.setFillColor(165,55,43);doc.roundedRect(x+6,yy+1.7,2.7,3.5,.4,.4,'F');
-      doc.setTextColor(255,255,255);doc.setFontSize(5.5);doc.text('F',x+7.35,yy+4.3,{align:'center'});
-    }
-    if(shift&&r&&r.tipo==='trab'){
-      doc.setFontSize(6);doc.setTextColor.apply(doc,C.TXT2);
-      doc.text(shift.code.replace('↳ ','').replace('↳','Cont.'),x+cw/2,yy+4.6,{align:'center'});
-    }
-
-    if(r&&r.tipo==="trab"){
-      doc.setFont("helvetica","normal"); doc.setFontSize(6.4);
-      doc.setTextColor(C.VER[0],C.VER[1],C.VER[2]);
-      var lineas=r.lineas,segmentos=tramosDelDia(anio,mes,d);
-      if(segmentos.length===2){
-        var horaPDF=function(fecha){return +fecha===+new Date(anio,mes,d+1)?'24:00':String(fecha.getHours()).padStart(2,'0')+':'+String(fecha.getMinutes()).padStart(2,'0');};
-        lineas=segmentos.map(function(tr){return horaPDF(tr.ini)+'-'+horaPDF(tr.fin);});
-      }
-      if(lineas.length===2){
-        doc.text(lineas[0], x+cw/2, yy+8.6, {align:"center"});
-        doc.text(lineas[1], x+cw/2, yy+12.4, {align:"center"});
-      } else {
-        doc.text(lineas[0], x+cw/2, yy+10.4, {align:"center"});
-      }
-      doc.setFont("helvetica","bold"); doc.setFontSize(6.4);
-      doc.setTextColor(C.TXT2[0],C.TXT2[1],C.TXT2[2]);
-      doc.text(String(r.horas).replace(".",",")+" h", x+cw-2, yy+4.6, {align:"right"});
-    } else if(r&&r.tipo==="vac"){
-      doc.setFont("helvetica","bold"); doc.setFontSize(7.4);
-      doc.setTextColor(C.AZU[0],C.AZU[1],C.AZU[2]);
-      doc.text("VACAC.", x+cw/2, yy+ch/2+2.4, {align:"center"});
-    } else if(r&&r.tipo==='libre'){
-      doc.setFont('helvetica','normal');doc.setFontSize(7);
-      doc.setTextColor.apply(doc,C.MUT);doc.text('LIBRE',x+cw/2,yy+ch/2+2.4,{align:'center'});
-    }
-
-    col++;
-    if(col>6){col=0;fila++;}
-  }
-  if(col>0){
-    for(var w=col; w<7; w++){
-      doc.setFillColor(255,255,255);
-      doc.setDrawColor(240,238,234); doc.setLineWidth(0.15);
-      doc.rect(MG+cw*w, y+ch*fila, cw, ch, "FD");
-    }
-    fila++;
-  }
-  y += ch*fila + 4.5;
-  doc.setFont('helvetica','normal');doc.setFontSize(6);
-  doc.setTextColor(C.MUT[0],C.MUT[1],C.MUT[2]);
-  doc.text('Horas por día natural. Un tramo desde las 00:00 puede continuar el turno del día anterior.',MG,y-1.5);
-
-  /* Franja resumen del mes */
-  var hh=function(n){ return String(Math.round(n*100)/100).replace(".",",")+" h"; };
-  doc.setFillColor(C.SURF[0],C.SURF[1],C.SURF[2]);
-  doc.setDrawColor(C.LIN[0],C.LIN[1],C.LIN[2]); doc.setLineWidth(0.35);
-  doc.roundedRect(MG,y,ancho,19,2.5,2.5,"FD");
-  var items=[
-    ["Días con horas", String(t.diasTrab)+(t.diasTrab===1?" día":" días"), false],
-    ["Libres", String(t.diasLibres)+(t.diasLibres===1?" día":" días"), false],
-    ["Vacaciones", String(t.diasVac)+(t.diasVac===1?" día":" días"), false],
-    ["Nocturnas", hh(t.noct), false],
-    ["Finde / festivo", hh(t.plus), false],
-    ["TOTAL", hh(t.horas), true]
-  ];
-  var celda=ancho/items.length;
-  items.forEach(function(it,i){
-    if(i>0){
-      doc.setDrawColor(C.LIN[0],C.LIN[1],C.LIN[2]); doc.setLineWidth(0.2);
-      doc.line(MG+celda*i, y+3, MG+celda*i, y+16);
-    }
-    doc.setFont("helvetica","normal"); doc.setFontSize(6.4);
-    doc.setTextColor(C.MUT[0],C.MUT[1],C.MUT[2]);
-    doc.text(it[0], MG+celda*i+celda/2, y+6.4, {align:"center"});
-    doc.setFont("helvetica","bold"); doc.setFontSize(it[2]?11.5:9);
-    doc.setTextColor(it[2]?C.ORO[0]:C.TXT[0], it[2]?C.ORO[1]:C.TXT[1], it[2]?C.ORO[2]:C.TXT[2]);
-    doc.text(it[1], MG+celda*i+celda/2, y+14.2, {align:"center"});
+  ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].forEach(function(n,i){
+    f(8,'bold',i>4?ROJO:C.MUT);doc.text(n,MG+i*(cw+gap)+cw/2,y+2.6,{align:'center'});
   });
-  return y+19+7;
+  y+=5;
+
+  for(var d=1;d<=ultimo;d++){
+    var pos=offset+d-1,x=MG+(pos%7)*(cw+gap),yy=y+Math.floor(pos/7)*(ch+gap);
+    var plus=diaConPlus(new Date(anio,mes,d)),dd=datosDia(anio,mes,d);
+    var meta=window.VigilanteShifts?window.VigilanteShifts.metadata(anio,mes,d):null;
+    var propio=!!(dd&&dd.tramos&&dd.tramos.length),tono=null;
+    if(propio)tono=TONOS[meta&&TONOS[meta.tone]?meta.tone:'custom'];
+    else if(dd&&dd.vac)tono=TONOS.vac;
+
+    if(tono){doc.setFillColor.apply(doc,tono[0]);doc.roundedRect(x,yy,cw,ch,1.6,1.6,'F');}
+    else{
+      if(plus){doc.setFillColor(252,243,240);doc.setDrawColor(240,214,208);}else{doc.setFillColor(250,251,249);doc.setDrawColor.apply(doc,C.LIN);}
+      doc.setLineWidth(.25);doc.roundedRect(x,yy,cw,ch,1.6,1.6,'FD');
+    }
+    /* Número: en rojo si lleva plus de fin de semana o festivo, como en un calendario de pared */
+    if(tono){doc.setFillColor(255,255,255);doc.roundedRect(x+1,yy+1,5.4,4.3,1,1,'F');}
+    f(8.2,'bold',plus?ROJO:tono?C.TXT:C.MUT);doc.text(String(d),x+3.7,yy+4.15,{align:'center'});
+
+    var cx=x+cw/2;
+    if(propio){
+      turnos++;
+      var id=meta?meta.tone:'custom',codigo=meta&&id!=='custom'?meta.code:hh(dur(dd.tramos));
+      var firma=id==='custom'||id==='split'?id:id+dd.tramos.map(tramoTxt).join();
+      if(!tipos[firma]){tipos[firma]={n:0,codigo:id==='custom'?'···':meta.code,tono:tono,nombre:id==='custom'?'Otros turnos':id==='split'?'Partido':meta.name.split(' · ')[0],horario:id==='custom'||id==='split'?'':dd.tramos.map(tramoTxt).join(' y ')};orden.push(firma);}
+      tipos[firma].n++;
+      if(dd.tramos.length===1){
+        f(11,'bold',tono[1]);doc.text(codigo,cx,yy+ch*.65,{align:'center'});
+        f(7,'normal',tono[1]);doc.text(tramoTxt(dd.tramos[0]),cx,yy+ch*.87,{align:'center'});
+      }else{
+        f(7.5,'bold',tono[1]);doc.text(codigo,x+cw-1.6,yy+4.1,{align:'right'});
+        f(7,'normal',tono[1]);
+        if(dd.tramos.length===2)dd.tramos.forEach(function(tr,i){doc.text(tramoTxt(tr),cx,yy+ch*(.62+.24*i),{align:'center'});});
+        else doc.text(dd.tramos.length+' tramos',cx,yy+ch*.75,{align:'center'});
+      }
+    }else if(dd&&dd.vac){f(7,'bold',tono[1]);doc.text('Vacaciones',cx,yy+ch*.75,{align:'center'});}
+    else if(dd&&dd.libre){f(7,'normal',C.MUT);doc.text('Libre',cx,yy+ch*.75,{align:'center'});}
+    else if(meta&&meta.continuation){f(6.8,'normal',C.MUT);doc.text('Saliente',cx,yy+ch*.75,{align:'center'});}
+  }
+  var fin=y+filas*(ch+gap)-gap;
+
+  /* Panel del mes, a la derecha */
+  var px=MG+ancho-panel,py=top;
+  doc.setFillColor.apply(doc,C.ORObg);doc.roundedRect(px,py,panel,19,2.5,2.5,'F');
+  f(23,'bold',C.ORO);doc.text(hh(t.horas),px+panel/2,py+10.2,{align:'center'});
+  f(8.5,'normal',C.TXT2);doc.text(t.diasVac?'trabajo y vacaciones':'trabajadas este mes',px+panel/2,py+15.4,{align:'center'});
+  py+=25;
+  var datos=[['Días trabajados',String(turnos)],['Horas de noche',hh(t.noct)],['Finde y festivo',hh(t.plus)]];
+  if(t.diasVac)datos.push(['Vacaciones',t.diasVac+(t.diasVac===1?' día':' días')]);
+  datos.forEach(function(it){
+    f(9,'normal',C.TXT2);doc.text(it[0],px,py);f(9,'bold',C.TXT);doc.text(it[1],px+panel,py,{align:'right'});
+    doc.setDrawColor.apply(doc,C.LIN);doc.setLineWidth(.25);doc.line(px,py+1.9,px+panel,py+1.9);py+=6;
+  });
+  if(orden.length){
+    py+=3;f(9.5,'bold',C.ORO);doc.text('Tus turnos',px,py);py+=2.6;
+    var libre=fin-py,alto=Math.min(9,libre/orden.length);
+    orden.forEach(function(k){
+      var q=tipos[k],h=Math.min(6.6,alto-1);
+      doc.setFillColor.apply(doc,q.tono[0]);doc.roundedRect(px,py,10,h,1.2,1.2,'F');
+      f(8,'bold',q.tono[1]);doc.text(q.codigo,px+5,py+h/2+1,{align:'center'});
+      f(8.5,'bold',C.TXT);doc.text(q.nombre,px+12.5,py+h/2+(q.horario&&h>5?-.3:1));
+      if(q.horario&&h>5){f(7,'normal',C.MUT);doc.text(q.horario,px+12.5,py+h/2+2.7);}
+      f(9,'bold',C.TXT);doc.text('× '+q.n,px+panel,py+h/2+1,{align:'right'});
+      py+=alto;
+    });
+  }
+  f(7,'normal',C.MUT);
+  doc.text('En rojo, días con plus de fin de semana o festivo. Cada turno sale el día en que empieza.',MG,fin+4.2);
+  return fin+13;
 }
 
 /* Comparte el PDF por el panel nativo del móvil (WhatsApp, Mail, Guardar...)
