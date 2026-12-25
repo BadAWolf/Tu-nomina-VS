@@ -279,12 +279,12 @@ test('Settlement warns about the deadline to challenge a dismissal, on screen an
   assert.throws(()=>x.w.construirPDF('finiquito'));assert.equal(notes.length,1);
  }finally{x.close();}
 });
-test('The owner is named only in the legal pages, which stay out of search results',()=>{
+test('The owner is named only in the privacy policy, and the site publishes no tax number or home address',()=>{
  for(const file of fs.readdirSync(root).filter(name=>name.endsWith('.html'))){
-  const html=read(file),legal=['condiciones.html','privacidad.html'].includes(file);
+  const html=read(file),legal=file==='privacidad.html';
   assert.equal(/Carlos|Adán/.test(html),legal,file);
-  if(legal)assert.match(html,/name="robots" content="noindex/);
-  assert.doesNotMatch(html,/autónomo[.,]/,file);
+  if(['condiciones.html','privacidad.html'].includes(file))assert.match(html,/name="robots" content="noindex/);
+  assert.doesNotMatch(html,/autónomo[.,]/,file);assert.doesNotMatch(html,/\bNIF\b|Domicilio:|domicilio profesional/,file);
  }
 });
 test('Google uses the configured callback and only the google provider',async()=>{
