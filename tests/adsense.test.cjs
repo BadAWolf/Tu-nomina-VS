@@ -113,7 +113,7 @@ test('Calculator ad placements stay outside result, PDF, account and medical sec
   for(const id of ['resultado','view-baja','view-finiquito','account-section'])assert.equal(d.getElementById(id).querySelector('[data-ad-placement]'),null);
   assert.doesNotMatch(read('auth-ui.js'),/data-ad-placement/,'Account dialogs never contain advertising');
   assert.equal(d.querySelector('.ads-placeholder'),null);
-  assert.equal(d.querySelector('script[src="vendor/supabase.js"]').type,'module');
+  assert.equal(d.querySelector('script[src^="vendor/supabase.iife.js"]').defer,true);
   assert.deepEqual([...d.querySelectorAll('[data-ad-slot]')].map(a=>a.dataset.adSlot),['5002757616','1332684927']);
  }finally{w.close();}
 });

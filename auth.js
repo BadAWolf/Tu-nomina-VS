@@ -263,7 +263,7 @@
     if(!form.reportValidity()) return;
     await ready;
     if(busy)return;
-    if(!client){message('No se puede conectar al registro. Puedes seguir calculando tu nómina.',true);return;}
+    if(!client){message('No se ha podido cargar el acceso a las cuentas. Recarga la página y vuelve a intentarlo.',true);return;}
     // Browsers save a password only from a password field.
     showPasswordText(false);
     busy=true;submit.disabled=true; google.disabled=true; message('Un momento…');
@@ -344,7 +344,9 @@
   function restoreGoogle(){google.textContent=googleLabel;google.disabled=!config.googleEnabled;}
   window.addEventListener('pageshow',event=>{if(event.persisted)restoreGoogle();});
   google.addEventListener('click',async()=>{
-    await ready;if(!client || !config.googleEnabled || busy)return;
+    await ready;if(!config.googleEnabled || busy)return;
+    // Never a button that does nothing.
+    if(!client){message('No se ha podido cargar el acceso a las cuentas. Recarga la página y vuelve a intentarlo.',true);return;}
     busy=true;google.disabled=true;google.textContent='Abriendo Google…';
     // Keep any choice already ticked, to show it again in the last step after Google.
     if(mode==='signup')writePending(window.VigilanteAuthUI?.read('signup'));
@@ -365,9 +367,25 @@
     }catch(_){notice('No se pudo cerrar la sesión. Inténtalo de nuevo.');}
   });
   render(null);
+  /* A plain script and not import(): since version 159, Chrome and Edge refuse import() under this
+     page's security policy, and nobody could sign in. If it does not arrive, it is asked for once more. */
+  function loadSdk(){
+    const tag=document.querySelector('script[src^="vendor/supabase.iife.js"]');
+    const arrives=script=>new Promise((resolve,reject)=>{
+      if(window.VigilanteSupabase)return resolve(window.VigilanteSupabase);
+      if(!script)return reject(new Error('sdk'));
+      script.addEventListener('load',()=>window.VigilanteSupabase?resolve(window.VigilanteSupabase):reject(new Error('sdk')));
+      script.addEventListener('error',()=>reject(new Error('sdk')));
+    });
+    return arrives(tag).catch(error=>{
+      if(!tag)throw error;
+      const again=document.createElement('script');again.src='vendor/supabase.iife.js?otra=1';again.integrity=tag.integrity;
+      const arrived=arrives(again);document.head.appendChild(again);return arrived;
+    });
+  }
   ready=(async()=>{
     try{
-      const sdk=await import('./vendor/supabase.js');
+      const sdk=await loadSdk();
       // Persist across visits and refresh short-lived access tokens. Never sign out on tab close.
       client=sdk.createClient(config.url,config.publishableKey,{global:{fetch:authFetch},auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
       window.VigilanteMarketing?.init(client, verifiedUser);
