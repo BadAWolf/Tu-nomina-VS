@@ -35,26 +35,33 @@
       el('p', {className: 'marketing-note'}, 'Todo es opcional y puedes darte de baja cuando quieras. ',
         el('a', {href: 'privacidad.html#publicidad', target: '_blank', rel: 'noopener', text: 'Cómo usamos estos datos'}), '.'));
   }
+  // Both dialogs open with the same green header: brand, close button and, for the account, the two tabs.
+  const header = (closeId, ...extra) => el('div', {className: 'auth-top'},
+    el('div', {className: 'auth-brand'}, el('img', {src: 'brand.svg', alt: '', width: '34', height: '34'}), el('span', {text: 'Nómina Vigilante'}),
+      el('button', {className: 'auth-close', id: closeId, type: 'button', 'aria-label': 'Cerrar'}, '×')), ...extra);
   const auth = el('dialog', {className: 'auth-dialog', id: 'auth-dialog', 'aria-labelledby': 'auth-title', 'aria-describedby': 'auth-intro'},
-    el('button', {className: 'auth-close', id: 'auth-close', type: 'button', 'aria-label': 'Cerrar'}, '×'),
+    header('auth-close', el('div', {className: 'auth-tabs', id: 'auth-tabs', role: 'group', 'aria-label': 'Entrar o crear cuenta'},
+      el('button', {type: 'button', 'data-auth-open': 'signin', 'aria-pressed': 'false', text: 'Entrar'}),
+      el('button', {type: 'button', 'data-auth-open': 'signup', 'aria-pressed': 'false', text: 'Crear cuenta'}))),
+    el('div', {className: 'auth-body'},
     el('h2', {id: 'auth-title', text: 'Crea tu cuenta gratis'}),
     el('p', {id: 'auth-intro'}),
     el('div', {id: 'auth-provider-options'},
       el('button', {type: 'button', className: 'account-secondary auth-google', id: 'auth-google', text: 'Continuar con Google'}),
       el('p', {id: 'auth-google-note', hidden: true, text: 'Disponible próximamente.'}),
-      el('p', {className: 'auth-divider', text: 'o con tu correo electrónico'})),
+      el('p', {className: 'auth-divider', text: 'o con tu correo'})),
     el('form', {id: 'auth-form'},
       el('div', {id: 'auth-email-field'},
         el('label', {for: 'auth-email', text: 'Correo electrónico'}),
         el('input', {type: 'email', id: 'auth-email', name: 'email', required: true, autocomplete: 'email', maxlength: '254', placeholder: 'tu@correo.com'})),
       el('div', {id: 'auth-password-field'},
-        el('label', {for: 'auth-password', text: 'Contraseña'}),
-        el('input', {id: 'auth-password', type: 'password', name: 'password', required: true, minlength: '12', autocomplete: 'new-password'}),
+        el('div', {className: 'auth-label-row'}, el('label', {for: 'auth-password', text: 'Contraseña'}),
+          el('button', {type: 'button', className: 'auth-link', id: 'auth-forgot', 'data-auth-open': 'reset', text: 'La he olvidado'})),
+        el('div', {className: 'auth-password'},
+          el('input', {id: 'auth-password', type: 'password', name: 'password', required: true, minlength: '12', autocomplete: 'new-password'}),
+          el('button', {type: 'button', id: 'auth-reveal', 'aria-pressed': 'false', 'aria-label': 'Ver la contraseña', text: 'Ver'})),
         el('p', {id: 'auth-password-hint', text: 'Mínimo 12 caracteres.'})),
-      el('div', {id: 'auth-confirm-field'},
-        el('label', {for: 'auth-confirm', text: 'Repite la contraseña'}),
-        el('input', {id: 'auth-confirm', type: 'password', required: true, autocomplete: 'new-password'})),
-      el('div', {id: 'auth-marketing-step'}, marketingBlock('signup', 'Ofertas y novedades por correo · Opcional')),
+      el('div', {id: 'auth-marketing-step'}, marketingBlock('signup', 'Avisos por correo (opcional)')),
       el('div', {id: 'auth-terms-field'},
         el('label', {className: 'auth-check', for: 'auth-terms'},
           el('input', {type: 'checkbox', id: 'auth-terms', required: true}),
@@ -64,26 +71,23 @@
         el('div', {id: 'auth-captcha-widget'}),
         el('p', {id: 'auth-captcha-status', className: 'auth-status', role: 'status', 'aria-live': 'polite'}),
         el('button', {type: 'button', id: 'auth-captcha-retry', className: 'auth-link', text: 'Reintentar comprobación'})),
-      el('button', {type: 'submit', className: 'account-primary', id: 'auth-submit', text: 'Crear cuenta gratis'}),
+      el('button', {type: 'submit', className: 'account-primary', id: 'auth-submit', text: 'Crear mi cuenta'}),
       el('p', {id: 'auth-status', className: 'auth-status', role: 'status', 'aria-live': 'polite'})),
-    el('div', {id: 'auth-switches', className: 'account-actions'},
-      el('button', {type: 'button', className: 'auth-link', 'data-auth-open': 'signin', text: 'Ya tengo cuenta'}),
-      el('button', {type: 'button', className: 'auth-link', 'data-auth-open': 'signup', text: 'Crear cuenta'}),
-      el('button', {type: 'button', className: 'auth-link', 'data-auth-open': 'reset', text: 'He olvidado mi contraseña'})),
-    el('button', {type: 'button', className: 'auth-link', id: 'auth-resend', hidden: true, text: 'Reenviar verificación'}));
+    el('button', {type: 'button', className: 'auth-link', id: 'auth-resend', hidden: true, text: 'Reenviar el correo de verificación'})));
 
   // Fallback for accounts created before the choice was part of sign-up.
   const welcome = el('dialog', {className: 'auth-dialog marketing-welcome', id: 'marketing-dialog', 'aria-labelledby': 'marketing-title', 'aria-describedby': 'marketing-intro'},
-    el('button', {className: 'auth-close', id: 'marketing-close', type: 'button', 'aria-label': 'Cerrar'}, '×'),
+    header('marketing-close'),
+    el('div', {className: 'auth-body'},
     el('p', {className: 'marketing-kicker', text: 'Un último detalle'}),
     el('h2', {id: 'marketing-title', text: '¿Te avisamos de ofertas y novedades?'}),
     el('p', {id: 'marketing-intro', text: 'Formación, empleo y novedades del sector, si quieres recibirlas. Todo es opcional.'}),
     el('form', {id: 'marketing-welcome-form'},
-      marketingBlock('auth-marketing', 'Ofertas y novedades por correo · Opcional'),
+      marketingBlock('auth-marketing', 'Avisos por correo (opcional)'),
       el('div', {className: 'marketing-welcome-actions'},
         el('button', {type: 'submit', className: 'account-primary', id: 'marketing-welcome-save', text: 'Guardar mi elección'}),
         el('button', {type: 'button', className: 'account-secondary', id: 'marketing-skip', text: 'No, gracias'})),
-      el('p', {id: 'marketing-welcome-status', className: 'auth-status', role: 'status', 'aria-live': 'polite'})));
+      el('p', {id: 'marketing-welcome-status', className: 'auth-status', role: 'status', 'aria-live': 'polite'}))));
 
   const toast = el('p', {id: 'account-toast', className: 'account-toast', role: 'status', 'aria-live': 'polite', hidden: true});
   document.body.append(auth, welcome, toast);

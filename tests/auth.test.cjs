@@ -163,7 +163,7 @@ test('Confirmed user can leave without accepting terms or unlocking tools',async
 test('Double form submission sends only one signup request',async()=>{
  const x=await setup();try{
  x.d.querySelector('[data-auth-open="signup"]').click();x.fill('auth-email','test@example.test');
- x.fill('auth-password','test-password-123');x.fill('auth-confirm','test-password-123');x.d.getElementById('auth-terms').checked=true;
+ x.fill('auth-password','test-password-123');x.d.getElementById('auth-terms').checked=true;
  x.submit();x.submit();await tick();
  assert.equal(x.calls.filter(c=>c[0]==='signup').length,1);
  }finally{x.close();}
@@ -181,10 +181,44 @@ test('Stalled auth requests abort and caller cancellation is preserved',async()=
  await assert.rejects(x.state.clientOptions.global.fetch('https://example.invalid',{signal:controller.signal}),{name:'AbortError'});
  }finally{x.close();}
 });
-test('Signup requires matching passwords and unchecked-by-default conditions',async()=>{
- const x=await setup();try{x.d.querySelector('[data-auth-open="signup"]').click();x.fill('auth-email','test@example.test');x.fill('auth-password','test-password-123');x.fill('auth-confirm','different-password');x.d.getElementById('auth-terms').checked=true;x.submit();await tick();assert.equal(x.calls.length,0);
- x.fill('auth-confirm','test-password-123');x.d.getElementById('auth-confirm').dispatchEvent(new x.w.Event('input'));x.submit();await tick();assert.equal(x.calls[0][0],'signup');assert.match(x.d.getElementById('auth-status').textContent,/confirmar tu cuenta/);assert.equal(x.d.getElementById('account-member').hidden,true);
+test('Signup asks for the password once, can show it, and needs the conditions ticked',async()=>{
+ const x=await setup();try{
+ x.d.querySelector('[data-auth-open="signup"]').click();
+ const password=x.d.getElementById('auth-password'),reveal=x.d.getElementById('auth-reveal');
+ assert.equal(x.d.querySelectorAll('#auth-form input[type="password"]').length,1);
+ x.fill('auth-email','test@example.test');x.fill('auth-password','test-password-123');
+ x.submit();await tick();assert.equal(x.calls.length,0,'conditions are not ticked by default');
+ reveal.click();assert.equal(password.type,'text');assert.equal(reveal.textContent,'Ocultar');assert.equal(reveal.getAttribute('aria-pressed'),'true');
+ x.d.getElementById('auth-terms').checked=true;x.submit();await tick();
+ assert.equal(password.type,'password','the password is hidden again before sending');
+ assert.equal(x.calls[0][0],'signup');assert.equal(x.calls[0][1].password,'test-password-123');
+ assert.match(x.d.getElementById('auth-status').textContent,/confirmar tu cuenta/);assert.equal(x.d.getElementById('account-member').hidden,true);
+ reveal.click();x.click('auth-close');assert.equal(password.type,'password');
  }finally{x.close();}
+});
+test('Tabs switch between signing in and signing up; other links appear only when they help',async()=>{
+ const x=await setup({loginError:true});try{
+ const tab=mode=>x.d.querySelector('#auth-tabs [data-auth-open="'+mode+'"]'),hidden=id=>x.d.getElementById(id).hidden;
+ x.d.querySelector('.topbar-login').click();
+ assert.equal(tab('signin').getAttribute('aria-pressed'),'true');assert.equal(tab('signup').getAttribute('aria-pressed'),'false');
+ assert.equal(hidden('auth-forgot'),false);assert.equal(hidden('auth-resend'),true);
+ tab('signup').click();assert.equal(x.d.getElementById('auth-title').textContent,'Crea tu cuenta gratis');
+ assert.equal(tab('signup').getAttribute('aria-pressed'),'true');assert.equal(hidden('auth-forgot'),true);
+ tab('signin').click();x.fill('auth-email','test@example.test');x.fill('auth-password','test-password-123');x.submit();await tick();
+ assert.match(x.d.getElementById('auth-status').textContent,/Confirma primero tu correo/);assert.equal(hidden('auth-resend'),false);
+ x.click('auth-forgot');assert.equal(x.d.getElementById('auth-title').textContent,'Recupera tu contraseña');assert.equal(hidden('auth-resend'),true);
+ }finally{x.close();}
+});
+test('The account card shows shortcuts to members and only the activation to the rest',async()=>{
+ const x=await setup({user:member,accepted:true});try{
+ assert.equal(x.d.getElementById('account-title').textContent,'Mi cuenta');assert.equal(x.d.getElementById('account-avatar').textContent,'T');
+ assert.equal(x.d.getElementById('account-links').hidden,false);assert.equal(x.d.getElementById('account-activate').hidden,true);
+ x.d.querySelector('[data-account-tab="finiquito"]').click();await tick();assert.equal(x.d.getElementById('view-finiquito').style.display,'block');
+ }finally{x.close();}
+ const y=await setup({user:member});try{
+ assert.equal(y.d.getElementById('account-links').hidden,true);assert.equal(y.d.getElementById('account-activate').hidden,false);
+ y.click('auth-close');y.click('account-activate');assert.equal(y.d.getElementById('auth-title').textContent,'Último paso');assert.equal(y.d.getElementById('auth-tabs').hidden,true);
+ }finally{y.close();}
 });
 test('Verified user must accept terms before restricted actions; server acceptance resumes requested tab',async()=>{
  const x=await setup({user:member});try{x.click('tab-baja');await tick();assert.equal(x.d.getElementById('auth-title').textContent,'Último paso');assert.equal(x.d.getElementById('auth-terms').checked,false);
@@ -201,7 +235,7 @@ test('Anonymous or unconfirmed sessions do not unlock member features',async()=>
 });
 test('Recovery hides signup fields and updates password only after recovery event',async()=>{
  const x=await setup();try{x.d.querySelector('[data-auth-open="reset"]').click();x.fill('auth-email','test@example.test');x.submit();await tick();assert.equal(x.calls[0][0],'reset');assert.equal(x.d.getElementById('auth-password').disabled,true);
- x.state.user=member;x.state.accepted=true;x.emit('PASSWORD_RECOVERY');await tick();assert.equal(x.d.getElementById('auth-title').textContent,'Elige una contraseña nueva');x.fill('auth-password','new-test-password-456');x.fill('auth-confirm','new-test-password-456');x.submit();await tick();assert.equal(x.calls[1][0],'update');assert.equal(x.d.getElementById('auth-dialog').open,false);
+ x.state.user=member;x.state.accepted=true;x.emit('PASSWORD_RECOVERY');await tick();assert.equal(x.d.getElementById('auth-title').textContent,'Elige una contraseña nueva');x.fill('auth-password','new-test-password-456');x.submit();await tick();assert.equal(x.calls[1][0],'update');assert.equal(x.d.getElementById('auth-dialog').open,false);
  }finally{x.close();}
 });
 test('Offline verification fails closed while payroll keeps working',async()=>{
@@ -213,7 +247,7 @@ test('Google uses the configured callback and only the google provider',async()=
 
 test('Signup blocks missing captcha and passes a fresh token to Supabase',async()=>{
  const x=await setup({captcha:true});try{
- x.d.querySelector('[data-auth-open="signup"]').click();x.fill('auth-email','test@example.test');x.fill('auth-password','test-password-123');x.fill('auth-confirm','test-password-123');x.d.getElementById('auth-terms').checked=true;
+ x.d.querySelector('[data-auth-open="signup"]').click();x.fill('auth-email','test@example.test');x.fill('auth-password','test-password-123');x.d.getElementById('auth-terms').checked=true;
  x.submit();await tick();assert.equal(x.calls.length,0);assert.match(x.d.getElementById('auth-status').textContent,/comprobación de seguridad/);
  x.state.captchaToken='verified';x.submit();await tick();assert.equal(x.calls[0][1].options.captchaToken,'verified');assert.equal(x.state.captchaToken,null);
  }finally{x.close();}
@@ -258,14 +292,14 @@ test('Marketing outage does not take away an activated account or report a succe
  const x=await setup({user:member,marketingError:true});try{
   x.click('tab-baja');await tick();x.d.getElementById('signup-own').checked=true;x.d.getElementById('auth-terms').checked=true;
   x.submit();await tick();await tick();await tick();
-  assert.equal(x.d.getElementById('account-title').textContent,'Tu cuenta está activa');
+  assert.equal(x.d.getElementById('account-title').textContent,'Mi cuenta');
   assert.equal(x.state.analytics.filter(c=>c[0].startsWith('marketing_')).length,0);
   let used=false;await x.w.VigilanteAuth.require(()=>used=true);assert.equal(used,true);
  }finally{x.close();}
 });
 test('Email sign-up keeps the choice with the account and applies it, with the conditions, after confirmation',async()=>{
  const x=await setup();try{
-  x.d.querySelector('[data-auth-open="signup"]').click();x.fill('auth-email','test@example.test');x.fill('auth-password','test-password-123');x.fill('auth-confirm','test-password-123');
+  x.d.querySelector('[data-auth-open="signup"]').click();x.fill('auth-email','test@example.test');x.fill('auth-password','test-password-123');
   x.click('signup-partners');x.click('signup-personalize');x.fill('signup-province','12');x.d.getElementById('auth-terms').checked=true;
   x.submit();await tick();
   const data=x.calls.find(c=>c[0]==='signup')[1].options.data.nv_signup;
@@ -279,7 +313,7 @@ test('Email sign-up keeps the choice with the account and applies it, with the c
   assert.equal(y.state.rpcArgs.p_province_code,'12');assert.equal(y.state.rpcArgs.p_age_band,null);
   assert.ok(y.calls.some(c=>c[0]==='update'&&c[1].data.nv_signup===null));
   assert.equal(y.d.getElementById('auth-dialog').open,false);assert.equal(y.d.getElementById('marketing-dialog').open,false);
-  assert.equal(y.d.getElementById('account-title').textContent,'Tu cuenta está activa');
+  assert.equal(y.d.getElementById('account-title').textContent,'Mi cuenta');
  }finally{y.close();}
 });
 test('An empty activation choice never overwrites an earlier subscription',async()=>{
@@ -311,7 +345,7 @@ test('A changed email does not inherit the old address marketing preferences',as
 test('Accepting updated terms does not count an existing account as a new registration',async()=>{
  const x=await setup({user:member,historicalAcceptance:true});try{
   x.click('tab-baja');await tick();x.d.getElementById('auth-terms').checked=true;x.submit();await tick();await tick();
-  assert.equal(x.d.getElementById('account-title').textContent,'Tu cuenta está activa');
+  assert.equal(x.d.getElementById('account-title').textContent,'Mi cuenta');
   assert.equal(x.state.analytics.filter(c=>c[0]==='sign_up').length,0);
   assert.equal(x.state.clientOptions.auth.persistSession,true);assert.equal(x.state.clientOptions.auth.autoRefreshToken,true);
  }finally{x.close();}
