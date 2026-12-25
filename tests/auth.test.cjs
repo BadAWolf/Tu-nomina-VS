@@ -427,6 +427,7 @@ test('Google opens in its own window and the page goes on where it was, without 
  }
  // The window came to nothing: the button returns, and the next press goes with the whole page.
  const w=await start({});try{
+  Object.defineProperty(w.d,'hidden',{value:false,configurable:true});
   w.w.dispatchEvent(new w.w.Event('focus'));await new Promise(resolve=>setTimeout(resolve,1000));
   assert.equal(w.button.disabled,false);assert.equal(w.button.textContent,'Continuar con Google');w.state.opened=null;
   w.click('auth-google');await tick();assert.equal(w.state.opened,null);assert.equal(w.calls[0][0],'google');assert.equal(w.calls[0][1].options.redirectTo,'http://localhost:4173/');
