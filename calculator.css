@@ -291,6 +291,10 @@ html.nv-signed-in .topbar-member{display:inline-flex;}
 html.nv-session-pending .topbar-login,html.nv-session-pending #account-guest,.topbar-entering,html.nv-session-returning .topbar-label{display:none;}
 html.nv-session-pending .topbar-member{display:inline-flex;}
 html.nv-session-returning .topbar-entering{display:inline;}
+.topbar-member{min-width:7.2rem;}
+html.nv-signed-in #account-member,html.nv-signed-in .topbar-label{animation:nv-aparece .28s ease-out;}
+@keyframes nv-aparece{from{opacity:.15;}to{opacity:1;}}
+@media(prefers-reduced-motion:reduce){html.nv-signed-in #account-member,html.nv-signed-in .topbar-label{animation:none;}}
 html.nv-session-pending #account-section::before{content:"Entrando en tu cuenta…";display:block;color:var(--muted);}
 #account-section{scroll-margin-top:5.5rem;}
 @media(max-width:400px){

@@ -314,6 +314,31 @@ test('The guessed session gives way to the checked one, whatever the answer',asy
   }finally{x.close();}
  }
 });
+test('On a phone the window opens without raising the keyboard; on a computer the email is ready',async()=>{
+ for(const touch of [true,false]){
+  const x=await setup();try{
+   x.w.matchMedia=query=>({matches:touch&&/hover: none/.test(query),addListener(){},addEventListener(){}});
+   x.d.querySelector('[data-auth-open="signin"]').click();
+   assert.equal(x.d.activeElement.id,touch?'auth-title':'auth-email');
+   x.d.querySelector('#auth-tabs [data-auth-open="signup"]').click();
+   assert.equal(x.d.activeElement.id,touch?'auth-title':'auth-email');
+  }finally{x.close();}
+ }
+});
+test('A finger never drags the page behind an open window, and the header stays while the content moves',async()=>{
+ const x=await setup();try{
+  x.d.querySelector('[data-auth-open="signup"]').click();
+  const dialog=x.d.getElementById('auth-dialog'),body=dialog.querySelector('.auth-body');
+  const drag=(target,fingers=1)=>{const event=new x.w.Event('touchmove',{bubbles:true,cancelable:true});event.touches=Array(fingers).fill({});target.dispatchEvent(event);return event.defaultPrevented;};
+  const size=(content,visible)=>{Object.defineProperty(body,'scrollHeight',{value:content,configurable:true});Object.defineProperty(body,'clientHeight',{value:visible,configurable:true});};
+  size(500,500);assert.equal(drag(dialog),true);assert.equal(drag(body),true);assert.equal(drag(x.d.getElementById('auth-title')),true);
+  size(900,500);assert.equal(drag(x.d.getElementById('auth-title')),false);assert.equal(drag(dialog.querySelector('.auth-top')),true);assert.equal(drag(dialog),true);
+  assert.equal(drag(dialog,2),false,'pinch zoom keeps working');
+  assert.equal(body.contains(dialog.querySelector('.auth-top')),false);
+  const css=read('auth.css');
+  assert.match(css,/html:has\(\.auth-dialog\[open\]\)\{overflow:hidden/);assert.match(css,/\.auth-body\{[^}]*overflow-y:auto;overscroll-behavior:contain/);
+ }finally{x.close();}
+});
 test('The Google button says it is leaving and does not accept a second press',async()=>{
  const x=await setup();try{
   const button=x.d.getElementById('auth-google'),label=button.textContent;

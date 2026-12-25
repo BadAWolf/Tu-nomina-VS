@@ -44,7 +44,7 @@
       el('button', {type: 'button', 'data-auth-open': 'signin', 'aria-pressed': 'false', text: 'Entrar'}),
       el('button', {type: 'button', 'data-auth-open': 'signup', 'aria-pressed': 'false', text: 'Crear cuenta'}))),
     el('div', {className: 'auth-body'},
-    el('h2', {id: 'auth-title', text: 'Crea tu cuenta gratis'}),
+    el('h2', {id: 'auth-title', tabindex: '-1', text: 'Crea tu cuenta gratis'}),
     el('p', {id: 'auth-intro'}),
     el('div', {id: 'auth-provider-options'},
       el('button', {type: 'button', className: 'account-secondary auth-google', id: 'auth-google', text: 'Continuar con Google'}),
@@ -69,8 +69,9 @@
             ' y he leído la ', el('a', {href: 'privacidad.html', target: '_blank', rel: 'noopener', text: 'información sobre privacidad'}), '.'))),
       el('div', {id: 'auth-captcha', hidden: true},
         el('div', {id: 'auth-captcha-widget'}),
-        el('p', {id: 'auth-captcha-status', className: 'auth-status', role: 'status', 'aria-live': 'polite'}),
-        el('button', {type: 'button', id: 'auth-captcha-retry', className: 'auth-link', text: 'Reintentar comprobación'})),
+        el('div', {className: 'auth-captcha-row'},
+          el('p', {id: 'auth-captcha-status', className: 'auth-status', role: 'status', 'aria-live': 'polite'}),
+          el('button', {type: 'button', id: 'auth-captcha-retry', className: 'auth-link', 'aria-label': 'Reintentar comprobación', text: 'Reintentar'}))),
       el('button', {type: 'submit', className: 'account-primary', id: 'auth-submit', text: 'Crear mi cuenta'}),
       el('p', {id: 'auth-status', className: 'auth-status', role: 'status', 'aria-live': 'polite'})),
     el('button', {type: 'button', className: 'auth-link', id: 'auth-resend', hidden: true, text: 'Reenviar el correo de verificación'})));
@@ -80,7 +81,7 @@
     header('marketing-close'),
     el('div', {className: 'auth-body'},
     el('p', {className: 'marketing-kicker', text: 'Un último detalle'}),
-    el('h2', {id: 'marketing-title', text: '¿Te avisamos de ofertas y novedades?'}),
+    el('h2', {id: 'marketing-title', tabindex: '-1', autofocus: '', text: '¿Te avisamos de ofertas y novedades?'}),
     el('p', {id: 'marketing-intro', text: 'Formación, empleo y novedades del sector, si quieres recibirlas. Todo es opcional.'}),
     el('form', {id: 'marketing-welcome-form'},
       marketingBlock('auth-marketing', 'Avisos por correo (opcional)'),
@@ -91,6 +92,15 @@
 
   const toast = el('p', {id: 'account-toast', className: 'account-toast', role: 'status', 'aria-live': 'polite', hidden: true});
   document.body.append(auth, welcome, toast);
+
+  // A finger moves the content of the window, never the page behind it. Touches on the dimmed area reach the dialog too.
+  for (const dialog of [auth, welcome]) {
+    dialog.addEventListener('touchmove', event => {
+      if (event.touches.length > 1 || !event.cancelable) return;
+      const body = event.target.closest?.('.auth-body');
+      if (!body || body.scrollHeight <= body.clientHeight) event.preventDefault();
+    }, {passive: false});
+  }
 
   // Reveal the province only when the person chooses to receive emails.
   for (const prefix of ['signup', 'auth-marketing']) {

@@ -90,8 +90,16 @@
     document.documentElement.classList.toggle('nv-signed-in', Boolean(user));
     document.dispatchEvent(new CustomEvent('vigilante:account', {detail: {member, signedIn: Boolean(user)}}));
   }
+  // Changing tab grows or shrinks the window from where it was, instead of jumping.
+  function glide(before) {
+    if (!dialog.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const after = dialog.offsetHeight, ease = 'cubic-bezier(.2,.8,.25,1)';
+    if (Math.abs(after - before) > 4) dialog.animate([{height: before + 'px'}, {height: after + 'px'}], {duration: 260, easing: ease});
+    dialog.querySelector('.auth-body').animate([{opacity: .25}, {opacity: 1}], {duration: 220, easing: 'ease-out'});
+  }
   function open(nextMode) {
     if (busy) return;
+    const before = dialog.open ? dialog.offsetHeight : 0;
     mode = recovery ? 'recovery' : nextMode || 'signup';
     $('auth-title').textContent = titles[mode];
     $('auth-intro').textContent = intros[mode];
@@ -120,7 +128,11 @@
     message('');
     if (!dialog.open) dialog.showModal();
     window.VigilanteCaptcha?.show(mode);
-    (showEmail ? email : showPassword ? password : terms).focus();
+    // On a phone the keyboard would jump up and cover the Google button: wait until a field is tapped.
+    const touch = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches;
+    (touch ? $('auth-title') : showEmail ? email : showPassword ? password : terms).focus({preventScroll:true});
+    dialog.querySelector('.auth-body').scrollTop = 0;
+    if (before) glide(before);
   }
   // force starts a new check even if another one is running, whose answer is then discarded.
   async function verifiedUser(force=false) {
@@ -133,11 +145,14 @@
     const newer = () => verificationTask || verifiedUser();
     const task=(async()=>{
     try {
+      const acceptance = id => client.from('legal_acceptances').select('version').eq('user_id',id).eq('version',legalVersion).maybeSingle();
+      // With a known session both questions travel together: half the wait.
+      const known = sessionUser, early = known ? Promise.resolve(acceptance(known)).catch(error => ({error})) : null;
       const {data,error} = await client.auth.getUser();
       if (request !== revision) return newer();
       if (temporary(error)) { unreachable=true; throw error; }
       if (error || !data.user) { unreachable=false;accepted=false; settle();render(null);if(!error)verifiedAt=Date.now(); return null; }
-      const result = await client.from('legal_acceptances').select('version').eq('user_id',data.user.id).eq('version',legalVersion).maybeSingle();
+      const result = await (early && data.user.id === known ? early : acceptance(data.user.id));
       if (request !== revision) return newer();
       if (result.error) { unreachable=true; throw result.error; }
       unreachable = false; retries = 0;

@@ -4,8 +4,11 @@
   const config=window.VIGILANTE_AUTH_CONFIG.captcha||{},box=document.getElementById('auth-captcha');
   const host=document.getElementById('auth-captcha-widget'),notice=document.getElementById('auth-captcha-status');
   let widget=null,token='',verifiedAt=0,active=false,failed=false,revision=0,loading=null,currentMode='signin';
+  const retry=document.getElementById('auth-captcha-retry');
+  // Retrying is only offered while there is something to retry.
+  function idle(value){retry.dataset.idle=String(value);}
   function clear(){token='';verifiedAt=0;}
-  function fail(){clear();failed=true;notice.textContent='No se ha podido completar la comprobación. Reinténtalo o revisa tu conexión.';}
+  function fail(){clear();failed=true;idle(false);notice.textContent='No se ha podido completar la comprobación. Reinténtalo o revisa tu conexión.';}
   function load(){
     if(window.turnstile)return Promise.resolve();
     if(loading)return loading;
@@ -27,7 +30,7 @@
     close();
     currentMode=mode;
     if(!config.enabled||!['signup','signin','reset'].includes(mode))return;
-    active=true;failed=false;box.hidden=false;notice.textContent='Preparando comprobación de seguridad…';
+    active=true;failed=false;idle(true);box.hidden=false;notice.textContent='Preparando comprobación de seguridad…';
     const request=revision;
     try{
       if(!config.siteKey)throw new Error('captcha_config');
@@ -35,8 +38,8 @@
       widget=window.turnstile.render(host,{
         sitekey:config.siteKey,theme:'light',language:'es',size:'flexible',action:mode,
         'response-field':false,
-        callback:value=>{if(active&&request===revision){failed=false;token=value;verifiedAt=Date.now();notice.textContent='Comprobación completada.';}},
-        'expired-callback':()=>{if(active&&request===revision){clear();notice.textContent='La comprobación ha caducado. Vuelve a intentarlo.';}},
+        callback:value=>{if(active&&request===revision){failed=false;idle(true);token=value;verifiedAt=Date.now();notice.textContent='Comprobación completada.';}},
+        'expired-callback':()=>{if(active&&request===revision){clear();idle(false);notice.textContent='La comprobación ha caducado. Vuelve a intentarlo.';}},
         'error-callback':()=>{if(active&&request===revision)fail();},
         'timeout-callback':()=>{if(active&&request===revision)fail();}
       });
@@ -55,6 +58,6 @@
     const value=token;clear();return value;
   }
   function reset(){clear();failed=false;if(active&&widget!==null&&window.turnstile){notice.textContent='';window.turnstile.reset(widget);}}
-  document.getElementById('auth-captcha-retry').addEventListener('click',()=>{if(widget===null)show(currentMode);else reset();});
+  retry.addEventListener('click',()=>{if(widget===null)show(currentMode);else reset();});
   window.VigilanteCaptcha=Object.freeze({show,close,wait,take,reset});
 })();
