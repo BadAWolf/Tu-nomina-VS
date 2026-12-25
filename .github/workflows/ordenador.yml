@@ -15,3 +15,4 @@ jobs:
       - run: python .github/ordenador/prueba.py
         env:
           PYTHONIOENCODING: utf-8
+          WEB: https://calculadoravigilante.com/

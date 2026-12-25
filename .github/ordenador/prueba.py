@@ -17,6 +17,7 @@ for nombre,abrir in (('chrome',chrome),('edge',edge),('firefox',firefox)):
     try:
         d=abrir();print('=====',nombre,d.capabilities.get('browserVersion'))
         d.get(URL);time.sleep(4)
+        print('version',d.execute_script("return [...document.scripts].map(s=>s.src).filter(s=>/supabase|auth\\.js/.test(s)).join(' ')"))
         print('antes',d.execute_script(VER))
         for b in d.find_elements('css selector','[data-auth-open="signin"]'):
             if b.is_displayed():b.click();break
@@ -29,7 +30,7 @@ for nombre,abrir in (('chrome',chrome),('edge',edge),('firefox',firefox)):
         except Exception as e:print('ya no esta la pagina')
         time.sleep(5);print('direccion',d.current_url[:110],'|',d.title[:80])
         try:
-            for l in d.get_log('browser'):'Tracking Prevention' in l['message'] or print('LOG',l['level'],l['message'][:300])
+            for l in d.get_log('browser'):'Tracking Prevention' in l['message'] or l['level'] in('SEVERE',) and print('LOG',l['level'],l['message'][:300])
         except Exception:pass
     except Exception:traceback.print_exc()
     finally:
