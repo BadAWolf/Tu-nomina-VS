@@ -16,8 +16,9 @@ class Servidor(http.server.SimpleHTTPRequestHandler):
         ruta = urllib.parse.urlsplit(self.path).path
         if ruta.endswith('.html'):
             h = open(self.translate_path(self.path), encoding='utf-8').read()
-            h = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', '', h).replace('</body>', '<script>' + open('.github/safari/guion.js', encoding='utf-8').read() + '</script></body>')
+            h = re.sub(r'<meta http-equiv="Content-Security-Policy"[^>]*>', '', h).replace('<head>', '<head><script>' + open('.github/safari/sesion.js', encoding='utf-8').read() + '</script>', 1).replace('</body>', '<script>' + open('.github/safari/guion.js', encoding='utf-8').read() + '</script></body>')
             c = h.encode(); self.send_response(200); self.send_header('Content-Type', 'text/html; charset=utf-8'); self.send_header('Content-Length', str(len(c))); self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(c); return
+        if not os.path.exists(self.translate_path(self.path)): di('FALTA', ruta)
         super().do_GET()
     def do_POST(self):
         global fotos

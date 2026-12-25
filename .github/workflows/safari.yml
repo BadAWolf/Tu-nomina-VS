@@ -14,7 +14,6 @@ jobs:
       matrix:
         include:
           - {aparato: 'iPhone 17 Pro', modo: safari, equipo: macos-26}
-          - {aparato: 'iPhone', modo: safari, equipo: macos-27}
           - {aparato: 'iPhone 17 Pro', modo: hueco, equipo: macos-26}
     runs-on: ${{ matrix.equipo }}
     timeout-minutes: 40

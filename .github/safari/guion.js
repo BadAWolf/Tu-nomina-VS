@@ -1,31 +1,20 @@
-// Se inyecta en la copia de prueba: toca los botones, mide y pide fotos al servidor.
+// Se inyecta en la copia de prueba: entra como cuenta, cierra sesión y abre la ventana desde cada botón. Mide y pide fotos.
 (async () => {
   const espera = ms => new Promise(r => setTimeout(r, ms));
   const q = new URLSearchParams(location.search), nombre = q.get('n') || '';
   const manda = (ruta, dato) => fetch(ruta, {method: 'POST', body: JSON.stringify(dato)}).catch(() => {});
   const errores = []; addEventListener('error', e => errores.push(String(e.message)));
-  for (let i = 0; i < 80 && !window.VigilanteAuth; i++) await espera(100);
-  await espera(1200);
-  const d = document.getElementById('auth-dialog'), b = document.getElementById('cookie-banner'); if (b) b.hidden = true;
-  if (!d) return manda('/dato', {nombre, error: 'sin ventana', errores});
-  if (q.get('css')) { const s = document.createElement('style'); s.textContent = q.get('css'); document.head.append(s); }
-  const mide = () => {
-    const r = d.getBoundingClientRect(), v = visualViewport, c = d.querySelector('.auth-body');
-    return {caja: [r.left, r.top, r.width, r.height].map(Math.round), y: Math.round(scrollY), dentro: Math.round(c.scrollTop), op: +(+getComputedStyle(d).opacity).toFixed(2), vv: [v.width, v.height, v.offsetTop, v.pageTop, v.scale].map(x => Math.round(x * 10) / 10), foco: document.activeElement.id || document.activeElement.tagName};
-  };
-  await manda('/dato', {nombre, ua: navigator.userAgent, inner: [innerWidth, innerHeight], cliente: [document.documentElement.clientWidth, document.documentElement.clientHeight], toque: matchMedia('(hover: none) and (pointer: coarse)').matches, alto: document.documentElement.scrollHeight});
-  const sel = m => document.querySelector(`#account-guest [data-auth-open=${m}]`);
-  for (const [caso, prepara, boton] of [
-    ['arriba', () => scrollTo(0, 0), () => document.querySelector('.topbar-login')],
-    ['registro abajo', () => sel('signup').scrollIntoView({block: 'center'}), () => sel('signup')],
-    ['entrar abajo', () => sel('signin').scrollIntoView({block: 'center'}), () => sel('signin')],
-    ['a media página', () => scrollTo(0, 900), () => document.querySelector('.topbar-login')],
-  ]) {
-    prepara(); await espera(700);
-    const antes = mide(); boton().click(); const a = mide(); await espera(80); const c = mide(); await espera(900); const f = mide();
-    await manda('/dato', {nombre, caso, antesY: antes.y, vv: antes.vv, al: a, a80: c, final: f});
-    await manda('/foto', {nombre: `${nombre}_${caso.replace(/\s/g, '-')}`});
-    document.getElementById('auth-close').click(); await espera(500);
-  }
+  for (let i = 0; i < 100 && !window.VigilanteAuth?.member; i++) await espera(100);
+  await espera(800);
+  const $ = i => document.getElementById(i), d = $('auth-dialog'); $('cookie-banner').hidden = true;
+  const caja = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); };
+  const mide = () => { const v = visualViewport; return {abierta: d.open, caja: caja(d), y: Math.round(scrollY), tarjeta: caja($('account-section')), barra: caja(document.querySelector('.topbar')), dentro: Math.round(d.querySelector('.auth-body').scrollTop), op: +(+getComputedStyle(d).opacity).toFixed(2), vv: [v.width, v.height, v.offsetTop, v.pageTop, v.scale].map(x => Math.round(x * 10) / 10), inner: innerHeight, alto: document.documentElement.scrollHeight, foco: document.activeElement.id || document.activeElement.tagName}; };
+  let n = 0; const paso = async (caso, foto = true) => { await manda('/dato', {nombre, caso, ...mide()}); if (foto) await manda('/foto', {nombre: `${nombre}_${++n}_${caso.replace(/\W+/g, '-')}`}); };
+  await manda('/dato', {nombre, ua: navigator.userAgent, cuenta: window.VigilanteAuth?.member});
+  document.querySelector('.topbar-member').click(); await espera(1200); await paso('mi cuenta');
+  $('account-signout').click(); await espera(900); await paso('cerrada la sesion');
+  document.querySelector('#account-guest [data-auth-open=signup]').click(); await espera(900); await paso('registro'); $('auth-close').click(); await espera(500);
+  document.querySelector('#account-guest [data-auth-open=signin]').click(); await espera(900); await paso('entrar'); $('auth-close').click(); await espera(500);
+  document.querySelector('.topbar-login').click(); await espera(900); await paso('entrar desde la barra'); $('auth-close').click(); await espera(500);
   await manda('/fin', {nombre, errores});
 })();
