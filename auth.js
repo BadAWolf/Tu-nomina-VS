@@ -57,6 +57,9 @@
   }
   function readPending(){try{return JSON.parse(sessionStorage.getItem(pendingKey)||'null');}catch(_){return null;}}
   function writePending(value){try{if(value)sessionStorage.setItem(pendingKey,JSON.stringify(value));else sessionStorage.removeItem(pendingKey);}catch(_){}}
+  const pendingSession = () => document.documentElement.classList.contains('nv-session-pending');
+  // The check has an answer: stop showing the state guessed by session-hint.js.
+  function settle() { document.documentElement.classList.remove('nv-session-pending','nv-session-returning'); }
   function render(nextUser) {
     user = nextUser && nextUser.email_confirmed_at && !nextUser.is_anonymous ? nextUser : null;
     const member = Boolean(user && accepted && !recovery);
@@ -66,7 +69,7 @@
       accountSection.setAttribute('aria-labelledby', member ? 'account-title' : 'account-heading');
       // Move the shared card in the DOM so visual and keyboard order stay aligned.
       if (sectorResources) {
-        if (user) { if (sectorResources.nextElementSibling !== accountSection) accountSection.before(sectorResources); }
+        if (user || pendingSession()) { if (sectorResources.nextElementSibling !== accountSection) accountSection.before(sectorResources); }
         else if (accountSection.nextElementSibling !== sectorResources) accountSection.after(sectorResources);
       }
     }
@@ -133,18 +136,20 @@
       const {data,error} = await client.auth.getUser();
       if (request !== revision) return newer();
       if (temporary(error)) { unreachable=true; throw error; }
-      if (error || !data.user) { unreachable=false;accepted=false; render(null);if(!error)verifiedAt=Date.now(); return null; }
+      if (error || !data.user) { unreachable=false;accepted=false; settle();render(null);if(!error)verifiedAt=Date.now(); return null; }
       const result = await client.from('legal_acceptances').select('version').eq('user_id',data.user.id).eq('version',legalVersion).maybeSingle();
       if (request !== revision) return newer();
       if (result.error) { unreachable=true; throw result.error; }
       unreachable = false; retries = 0;
       accepted = Boolean(result.data);
+      settle();
       render(data.user);
       verifiedAt=Date.now();
     } catch (_) {
       if (request !== revision) return newer();
       if (sessionUser) unreachable = true;
       // Losing the connection does not log anyone out: keep what was already checked for the same person.
+      settle();
       if (!user || user.id !== sessionUser) { accepted=false; render(null); }
       if (unreachable) retryLater();
     }
@@ -320,16 +325,21 @@
   });
   google.disabled=!config.googleEnabled;
   $('auth-google-note').hidden=Boolean(config.googleEnabled);
+  const googleLabel=google.textContent;
+  function restoreGoogle(){google.textContent=googleLabel;google.disabled=!config.googleEnabled;}
+  window.addEventListener('pageshow',event=>{if(event.persisted)restoreGoogle();});
   google.addEventListener('click',async()=>{
     await ready;if(!client || !config.googleEnabled || busy)return;
-    busy=true;google.disabled=true;
+    busy=true;google.disabled=true;google.textContent='Abriendo Google…';
     // Keep any choice already ticked, to show it again in the last step after Google.
     if(mode==='signup')writePending(window.VigilanteAuthUI?.read('signup'));
     try{
       const result=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:config.redirectTo}});
       if(result.error)throw result.error;
-    }catch(_){message('No se pudo conectar con Google. Inténtalo de nuevo.',true);}
-    finally{busy=false;google.disabled=!config.googleEnabled;}
+      // The browser is already leaving: keep the button quiet, unless it never leaves.
+      setTimeout(restoreGoogle,6000);
+    }catch(_){restoreGoogle();message('No se pudo conectar con Google. Inténtalo de nuevo.',true);}
+    finally{busy=false;}
   });
   $('account-signout')?.addEventListener('click',async()=>{
     if(!client)return;
@@ -352,7 +362,7 @@
         if(id&&id===sessionUser&&event!=='PASSWORD_RECOVERY')verifiedAt=0;else invalidate();
         sessionUser=id;
         if(event==='PASSWORD_RECOVERY'){accepted=false;recovery=true;setTimeout(()=>open('recovery'),0);return;}
-        if(event==='SIGNED_OUT'||!session){accepted=false;recovery=false;pending=null;render(null);return;}
+        if(event==='SIGNED_OUT'||!session){accepted=false;recovery=false;pending=null;settle();render(null);return;}
         // Return before any async Auth operation, to avoid the SDK's internal lock.
         if(event==='SIGNED_IN'||!user) setTimeout(async()=>{
           if(busy)return;
@@ -360,12 +370,14 @@
           await afterSignIn();
         },0);
       });
-    }catch(_){client=null;notice('El acceso a cuentas no está disponible ahora mismo. Puedes seguir calculando tu nómina.');}
+    }catch(_){client=null;settle();render(null);notice('El acceso a cuentas no está disponible ahora mismo. Puedes seguir calculando tu nómina.');}
   })();
   document.addEventListener('visibilitychange',()=>{if(document.hidden)verifiedAt=0;});
   window.addEventListener('online',()=>{if(unreachable&&!busy){retries=0;verifiedUser().then(afterSignIn);}});
   ready.then(async()=>{
     await verifiedUser();
+    // The SDK leaves a lone «#» in the address after reading the access.
+    if(!location.hash&&location.href.endsWith('#'))history.replaceState(history.state,'',location.pathname+location.search);
     if(location.hash.includes('error=')){open('signin');message('Este enlace ya se ha usado o ha caducado. Prueba a entrar con tu correo y tu contraseña. Si te falta confirmar la cuenta, pide otro correo aquí abajo.',true);resend.hidden=false;history.replaceState(null,'',location.pathname);}
     else if(location.hash==='#registro' && !user){history.replaceState(null,'',location.pathname);open('signup');}
     else await afterSignIn();

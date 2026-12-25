@@ -287,6 +287,43 @@ test('The owner is named only in the privacy policy, and the site publishes no t
   assert.doesNotMatch(html,/autónomo[.,]/,file);assert.doesNotMatch(html,/\bNIF\b|Domicilio:|domicilio profesional/,file);
  }
 });
+test('Whoever comes back signed in is never drawn as a visitor first',()=>{
+ const page=(file,script,hash,stored)=>{
+  const dom=new JSDOM('<!doctype html><html><body><div id="guide-gate"></div></body></html>',{url:'https://calculadoravigilante.com/'+file+hash,runScripts:'outside-only'});
+  if(stored)dom.window.localStorage.setItem('sb-qhqbrtxzbfokqdlhstuo-auth-token','{}');
+  dom.window.eval(read(script));const classes=dom.window.document.documentElement.className;dom.window.close();return classes;
+ };
+ assert.equal(page('','session-hint.js','',false),'');
+ assert.equal(page('','session-hint.js','#registro',false),'');
+ assert.equal(page('','session-hint.js','#error=access_denied&error_code=otp_expired',false),'');
+ assert.equal(page('','session-hint.js','',true),'nv-session-pending');
+ assert.equal(page('','session-hint.js','#access_token=a.b.c&token_type=bearer',false),'nv-session-pending nv-session-returning');
+ assert.equal(page('convenio-2026.html','guide-gate.js','',false),'guide-gated');
+ assert.equal(page('convenio-2026.html','guide-gate.js','#access_token=a.b.c',false),'');
+ // It has to run before anything is painted: first script of the page, neither deferred nor asynchronous.
+ const first=read('index.html').match(/<script src="[^>]*>/)[0];
+ assert.match(first,/session-hint\.js/);assert.doesNotMatch(first,/defer|async/);
+});
+test('The guessed session gives way to the checked one, whatever the answer',async()=>{
+ for(const [state,signedIn] of [[{user:member,accepted:true},true],[{},false],[{networkError:true},false]]){
+  const x=await setup(state);try{
+   const root=x.d.documentElement;root.classList.add('nv-session-pending','nv-session-returning');
+   x.emit(state.user?'SIGNED_IN':'SIGNED_OUT');await tick();
+   assert.equal(root.classList.contains('nv-session-pending'),false);assert.equal(root.classList.contains('nv-session-returning'),false);
+   assert.equal(x.w.VigilanteAuth.member,signedIn);
+  }finally{x.close();}
+ }
+});
+test('The Google button says it is leaving and does not accept a second press',async()=>{
+ const x=await setup();try{
+  const button=x.d.getElementById('auth-google'),label=button.textContent;
+  x.d.querySelector('[data-auth-open="signin"]').click();x.click('auth-google');await tick();
+  assert.equal(button.textContent,'Abriendo Google…');assert.equal(button.disabled,true);
+  x.click('auth-google');await tick();assert.equal(x.calls.filter(call=>call[0]==='google').length,1);
+  const back=new x.w.Event('pageshow');Object.defineProperty(back,'persisted',{value:true});x.w.dispatchEvent(back);
+  assert.equal(button.textContent,label);assert.equal(button.disabled,false);
+ }finally{x.close();}
+});
 test('Google uses the configured callback and only the google provider',async()=>{
  const x=await setup();try{x.d.querySelector('[data-auth-open="signin"]').click();x.click('auth-google');await tick();assert.equal(x.calls[0][0],'google');assert.equal(x.calls[0][1].provider,'google');assert.equal(x.calls[0][1].options.redirectTo,'http://localhost:4173/');}finally{x.close();}
 });

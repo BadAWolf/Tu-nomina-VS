@@ -287,6 +287,11 @@ input[type=number],input[type=date],select{padding:.8rem;border-radius:10px;min-
 .topbar-login svg,.topbar-member svg{flex-shrink:0;}
 .topbar-member,html.nv-signed-in .topbar-login{display:none;}
 html.nv-signed-in .topbar-member{display:inline-flex;}
+/* Mientras se comprueba una sesión que ya existe no se enseña la web como si nadie hubiera entrado. */
+html.nv-session-pending .topbar-login,html.nv-session-pending #account-guest,.topbar-entering,html.nv-session-returning .topbar-label{display:none;}
+html.nv-session-pending .topbar-member{display:inline-flex;}
+html.nv-session-returning .topbar-entering{display:inline;}
+html.nv-session-pending #account-section::before{content:"Entrando en tu cuenta…";display:block;color:var(--muted);}
 #account-section{scroll-margin-top:5.5rem;}
 @media(max-width:400px){
   .calculator-page .topbar-inner{gap:.5rem;padding-left:.75rem;padding-right:.75rem;}
