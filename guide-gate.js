@@ -6,6 +6,8 @@
   var root = document.documentElement;
   var TOKEN_KEY = 'sb-qhqbrtxzbfokqdlhstuo-auth-token';
   function hasSession() {
+    // Coming back from Google or from the email link: the session is about to be stored.
+    if (/[#&]access_token=/.test(location.hash)) return true;
     try { return Boolean(localStorage.getItem(TOKEN_KEY)); } catch (_) { return false; }
   }
   // Decide before the first paint, so members never see the fold flash.
