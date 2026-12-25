@@ -56,11 +56,13 @@ Después de los esquemas de autenticación y marketing, `marketing-profile-schem
 
 ## Cálculos
 
-Nochebuena y Nochevieja se eligen en modo manual según el mes y se detectan automáticamente en el cuadrante. Cada plus aparece por separado en resultados y PDF; el descanso acordado excluye su importe. Criterios de horario, cambio de año y fuentes en [Noches especiales](admin/NOCHES-ESPECIALES.md).
+Nómina, finiquito y baja usan las tablas y cotizaciones del año que se calcula (2026 y 2027). Criterios, fuentes y cómo añadir un año en [Tablas por año](admin/TABLAS.md).
+
+Nochebuena y Nochevieja se marcan con dos interruptores o se detectan en el cuadrante. Criterios en [Noches especiales](admin/NOCHES-ESPECIALES.md).
 
 **Ampliación de diciembre de 2026:** se añaden jefe/a de seguridad e inspector/a, con sus tablas propias. Director/a de seguridad no se ofrece como categoría al no tener una fila salarial específica en el convenio. El plus de residencia en Ceuta/Melilla está disponible para todas las categorías en nómina, finiquito e IT: 25 % de la base, sin pagas extra. Los datos, límites y la lista completa de 64 niveles están en [Categorías del convenio](admin/CATEGORIAS-CONVENIO.md). Pruebas específicas: `tests/direccion.test.cjs`, `tests/inspector.test.cjs` y `tests/residencia.test.cjs`.
 
-Los formularios son cortos a propósito: se piden solo los datos que una persona conoce sin mirar varias nóminas. El motor está en `calculator-engine.js`, sin acceso al DOM, y usa las tablas de 2026 y las reglas de `calculation-rules.js`.
+Los formularios son cortos a propósito: se piden solo los datos que una persona conoce sin mirar varias nóminas. El motor está en `calculator-engine.js`, sin acceso al DOM, y usa las tablas de cada año y las reglas de `calculation-rules.js`.
 
 - **Nómina.** Categoría, jornada (completa: mes entero; parcial: con sus horas, en proporción), responsable de equipo (10 % del salario base), plus de servicio, antigüedad, horas (a mano o con el cuadrante), vacaciones, pagas prorrateadas e IRPF. En parcial, menos horas se pagan en proporción; las horas por encima son extra en jornada completa y complementarias en jornada parcial, con el mismo valor de hora del convenio. Las vacaciones cuentan como horas de jornada (horas de contrato ÷ 31 por día) y, si se indica, se añade la media de pluses habituales ÷ 31 por día.
 - **Cuadrante.** Cada hora cuenta en el día natural en que se trabaja. Sábados, domingos y festivos nacionales cuentan solos para el plus de fin de semana y festivos: el interruptor del día sale activado y, si se quita, ese día se guarda con `nofest` y se calcula como uno normal. Los festivos autonómicos o locales se marcan a mano (`fest`). El cuadrante se guarda solo en el dispositivo (`cuadrante_vigilante`); `tests/cuadrante.test.cjs` lo comprueba, también con cuadrantes guardados antes de este cambio.

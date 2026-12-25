@@ -91,13 +91,13 @@
       delete day.turno;delete day.libre;
       if(def)day.turno=tool;
       if(tool==='libre')day.libre=true;
-      // Holiday flags and an explicit Christmas rest agreement are independent.
+      // Holiday flags are independent.
     }
     return day;
   }
   function writeDay(data,key,d,day){
     if(!data[key])data[key]={};
-    if(!day||(!day.tramos.length&&!day.vac&&!day.libre&&!day.fest&&!day.nofest&&!day.descansoNavidad))delete data[key][d];
+    if(!day||(!day.tramos.length&&!day.vac&&!day.libre&&!day.fest&&!day.nofest))delete data[key][d];
     else data[key][d]=day;
     if(!Object.keys(data[key]).length)delete data[key];
   }

@@ -54,7 +54,7 @@ test('Mejora pactada exige paga completa y valor extra cuando procede; no se adi
  assert.throws(()=>nomina({plusServicio:4000,pagaReconocida:5823.83}),/solidaridad/);
 });
 test('No se extrapolan tablas a otros años ni se sustituyen trienios por quinquenios',()=>{
- assert.throws(()=>nomina({anio:2027}),/2026/);
+ assert.throws(()=>nomina({anio:2025}),/2026 y 2027/);
  assert.throws(()=>nomina({anios:30}),/antigüedad/);
  assert.equal(nomina({anios:30,antiguedadReconocida:510}).antig,510);
 });
@@ -63,7 +63,7 @@ test('Finiquito usa sueldo salarial y extras, sin transporte ni responsable en i
  const r=c.calcularFiniquito({...settlement,responsable:true});
  assert.equal(r.salarioAnual,27357.45);assert.equal(r.basePaga,1823.83);assert.equal(r.indem,2998.08); // 40 días x 27.357,45 / 365
  assert.equal(c.calcularFiniquito({...settlement,residencia:true}).salarioAnual,32828.94);
- assert.throws(()=>c.calcularFiniquito({...settlement,fin:'2027-01-01'}),/2026/);
+ assert.throws(()=>c.calcularFiniquito({...settlement,fin:'2025-12-31'}),/2026 y 2027/);
 });
 const illness={categoria:'jefe_seguridad',anio:2026,anios:0,tipo:'comun',nbaja:1,dias:30,irpf:10,baseMensual:2417.60,diasCotizados:30};
 test('IT exige bases reales, no redondea diario antes de calcular y distingue enfermedad profesional',()=>{
