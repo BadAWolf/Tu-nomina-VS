@@ -120,17 +120,18 @@
     keyboard = covered > 120 ? covered : 0;
     for (const dialog of [auth, welcome]) dialog.style.setProperty('--auth-keyboard', keyboard + 'px');
   });
-  // A finger or a trackpad moves the content of the window, never the page behind it. It listens on
-  // the document because the dimmed area is not part of the dialog for every browser, and only
-  // while a window is open, so the page itself keeps scrolling without waiting for any script.
+  // A finger, a wheel or the page keys move the content of the window, never the page behind it.
+  // It listens on the document because the dimmed area is not part of the dialog for every browser,
+  // and only while a window is open, so the page itself keeps scrolling without waiting for any script.
   function guard(event) {
     if (!event.cancelable || keyboard || event.ctrlKey || event.touches?.length > 1) return;
+    if (event.type === 'keydown' && !/^Page(Up|Down)$/.test(event.key)) return;
     const body = event.target.closest?.('.auth-body');
     if (!body || body.scrollHeight <= body.clientHeight) event.preventDefault();
   }
   const opening = new MutationObserver(() => {
     const change = auth.open || welcome.open ? 'addEventListener' : 'removeEventListener';
-    for (const type of ['touchmove', 'wheel']) document[change](type, guard, {passive: false});
+    for (const type of ['touchmove', 'wheel', 'keydown']) document[change](type, guard, {passive: false});
   });
   for (const dialog of [auth, welcome]) {
     opening.observe(dialog, {attributeFilter: ['open']});

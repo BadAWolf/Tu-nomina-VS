@@ -17,11 +17,12 @@
 .auth-dialog[open]{display:flex;flex-direction:column;}
 .auth-top{flex:none;}
 .auth-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;}
-/* Con ratón, la página de detrás se bloquea aquí; con el dedo lo hace auth-ui.js, porque en el
-   móvil este bloqueo puede mover las barras del navegador. */
-@media(hover:hover) and (pointer:fine){html:has(.auth-dialog[open]){overflow:hidden;scrollbar-gutter:stable;}}
+/* La página de detrás la sujeta auth-ui.js (guard), no un «overflow:hidden»: en el ordenador quitaría
+   la barra de desplazamiento y dejaría una franja clara, y en el móvil puede mover las del navegador. */
 /* Entra y sale solo con opacidad y desplazamiento, que no obligan a recolocar nada.
    Al salir, auth-ui.js pone «is-leaving», espera y entonces cierra. */
+.auth-dialog[open]{will-change:opacity,transform;}
+.auth-dialog[open]::backdrop{will-change:opacity;}
 .auth-dialog[open]{animation:nv-ventana-entra .24s cubic-bezier(.2,.8,.25,1);}
 .auth-dialog[open]::backdrop{animation:nv-fondo-entra .2s ease-out;}
 .auth-dialog.is-leaving{animation:nv-ventana-sale .16s ease-in forwards;pointer-events:none;}
