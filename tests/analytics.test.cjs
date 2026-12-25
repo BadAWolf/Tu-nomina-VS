@@ -12,7 +12,7 @@ function setup(url='https://calculadoravigilante.com/',consent,options={}){
   const reloadErrors=[];
   const virtualConsole=new VirtualConsole();
   virtualConsole.on('jsdomError',error=>{
-    if(error.message==='Not implemented: navigation (except hash changes)')reloadErrors.push(error);
+    if(error.message.startsWith('Not implemented: navigation'))reloadErrors.push(error);
     else throw error;
   });
   const dom=new JSDOM('<title>Nómina Vigilante</title><div id="cookie-banner" hidden><button id="cookie-reject"></button></div>',{url,referrer:'https://example.test/page?email=secret@example.test',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
