@@ -1,7 +1,10 @@
 # Abre la web publicada y pulsa «Continuar con Google», sin entrar en ninguna cuenta.
 import time, traceback
 from selenium import webdriver
-URL='https://calculadoravigilante.com/'
+import subprocess,sys,os
+URL=os.environ.get('WEB') or 'http://localhost:4173/'
+if 'localhost' in URL:
+    subprocess.Popen([sys.executable,'-m','http.server','4173'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(2)
 def chrome():
     o=webdriver.ChromeOptions();o.set_capability('goog:loggingPrefs',{'browser':'ALL'});o.add_argument('--window-size=1366,768');return webdriver.Chrome(options=o)
 def edge():
@@ -26,7 +29,7 @@ for nombre,abrir in (('chrome',chrome),('edge',edge),('firefox',firefox)):
         except Exception as e:print('ya no esta la pagina')
         time.sleep(5);print('direccion',d.current_url[:110],'|',d.title[:80])
         try:
-            for l in d.get_log('browser'):print('LOG',l['level'],l['message'][:300])
+            for l in d.get_log('browser'):'Tracking Prevention' in l['message'] or print('LOG',l['level'],l['message'][:300])
         except Exception:pass
     except Exception:traceback.print_exc()
     finally:
