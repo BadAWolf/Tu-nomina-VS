@@ -75,6 +75,7 @@
     }
     if ($('account-title')) $('account-title').textContent = member ? 'Mi cuenta' : 'Has iniciado sesión';
     if ($('account-avatar')) $('account-avatar').textContent = user?.email ? user.email[0].toUpperCase() : '';
+    window.VigilanteAvatar?.setUser(member ? user : null, data => client.auth.updateUser({data}));
     if ($('account-links')) $('account-links').hidden = !member;
     if ($('account-activate')) $('account-activate').hidden = member || recovery;
     if ($('account-benefits')) $('account-benefits').hidden = member;
