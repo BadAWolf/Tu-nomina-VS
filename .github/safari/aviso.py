@@ -22,7 +22,7 @@ TESTIGO = r"""
   };
   addEventListener('error', e => manda({error: String(e.message)}));
   document.addEventListener('visibilitychange', mira); addEventListener('pagehide', () => manda({se_va: 1})); setInterval(mira, 200);
-  addEventListener('DOMContentLoaded', () => { const h = $('hTTotal'), c = $('cookie-banner'); if (h && !h.value) h.value = '171'; const f = $('x-inicio'); if (f && !f.value) f.value = '2026-05-29'; if (c) c.hidden = true; });
+  addEventListener('DOMContentLoaded', () => { const h = $('hTTotal'), c = $('cookie-banner'); if (h && !h.value) h.value = '17'; const f = $('x-inicio'); if (f && !f.value) f.value = '2026-05-29'; if (c) c.hidden = true; });
 })();
 """
 b = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip('=')

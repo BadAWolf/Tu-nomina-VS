@@ -23,7 +23,7 @@ final class Aviso: XCTestCase {
         // El consejo de Safari que sale la primera vez se queda con el primer toque.
         for _ in 1...2 { let cierra = safari.buttons["Close"].firstMatch; if cierra.waitForExistence(timeout: 4) { cierra.tap(); di("cierro el consejo de Safari"); sleep(1) } }
         // Escribe las horas con el dedo, para que el teclado haya estado abierto.
-        let horas = safari.webViews.textFields.matching(NSPredicate(format: "label CONTAINS[c] 'horas' OR value == '171'")).firstMatch
+        let horas = safari.webViews.textFields.matching(NSPredicate(format: "label CONTAINS[c] 'horas' OR value == '17'")).firstMatch
         if horas.waitForExistence(timeout: 5) { horas.tap(); sleep(2); if safari.keyboards.firstMatch.waitForExistence(timeout: 5) { di("teclado abierto"); safari.typeText("1"); sleep(1) } else { di("sin teclado") }; foto("teclado")
             let listo = safari.buttons["OK"].firstMatch.exists ? safari.buttons["OK"].firstMatch : safari.buttons["Done"].firstMatch
             if listo.exists { listo.tap(); di("cierro el teclado") } } else { di("no encuentro las horas") }
