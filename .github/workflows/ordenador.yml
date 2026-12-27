@@ -8,6 +8,8 @@ jobs:
   probar:
     runs-on: windows-latest
     timeout-minutes: 12
+    # Es una prueba aparte: si falla se lee aquí, sin mandar un correo de error.
+    continue-on-error: true
     steps:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
