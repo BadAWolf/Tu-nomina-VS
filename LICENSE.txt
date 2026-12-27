@@ -13,6 +13,9 @@ ni revoca derechos que se hubieran concedido previamente.
 
 Las bibliotecas, contenidos y recursos de terceros conservan sus propias licencias
 y derechos. Las licencias de las bibliotecas distribuidas figuran en vendor/.
+El logotipo de Google (google.png) es de Google y se usa solo en el botón de entrar con
+su cuenta, según sus normas de marca. Procede de github.com/google/GoogleSignIn-iOS
+(licencia Apache 2.0).
 Esta reserva no atribuye exclusividad sobre leyes, convenios oficiales, hechos,
 fórmulas ni ideas o funcionalidades generales.
 

@@ -94,13 +94,13 @@ test('UI y PDF: manual y cuadrante coinciden; cambiar residencia invalida result
  const {w,d,set}=ui();try{
   set('hTTotal',162);set('n-residencia',true);w.calcNominaRegistrado();
   assert.equal(d.getElementById('r-residencia').textContent,'+290,32 €');
-  assert.equal(d.getElementById('r-bruto').textContent,'1725,77 €');
+  assert.equal(d.getElementById('r-bruto').textContent,'1.725,77 €');
   assert.match(w.ctxPDF.nomina['Residencia Ceuta / Melilla'],/25 %/);
   assert.ok(w.construirPDF('nomina').output('arraybuffer').byteLength>5000);
   set('n-residencia',false);assert.equal(w.ctxPDF.nomina,null);assert.equal(d.getElementById('resultado').style.display,'none');
   w.CUAD={'2026-12':{1:{tramos:[{i:'08:00',f:'16:00'}]}}};w.calAnio=2026;w.calMes=11;
   d.getElementById('modo-cuadrante').click();set('n-residencia',true);w.calcNominaRegistrado();
-  assert.equal(d.getElementById('r-bruto').textContent,'1725,77 €');assert.ok(w.ctxPDF.cuadrante);
+  assert.equal(d.getElementById('r-bruto').textContent,'1.725,77 €');assert.ok(w.ctxPDF.cuadrante);
   assert.match(w.ctxPDF.nomina['Residencia Ceuta / Melilla'],/sin pagas extra/);
   assert.ok(w.construirPDF('nomina').output('arraybuffer').byteLength>5000);
  }finally{w.close();}
@@ -110,12 +110,12 @@ test('UI y PDF: finiquito y baja exportan residencia y no heredan la elección e
  const {w,d,set}=ui();try{
   set('n-residencia',true);assert.equal(d.getElementById('f-residencia').checked,false);assert.equal(d.getElementById('b-residencia').checked,false);
   set('f-inicio','2025-01-01');set('f-fin','2026-12-31');set('f-tipodespido','objetivo');set('f-residencia',true);
-  w.calcFiniquitoRegistrado();assert.equal(d.getElementById('fr-indem').textContent,'+2330,33 €');
+  w.calcFiniquitoRegistrado();assert.equal(d.getElementById('fr-indem').textContent,'+2.330,33 €');
   assert.match(w.ctxPDF.finiquito['Residencia Ceuta / Melilla'],/25 %/);
   assert.ok(w.construirPDF('finiquito').output('arraybuffer').byteLength>5000);
   set('f-residencia',false);assert.equal(w.ctxPDF.finiquito,null);
   set('b-dias',30);set('b-baseManual',2300);set('b-residencia',true);w.calcBajaRegistrado();
-  assert.equal(w.ctxPDF.baja['Base de cotización'],'2300,00 € (de mayo de 2026)');
+  assert.equal(w.ctxPDF.baja['Base de cotización'],'2.300,00 € (de mayo de 2026)');
   assert.match(w.ctxPDF.baja['Residencia Ceuta / Melilla'],/25 %/);
   assert.ok(w.construirPDF('baja').output('arraybuffer').byteLength>5000);
   set('b-residencia',false);assert.equal(w.ctxPDF.baja,null);w.calcBajaRegistrado();

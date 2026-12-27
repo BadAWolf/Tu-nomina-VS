@@ -205,7 +205,7 @@ test('Only successful payroll, schedule, severance and sick-leave calculations a
         x.d.getElementById(id).dispatchEvent(new x.w.Event('change'));
       }
       x.w[item.fn + (item.fn === 'calcNomina' ? '' : 'Registrado')]();
-      if (index === 0) assert.equal(x.d.getElementById('r-bruto').textContent.trim(), '1435,45 €');
+      if (index === 0) assert.equal(x.d.getElementById('r-bruto').textContent.trim(), '1.435,45 €');
     }
     assert.equal(JSON.parse(x.w.localStorage.getItem(KEY)).count, fixtures.length);
     x.d.getElementById('hTTotal').value = '-1'; x.w.calcNomina();

@@ -71,7 +71,9 @@
 #auth-reveal:hover{background:var(--goldbg);}
 .auth-dialog a{color:var(--gold);}
 .auth-status{min-height:1.5rem;overflow-wrap:anywhere;}
-.auth-google{width:100%;background:#fff;color:#1f1f1f;border:1px solid var(--border2,#bfcabd);border-radius:10px;min-height:50px;margin-top:.9rem;}
+/* Como pide Google: su logo en color sobre blanco, texto #1f1f1f y borde #747775. */
+.auth-google{display:flex;align-items:center;justify-content:center;gap:.65rem;width:100%;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:10px;min-height:50px;margin-top:.9rem;}
+.auth-google::before{content:"";flex:0 0 20px;height:20px;background:url(google.png) center/contain no-repeat;}
 .auth-google:hover{background:var(--surface);}
 .auth-google:disabled{opacity:.55;cursor:not-allowed;}
 .auth-dialog .auth-divider{display:flex;align-items:center;gap:.8rem;color:var(--muted);margin:1rem 0 0;}

@@ -67,7 +67,7 @@ test('La página pasa sola a 2027 el 1 de enero y deja volver a 2026',()=>{
 test('Cuadrante: cada mes se calcula con las tablas de su año',()=>{
  const {w,d}=web('2026-12-25T12:00:00');try{
   w.CUAD={'2026-12':{1:{tramos:[{i:'08:00',f:'16:00'}]}},'2027-01':{4:{tramos:[{i:'08:00',f:'16:00'}]}}};d.getElementById('modo-cuadrante').click();
-  for(const [a,m,total]of [[2026,11,'1435,45 €'],[2027,0,'1485,69 €'],[2026,11,'1435,45 €']]){w.calAnio=a;w.calMes=m;w.pintarCalendario();w.calcNominaRegistrado();assert.equal(d.getElementById('r-bruto').textContent,total);assert.equal(w.ctxPDF.nomina['Tablas y cotizaciones'],String(a));}
+  for(const [a,m,total]of [[2026,11,'1.435,45 €'],[2027,0,'1.485,69 €'],[2026,11,'1.435,45 €']]){w.calAnio=a;w.calMes=m;w.pintarCalendario();w.calcNominaRegistrado();assert.equal(d.getElementById('r-bruto').textContent,total);assert.equal(w.ctxPDF.nomina['Tablas y cotizaciones'],String(a));}
  }finally{w.close();}
 });
 test('El cuadrante solo deja elegir meses de 2026 y 2027',()=>{
@@ -90,7 +90,7 @@ test('Baja: la pantalla dice de qué mes es la base que hay que copiar',()=>{
   assert.equal(label(),'Base de cotización de octubre de 2026 (€) · Opcional');
   set('b-inicio','2027-01-15');assert.match(label(),/de noviembre de 2026/);set('b-inicio','2026-11-15');assert.match(label(),/de octubre de 2026/);
   set('b-inicio','2027-01-15');set('b-dias','30');w.calcBajaRegistrado();
-  assert.match(d.getElementById('b-info-base').textContent,/1731,79 € ÷ 30.*Es la base de noviembre de 2026/);assert.match(w.ctxPDF.baja['Base de cotización'],/noviembre de 2026/);
+  assert.match(d.getElementById('b-info-base').textContent,/1\.731,79 € ÷ 30.*Es la base de noviembre de 2026/);assert.match(w.ctxPDF.baja['Base de cotización'],/noviembre de 2026/);
  }finally{w.close();}
 });
 test('Finiquito: el interruptor suma el sueldo de los días del último mes',()=>{
