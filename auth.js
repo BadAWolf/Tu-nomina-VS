@@ -8,9 +8,10 @@
   const email = $('auth-email'), password = $('auth-password'), reveal = $('auth-reveal'), resend = $('auth-resend');
   const terms = $('auth-terms'), submit = $('auth-submit'), google = $('auth-google');
   const accountSection = $('account-section'), sectorResources = $('sector-resources');
-  const legalVersion = '2026-09-15';
+  // Whoever accepted an earlier version keeps every tool and is asked for the new one on entering.
+  const legalVersion = '2026-12-27', earlierVersions = ['2026-09-15'], laterKey = 'nv-condiciones';
   const pendingKey = 'nv_pending_signup';
-  let client = null, user = null, accepted = false, pending = null;
+  let client = null, user = null, accepted = false, outdated = false, pending = null;
   let mode = 'signup', recovery = false, revision = 0, ready, busy = false;
   let verificationTask=null, verifiedAt=0;
   // sessionUser: owner of the stored session. unreachable: the last check failed for lack of connection, not of account.
@@ -30,14 +31,15 @@
     try{return await fetch(input,{...init,signal:controller.signal});}
     finally{clearTimeout(timer);init.signal?.removeEventListener('abort',abort);}
   }
-  const titles = {signup:'Crea tu cuenta gratis',signin:'Te damos la bienvenida',reset:'Recupera tu contraseña',recovery:'Elige una contraseña nueva',consent:'Último paso'};
-  const buttons = {signup:'Crear mi cuenta',signin:'Entrar',reset:'Enviar enlace de recuperación',recovery:'Guardar contraseña',consent:'Activar mi cuenta'};
+  const titles = {signup:'Crea tu cuenta gratis',signin:'Te damos la bienvenida',reset:'Recupera tu contraseña',recovery:'Elige una contraseña nueva',consent:'Último paso',update:'Hemos actualizado las condiciones'};
+  const buttons = {signup:'Crear mi cuenta',signin:'Entrar',reset:'Enviar enlace de recuperación',recovery:'Guardar contraseña',consent:'Activar mi cuenta',update:'Aceptar y seguir'};
   const intros = {
     signup:'Para descargar el PDF y usar las vacaciones, la paga extra, el finiquito, la baja y las guías.',
     signin:'Entra para usar todas tus herramientas.',
     reset:'Te enviaremos un enlace para elegir una nueva contraseña.',
     recovery:'Usa al menos 12 caracteres y una contraseña que no utilices en otras webs.',
-    consent:'Acepta las condiciones para activar tu cuenta. Si quieres, elige también qué correos recibir.'
+    consent:'Acepta las condiciones para activar tu cuenta. Si quieres, elige también qué correos recibir.',
+    update:'Tu cuenta y tus avisos por correo siguen igual. Esto es lo principal:'
   };
   const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   function message(text, error) {
@@ -142,6 +144,7 @@
     $('signup-fields').disabled = !showMarketing;
     if (showMarketing) window.VigilanteAuthUI?.fill('signup', mode === 'consent' ? readPending() : null);
     $('auth-terms-field').hidden = !showMarketing;
+    $('auth-news').hidden = mode !== 'update';
     terms.disabled = !showMarketing; terms.checked = false;
     if(mode === 'signup') window.VigilanteAnalytics?.track('sign_up_start');
     $('auth-provider-options').hidden = !['signup','signin'].includes(mode);
@@ -156,7 +159,7 @@
     window.VigilanteCaptcha?.show(mode);
     // On a phone the keyboard would jump up and cover the Google button: wait until a field is tapped.
     const touch = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches;
-    (touch ? $('auth-title') : showEmail ? email : showPassword ? password : terms).focus({preventScroll:true});
+    (touch || mode === 'update' ? $('auth-title') : showEmail ? email : showPassword ? password : terms).focus({preventScroll:true});
     const body = dialog.querySelector('.auth-body');
     body.scrollTop = 0;
     // Between steps the window keeps its size and place. What stays does not blink; what is new fades in.
@@ -175,7 +178,7 @@
     const newer = () => verificationTask || verifiedUser();
     const task=(async()=>{
     try {
-      const acceptance = id => client.from('legal_acceptances').select('version').eq('user_id',id).eq('version',legalVersion).maybeSingle();
+      const acceptance = id => client.from('legal_acceptances').select('version').eq('user_id',id).in('version',[legalVersion,...earlierVersions]);
       // With a known session both questions travel together: half the wait.
       const known = sessionUser, early = known ? Promise.resolve(acceptance(known)).catch(error => ({error})) : null;
       let {data,error} = await client.auth.getUser();
@@ -191,7 +194,8 @@
       if (request !== revision) return newer();
       if (result.error) { unreachable=true; throw result.error; }
       unreachable = false; retries = 0;
-      accepted = Boolean(result.data);
+      const versions = (result.data || []).map(row => row.version);
+      accepted = versions.length > 0; outdated = accepted && !versions.includes(legalVersion);
       settle();
       render(data.user);
       verifiedAt=Date.now();
@@ -220,7 +224,13 @@
     if ($('account-notice')) $('account-notice').textContent = text;
     await window.VigilanteAuthUI?.leave(dialog);
     notice(text);
-    if(action) action();
+    if(action) action(); else offerUpdate();
+  }
+  // New terms: a question on entering, never in the middle of something, and at most once a day.
+  function offerUpdate() {
+    if (!user || !accepted || !outdated || busy || recovery || document.querySelector('dialog[open]')) return;
+    try { if (Date.now() - Number(localStorage.getItem(laterKey)) < 86400000) return; } catch (_) {}
+    open('update');
   }
   // termsAccepted: the person ticked the conditions box, now or when registering by email.
   async function recordAcceptance(termsAccepted) {
@@ -231,7 +241,7 @@
     if(result.error && result.error.code!=='23505') throw result.error;
     const newlyActivated = !result.error && !previous.data?.length;
     await verifiedUser(true);
-    if(!accepted) throw new Error(unreachable?'verification':'acceptance');
+    if(!accepted || outdated) throw new Error(unreachable?'verification':'acceptance');
     if(newlyActivated) window.VigilanteAnalytics?.track('sign_up', {method: user.app_metadata?.provider === 'google' ? 'Google' : 'Email'});
   }
   async function saveMarketing(choice) {
@@ -263,6 +273,7 @@
     if (accepted) {
       // The access was completed elsewhere, for example by opening the email link in another tab.
       if (dialog.open && !busy && ['signup','signin','consent'].includes(mode)) await finish('Has iniciado sesión.');
+      else offerUpdate();
       return;
     }
     if (await completeEmailSignup()) return;
@@ -294,7 +305,7 @@
     document.querySelector('.tab-selector')?.scrollIntoView();
   });
   $('auth-close').addEventListener('click',()=>window.VigilanteAuthUI.leave(dialog));
-  dialog.addEventListener('close',()=>{pending=null;password.value='';showPasswordText(false);window.VigilanteCaptcha?.close();});
+  dialog.addEventListener('close',()=>{if(mode==='update'&&outdated)store(laterKey,String(Date.now()));pending=null;password.value='';showPasswordText(false);window.VigilanteCaptcha?.close();});
   reveal.addEventListener('click',()=>{showPasswordText(password.type==='password');password.focus();});
   form.addEventListener('submit',async event=>{
     event.preventDefault();
@@ -318,6 +329,12 @@
         writePending(null);
         await finish();
         saveMarketing(choice);
+        return;
+      }
+      if(currentMode==='update'){
+        await recordAcceptance(true);
+        store(laterKey,null);
+        await finish('Gracias. Ya tienes las condiciones al día.');
         return;
       }
       if(currentMode==='reset'){

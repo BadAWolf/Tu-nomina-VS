@@ -34,11 +34,11 @@ async function setup(state={}){
     return {error:null,data:same?[]:[data]};
   };
   w.__sdk={createClient:(_url,_key,options)=>{state.clientOptions=options;return {auth,rpc,from:table=>{
-    const query={select:()=>query,eq:()=>query,limit:async()=>({data:(state.accepted||state.historicalAcceptance)?[{version:'previous'}]:[],error:null}),maybeSingle:async()=>{
+    const query={select:()=>query,eq:()=>query,in:async(_column,versions)=>{state.versionsAsked=versions;return {data:state.accepted?[{version:state.oldTerms?'2026-09-15':'2026-12-27'}]:[],error:null};},limit:async()=>({data:(state.accepted||state.historicalAcceptance)?[{version:'previous'}]:[],error:null}),maybeSingle:async()=>{
       if(table==='marketing_preferences' && state.preferencesReadGate)await state.preferencesReadGate;
-      return {data:table==='marketing_profiles'?(state.profile||null):table==='marketing_preferences'?(state.preferences||null):state.accepted?{version:'2026-09-15'}:null,error:table==='marketing_preferences'&&state.marketingReadError?{code:'offline'}:null};
+      return {data:table==='marketing_profiles'?(state.profile||null):table==='marketing_preferences'?(state.preferences||null):null,error:table==='marketing_preferences'&&state.marketingReadError?{code:'offline'}:null};
     },insert:data=>{
-      calls.push(['accept',data]);if(state.accepted)return {error:{code:'23505'}};state.accepted=true;return {error:null};}};return query;
+      calls.push(['accept',data]);if(state.acceptError)return {error:{code:'offline'}};if(state.accepted&&!state.oldTerms)return {error:{code:'23505'}};state.accepted=true;state.oldTerms=false;return {error:null};}};return query;
   }};}};
   require('./load-calculator.cjs')(w);
   w.eval(read('auth-config.js').replace('googleEnabled: false','googleEnabled: true'));
@@ -538,6 +538,40 @@ test('Signing in keeps the account card in place; signing out never moves the pa
   assert.equal(x.w.VigilanteAuth.member,false);assert.deepEqual(moves,[],'the buttons to sign in again would end up below the screen');
  }finally{x.close();}
 });
+test('An account with the earlier terms keeps working and is asked once for the new ones, with one tap',async()=>{
+ const choice={own_news:true,partner_offers:false,email_at_consent:member.email};
+ const x=await setup({user:member,accepted:true,oldTerms:true,preferences:choice});try{
+  await tick();const dialog=x.d.getElementById('auth-dialog'),visible=id=>!x.d.getElementById(id).hidden;
+  assert.equal(x.w.VigilanteAuth.member,true,'nobody loses a tool');assert.equal(dialog.open,true);assert.equal(x.d.getElementById('auth-title').textContent,'Hemos actualizado las condiciones');
+  assert.equal(visible('auth-news'),true);for(const id of ['auth-tabs','auth-provider-options','auth-email-field','auth-password-field','auth-marketing-step','auth-terms-field'])assert.equal(visible(id),false,id);
+  assert.equal(x.d.querySelector('#auth-news a').getAttribute('href'),'condiciones.html');
+  x.submit();await tick();await tick();
+  assert.equal(dialog.open,false);assert.deepEqual(x.calls.filter(call=>call[0]==='accept').map(call=>({...call[1]})),[{user_id:member.id,version:'2026-12-27'}]);
+  assert.equal(x.calls.some(call=>call[0]==='marketing'),false,'the emails already chosen are not touched');assert.equal(x.state.preferences,choice);
+  assert.equal(x.state.analytics.some(([name])=>name==='sign_up'),false);assert.equal(x.w.localStorage.getItem('nv-condiciones'),null);
+ }finally{x.close();}
+});
+test('Closing the notice of new terms leaves it for another day',async()=>{
+ const x=await setup({user:member,accepted:true,oldTerms:true,preferences:{own_news:false,partner_offers:false,email_at_consent:member.email}});try{
+  await tick();const dialog=x.d.getElementById('auth-dialog');assert.equal(dialog.open,true);x.click('auth-close');await tick();
+  let done=0;await x.w.VigilanteAuth.require(()=>done++);assert.equal(done,1);assert.equal(dialog.open,false);
+  x.emit('SIGNED_IN');await tick();await tick();assert.equal(dialog.open,false,'not again today');
+  x.w.localStorage.setItem('nv-condiciones',String(Date.now()-90000000));x.emit('SIGNED_IN');await tick();await tick();assert.equal(dialog.open,true,'another day');
+  x.state.acceptError=true;x.submit();await tick();await tick();assert.equal(dialog.open,true);assert.match(x.d.getElementById('auth-status').textContent,/No se pudo/);
+ }finally{x.close();}
+});
+test('The notice of new terms never gets in the way of what the person came to do',async()=>{
+ const x=await setup({accepted:true,oldTerms:true});try{
+  let done=0;await x.w.VigilanteAuth.require(()=>done++);x.w.VigilanteAuth.open('signin');
+  x.fill('auth-email','ana@example.test');x.fill('auth-password','una-clave');x.submit();await tick();await tick();await tick();
+  assert.equal(done,1);assert.equal(x.d.getElementById('auth-dialog').open,false);
+ }finally{x.close();}
+});
+test('The terms say what the notice sums up, and the code, the page and the database agree on the version',()=>{
+ const terms=read('condiciones.html').replace(/<[^>]+>/g,' '),version=read('auth.js').match(/legalVersion = '(\d{4})-(\d{2})-(\d{2})'/);
+ assert.match(terms,new RegExp('Versión vigente: '+Number(version[3])+' de diciembre de '+version[1]));assert.ok(read('supabase-schema.sql').includes("'"+version[1]+'-'+version[2]+'-'+version[3]+"'"));
+ for(const text of [/patrocinadores y colaboradores del sector\. Irán siempre señalados/,/Compruébalos antes de reclamar, firmar un finiquito/,/Sin su permiso por escrito no está permitido/,/18 años o más/,/no limita la responsabilidad que la ley no permite excluir/])assert.match(terms,text);
+});
 test('No text promises an exact figure, and creating an account says it is for adults',()=>{
  for(const file of fs.readdirSync(root).filter(name=>name.endsWith('.html')))assert.doesNotMatch(read(file).replace(/<[^>]+>/g,' '),/exactamente (?:cuánto|lo que) te corresponde|con claridad y precisión/i,file);
  assert.match(read('auth-ui.js'),/Soy mayor de edad, he leído y acepto/);assert.match(read('condiciones.html'),/18 años/);
@@ -608,9 +642,9 @@ test('Email sign-up keeps the choice with the account and applies it, with the c
   x.click('signup-partners');x.click('signup-personalize');x.fill('signup-province','12');x.d.getElementById('auth-terms').checked=true;
   x.submit();await tick();
   const data=x.calls.find(c=>c[0]==='signup')[1].options.data.nv_signup;
-  assert.deepEqual({...data},{terms:'2026-09-15',own:false,partners:true,personalize:true,province:'12'});
+  assert.deepEqual({...data},{terms:'2026-12-27',own:false,partners:true,personalize:true,province:'12'});
  }finally{x.close();}
- const confirmed={...member,user_metadata:{nv_signup:{terms:'2026-09-15',own:false,partners:true,personalize:true,province:'12'}}};
+ const confirmed={...member,user_metadata:{nv_signup:{terms:'2026-12-27',own:false,partners:true,personalize:true,province:'12'}}};
  const y=await setup({user:confirmed});try{
   await tick();await tick();
   assert.equal(y.calls.filter(c=>c[0]==='accept').length,1);

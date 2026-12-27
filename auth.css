@@ -56,6 +56,12 @@
 .auth-tabs button[aria-pressed="true"]{background:var(--card,#fff);color:var(--text);}
 .auth-top button:focus-visible{outline:3px solid #fff;outline-offset:-4px;}
 .auth-tabs button[aria-pressed="true"]:focus-visible{outline-color:var(--gold);}
+/* Resumen de las condiciones nuevas para quien ya tenía cuenta. */
+.auth-news{list-style:none;margin:.6rem 0 .6rem;padding:0;border-top:1px solid var(--border);}
+.auth-news li{padding:.75rem 0;border-bottom:1px solid var(--border);line-height:1.55;color:var(--text2);}
+.auth-news li:last-child{padding:.5rem 0 0;border:0;}
+.auth-news strong{display:block;color:var(--text);}
+.auth-news a{display:inline-flex;align-items:center;min-height:32px;font-weight:700;}
 /* --auth-keyboard: lo que tapa el teclado del móvil (lo mide auth-ui.js). */
 .auth-body{padding:1.25rem 1.3rem calc(1.3rem + var(--auth-keyboard,0px));}
 .auth-body>:last-child{margin-bottom:0;}
