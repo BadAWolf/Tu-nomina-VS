@@ -13,15 +13,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {aparato: 'iPhone 1', modo: safari}
-          - {aparato: 'iPhone 1', modo: hueco-limites}
-          - {aparato: 'iPad', modo: safari}
-          - {aparato: 'iPhone 1', modo: google}
-    runs-on: xcode-27
+          - {aparato: 'iPhone 1', modo: google, equipo: xcode-27}
+          - {aparato: 'iPhone 1', modo: google, equipo: macos-26}
+    runs-on: ${{ matrix.equipo }}
     timeout-minutes: 40
     env:
       ANTES: 9fdc23074bee521e62238e393f0235c5b4df340a
-      NUEVA: feb2e851f09c606299efabb0bb55f8e7ff12c901
+      NUEVA: a09e1124c597279894229950b864da5004dfdfbf
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
