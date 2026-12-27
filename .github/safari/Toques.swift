@@ -36,4 +36,27 @@ final class Toques: XCTestCase {
             XCTAssertTrue(toca(boton("Cerrar sesión"), "cerrar sesión"), "sin botón de cerrar sesión"); sleep(2); foto("fuera\(vuelta)")
         }
     }
+    func entra(_ n: String) {
+        let google = boton("Continuar con Google")
+        XCTAssertTrue(toca(google, "Google"), "sin botón de Google")
+        let cuenta = safari.webViews.links["prueba@ejemplo.com"].firstMatch
+        XCTAssertTrue(cuenta.waitForExistence(timeout: 15), "no sale la página de Google"); cuenta.tap(); sleep(4); foto(n)
+    }
+    func testPagaYCondiciones() {
+        continueAfterFailure = true
+        safari.activate()
+        XCTAssertTrue(toca(boton("Abrir menú"), "menú", 40), "sin menú"); sleep(1); foto("menu")
+        let paga = safari.webViews.links["Paga extra"].firstMatch
+        XCTAssertTrue(paga.waitForExistence(timeout: 8), "sin Paga extra en el menú"); paga.tap(); sleep(2); foto("paga")
+        let calcula = boton("CALCULAR PAGA EXTRA")
+        for _ in 1...6 { if calcula.exists && calcula.isHittable { break }; safari.swipeUp() }
+        sleep(1); foto("paga_abajo"); XCTAssertTrue(toca(calcula, "calcular"), "sin botón de calcular"); sleep(2); foto("pide_cuenta")
+        entra("paga_dentro")
+        var r = URLRequest(url: URL(string: "http://127.0.0.1:8101/cambia")!); r.timeoutInterval = 20
+        let hecho = expectation(description: "cambia"); URLSession.shared.dataTask(with: r) { _, _, _ in hecho.fulfill() }.resume(); wait(for: [hecho], timeout: 25)
+        XCTAssertTrue(toca(boton("Cerrar sesión"), "cerrar sesión"), "sin cerrar sesión"); sleep(2)
+        XCTAssertTrue(toca(boton("Ya tengo cuenta"), "ya tengo cuenta"), "sin Ya tengo cuenta"); sleep(2)
+        entra("aviso")
+        XCTAssertTrue(toca(boton("Aceptar y seguir"), "aceptar"), "sin aviso de condiciones"); sleep(3); foto("aceptado")
+    }
 }

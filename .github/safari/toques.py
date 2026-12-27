@@ -16,7 +16,7 @@ TESTIGO = r"""
   let antes = '';
   const mira = () => {
     const A = window.VigilanteAuth, d = $('auth-dialog'), b = document.querySelector('#account-guest [data-auth-open=signin]'), r = b && b.getBoundingClientRect(), w = d && d.open && d.getBoundingClientRect();
-    const o = {listo: !!A, dentro: !!(A && A.member), ventana: w ? [Math.round(w.top), Math.round(w.height)] : null, ve: document.visibilityState, y: Math.round(scrollY), horas: ($('hTTotal') || {}).value, ruta: location.pathname + location.search + (location.hash ? '#...' : ''), entrar: r && r.height ? [Math.round(r.top), Math.round(r.bottom)] : null, alto: innerHeight, dice: (($('auth-status') || {}).textContent || '') + (($('account-toast') || {}).textContent || '')};
+    const o = {paga: document.documentElement.classList.contains('vista-paga'), tit: d && d.open ? $('auth-title').textContent : '', listo: !!A, dentro: !!(A && A.member), ventana: w ? [Math.round(w.top), Math.round(w.height)] : null, ve: document.visibilityState, y: Math.round(scrollY), horas: ($('hTTotal') || {}).value, ruta: location.pathname + location.search + (location.hash ? '#...' : ''), entrar: r && r.height ? [Math.round(r.top), Math.round(r.bottom)] : null, alto: innerHeight, dice: (($('auth-status') || {}).textContent || '') + (($('account-toast') || {}).textContent || '')};
     const s = JSON.stringify(o); if (s !== antes) { antes = s; manda(o); }
   };
   addEventListener('error', e => manda({error: String(e.message)}));
@@ -28,7 +28,7 @@ b = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip('
 exp = int(time.time()) + 3600
 USER = {'id': '11111111-1111-4111-8111-111111111111', 'aud': 'authenticated', 'role': 'authenticated', 'email': 'prueba@ejemplo.com', 'email_confirmed_at': '2026-01-01T00:00:00Z', 'is_anonymous': False, 'app_metadata': {'provider': 'google'}, 'user_metadata': {}, 'identities': [], 'created_at': '2026-01-01T00:00:00Z'}
 TOKEN = b({'alg': 'HS256', 'typ': 'JWT'}) + '.' + b({'sub': USER['id'], 'exp': exp, 'role': 'authenticated'}) + '.ZmlybWE'
-pedidos = []; datos = []; fin = threading.Event()
+pedidos = []; datos = []; fin = threading.Event(); condiciones = ['2026-12-27']
 
 class Servidor(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -47,10 +47,14 @@ class Servidor(http.server.SimpleHTTPRequestHandler):
             if p.endswith('/logout'): return self.manda('', estado=204)
             if p.endswith('/user'): return self.manda(USER)
             if p.endswith('/token'): return self.manda({'access_token': TOKEN, 'refresh_token': 'r1', 'token_type': 'bearer', 'expires_in': 3600, 'expires_at': exp, 'user': USER})
-            if 'legal_acceptances' in p: return self.manda({'version': '2026-09-15'} if uno else [{'version': '2026-09-15'}])
+            if 'legal_acceptances' in p:
+                if self.command == 'POST':
+                    d = json.loads(self.rfile.read(int(self.headers['Content-Length'] or 0)) or b'{}'); condiciones.append(d.get('version')); di('ACEPTA', d.get('version')); return self.manda('', estado=201)
+                return self.manda({'version': condiciones[0]} if uno else [{'version': v} for v in condiciones])
             if 'marketing_preferences' in p:
                 m = {'email_at_consent': USER['email'], 'own_news': False, 'partner_offers': False, 'personalize': False}; return self.manda(m if uno else [m])
             return self.manda([])
+        if p == '/cambia': condiciones[:] = ['2026-09-15']; di('CONDICIONES', condiciones); return self.manda('ok', 'text/plain')
         if p == '/dato':
             d = json.loads(self.rfile.read(int(self.headers['Content-Length'] or 0)) or b'{}'); d['t'] = round(time.time() - T0, 1); datos.append(d); di('DATO', json.dumps(d, ensure_ascii=False))
             return self.manda('', estado=204)
@@ -105,7 +109,7 @@ for intento in range(1, 6):
     if any(x.get('listo') for x in datos): break
 time.sleep(3); foto('abierta')
 p = subprocess.Popen(base + ['test-without-building'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-threading.Timer(780, p.kill).start()
+threading.Timer(1100, p.kill).start()
 for l in p.stdout:
     if re.search(r'TOQUE|error:|Test Case|TEST |failed|\bTap ', l): di('TOQUES', re.sub(r'^.*?TOQUE', 'TOQUE', l.strip())[:400])
 di('SALIDA', p.wait()); foto('final')
@@ -123,5 +127,8 @@ prueba('la página nunca se fue', not any(x.get('se_va') and x['pag'] == mia for
 prueba('sale la cuenta y la ventana se cierra', any(x['dentro'] and not x['ventana'] and x['ve'] == 'visible' for x in V))
 for k, i in enumerate(sale, 1):
     s = next((x for x in V[i:] if x['entrar']), V[i]); prueba(f'al salir ({k}), la página no se mueve y los botones se ven', V[i - 1]['y'] == V[min(i + 1, len(V) - 1)]['y'] and s['entrar'] and 60 < s['entrar'][0] and s['entrar'][1] < s['alto'], V[i - 1]['y'], json.dumps(s, ensure_ascii=False))
+prueba('la paga extra se abre desde el menú', any(x.get('paga') and not x['ventana'] for x in V))
+prueba('al calcular sin cuenta pide el registro y, al entrar, sigue', any(x.get('paga') and x.get('tit') == 'Crea tu cuenta gratis' for x in V) and any(x.get('paga') and x['dentro'] and not x['ventana'] for x in V))
+prueba('sale el aviso de las condiciones y se aceptan con un toque', any(x.get('tit') == 'Hemos actualizado las condiciones' for x in V) and '2026-12-27' in condiciones and bool(V) and not V[-1]['ventana'], condiciones)
 prueba('sin errores', not any('error' in x for x in datos), [x['error'] for x in datos if 'error' in x][:3])
 di('RESULTADO', 'TODO BIEN' if not mal else f'{mal} fallos'); os._exit(1 if mal else 0)
