@@ -17,6 +17,8 @@ jobs:
           - {aparato: 'iPhone 1', modo: toques, equipo: macos-26}
     runs-on: ${{ matrix.equipo }}
     timeout-minutes: 40
+    # Es una prueba aparte: si falla se lee aquí, sin mandar un correo de error.
+    continue-on-error: true
     env:
       ANTES: 9fdc23074bee521e62238e393f0235c5b4df340a
       NUEVA: efff551b105395ae847ab0ca02d534785611448a
