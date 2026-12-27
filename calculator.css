@@ -21,6 +21,11 @@ h1 em{color:var(--gold2);font-style:normal;}
 .tab-btn-sub{display:block;font-size:0.57rem;font-weight:500;margin-top:0.08rem;opacity:0.8;}
 #view-nomina{display:block;}
 #view-finiquito{display:none;}
+/* La paga extra se abre desde el menú y ocupa el sitio de la calculadora. */
+#view-paga,#cabecera-paga{display:none;}
+.vista-paga #view-paga,.vista-paga #cabecera-paga{display:block;}
+.vista-paga .wrap>header:not(#cabecera-paga),.vista-paga .tab-selector,.vista-paga #view-nomina,.vista-paga #view-finiquito,.vista-paga #view-baja{display:none!important;}
+#titulo-paga:focus{outline:none;}
 #view-baja{display:none;}
 .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.2rem;margin-bottom:0.65rem;box-shadow:0 1px 4px rgba(44,36,22,0.07);}
 .card-label{font-family:Arial,Helvetica,sans-serif;font-size:0.57rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--subtle);margin-bottom:0.85rem;font-weight:600;}
@@ -68,7 +73,7 @@ input:checked + .slider:before{transform:translateX(20px);}
 .btn-calc:hover{background:var(--gold);}
 .btn-calc:active{opacity:0.92;}
 .error-box{background:var(--redbg);border:1px solid #e8b4b4;border-radius:7px;padding:0.62rem 0.85rem;font-size:0.73rem;font-weight:600;color:var(--red);display:none;margin-top:0.5rem;}
-#resultado,#resultado-finiquito,#resultado-baja{display:none;margin-top:0.65rem;}
+#resultado,#resultado-paga,#resultado-finiquito,#resultado-baja{display:none;margin-top:0.65rem;}
 .res-top{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.1rem 1.2rem;margin-bottom:0.55rem;box-shadow:0 1px 4px rgba(44,36,22,0.07);}
 .res-top .res-section-label{font-family:Arial,Helvetica,sans-serif;font-size:0.58rem;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:0.38rem;margin-top:0.7rem;font-weight:600;}
 .res-top .res-section-label:first-child{margin-top:0;}

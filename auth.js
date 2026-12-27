@@ -33,7 +33,7 @@
   const titles = {signup:'Crea tu cuenta gratis',signin:'Te damos la bienvenida',reset:'Recupera tu contraseña',recovery:'Elige una contraseña nueva',consent:'Último paso'};
   const buttons = {signup:'Crear mi cuenta',signin:'Entrar',reset:'Enviar enlace de recuperación',recovery:'Guardar contraseña',consent:'Activar mi cuenta'};
   const intros = {
-    signup:'Para descargar el PDF y usar las vacaciones, la baja, el finiquito y las guías.',
+    signup:'Para descargar el PDF y usar las vacaciones, la paga extra, el finiquito, la baja y las guías.',
     signin:'Entra para usar todas tus herramientas.',
     reset:'Te enviaremos un enlace para elegir una nueva contraseña.',
     recovery:'Usa al menos 12 caracteres y una contraseña que no utilices en otras webs.',

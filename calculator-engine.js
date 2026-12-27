@@ -252,6 +252,47 @@ function calcularFiniquito(o){
   r.total=r2(r.liqNeto+r.indem-r.irpfIndem);
   return r;
 }
+/* Paga extra suelta (art. 45): una mensualidad de base, peligrosidad, actividad y antigüedad, en proporción
+   a los días trabajados del periodo en que se genera. No entran transporte, vestuario ni pluses variables.
+   Marzo se cobra por años vencidos, con la tabla del año en que se generó; julio y Navidad, con la del cobro. */
+function periodoPaga(paga,cobro){
+  var antes=cobro-1;
+  if(paga==='marzo')return {desde:antes+'-01-01',hasta:antes+'-12-31',tablas:antes};
+  if(paga==='julio')return {desde:antes+'-07-01',hasta:cobro+'-06-30',tablas:cobro};
+  if(paga==='navidad')return {desde:cobro+'-01-01',hasta:cobro+'-12-31',tablas:cobro};
+  throw new RangeError('Elige qué paga quieres calcular.');
+}
+function conceptosPaga(o,anio,quinquenios){
+  var aux=esAuxiliar(o.categoria),cat=catEf(o.categoria,o.conductor,anio);
+  var ratio=o.jornada==='parcial'?o.horasContrato/JORNADA:1,anios=quinquenios*5;
+  var ant=aux?0:esMando(o.categoria)?antigMando(Object.assign({},o,{anio:anio}),anios):calcAntig(anios,o.categoria,o.conductor,anio);
+  var r={base:r2(cat.salBase*ratio),pelig:r2(cat.pelig*ratio),act:r2(cat.act*ratio),antig:r2(ant*ratio),plus:r2(o.plus||0)};
+  r.completa=r2(r.base+r.pelig+r.act+r.antig+r.plus);
+  return r;
+}
+function calcularPaga(o){
+  var p=periodoPaga(o.paga,o.cobro);
+  if(esAuxiliar(o.categoria)&&o.paga==='marzo')throw new RangeError('El convenio de auxiliares tiene dos pagas: la de julio y la de Navidad.');
+  if(!aniosDe(o.categoria).includes(p.tablas))throw new RangeError('Esa paga va con la tabla de '+p.tablas+', que la calculadora no tiene'+(esAuxiliar(o.categoria)&&p.tablas>2026?' porque el convenio de auxiliares aún no la ha publicado':'')+'.');
+  if(!VigilanteRules.validDate(o.inicio))throw new RangeError('Escribe la fecha en que empezaste en la empresa.');
+  if(o.jornada==='parcial'&&!(o.horasContrato>0&&o.horasContrato<JORNADA))throw new RangeError('Escribe las horas al mes de tu contrato (menos de 162).');
+  if(o.inicio>p.hasta)throw new RangeError('Esa paga se genera hasta el '+p.hasta.split('-').reverse().join('/')+'. Empezaste después, así que no te corresponde.');
+  var desde=o.inicio>p.desde?o.inicio:p.desde,anios=VigilanteRules.seniorityYears(o.inicio,p.hasta);
+  var r=conceptosPaga(o,p.tablas,esMando(o.categoria)&&anios>=30?6:Math.floor(anios/5));
+  Object.assign(r,{desde:p.desde,hasta:p.hasta,tablas:p.tablas,anios:anios,quinquenios:Math.floor(anios/5),
+    dias:VigilanteRules.days(desde,p.hasta),diasPeriodo:VigilanteRules.days(p.desde,p.hasta)});
+  r.bruto=r2(r.completa*r.dias/r.diasPeriodo);
+  // La Seguridad Social de las pagas ya se descuenta cada mes en la nómina: aquí solo se retiene IRPF.
+  r.irpf=r2(r.bruto*(o.irpf||0)/100);r.neto=r2(r.bruto-r.irpf);
+  r.mensual=r2(r.completa/12);
+  // Algunas empresas parten la paga de julio entre las tablas de los dos años en que se genera.
+  var cambio=o.cobro+'-01-01';
+  if(o.paga==='julio'&&desde<cambio&&aniosDe(o.categoria).includes(o.cobro-1)){
+    var antes=VigilanteRules.days(desde,(o.cobro-1)+'-12-31'),previa=conceptosPaga(o,o.cobro-1,esMando(o.categoria)&&anios>=30?6:Math.floor(anios/5));
+    r.repartida=r2((previa.completa*antes+r.completa*(r.dias-antes))/r.diasPeriodo);
+  }
+  return r;
+}
 // Vacaciones generadas y no disfrutadas en el año natural en que acaba el contrato:
 // 31 días naturales al año (convenio), en proporción a los días trabajados ese año.
 function vacacionesGeneradas(inicio,fin){
@@ -363,6 +404,6 @@ function calcularBajaMando(o,tablaDia){
 var api={CATS:CATS,ANIOS:ANIOS,aniosDe:aniosDe,anioVigente:anioVigente,mensualTablas:mensualTablas,JORNADA:JORNADA,catEf:catEf,tienePlusFestivo:tienePlusFestivo,calcAntig:calcAntig,
   esAuxiliar:esAuxiliar,tarifaFestivo:tarifaFestivo,numeroPagas:numeroPagas,
   esMando:esMando,requiereTarifaNocturna:requiereTarifaNocturna,importeNocheEspecial:importeNocheEspecial,
-  calcularNomina:calcularNomina,calcularFiniquito:calcularFiniquito,vacacionesGeneradas:vacacionesGeneradas,calcularBaja:calcularBaja};
+  calcularNomina:calcularNomina,calcularPaga:calcularPaga,periodoPaga:periodoPaga,calcularFiniquito:calcularFiniquito,vacacionesGeneradas:vacacionesGeneradas,calcularBaja:calcularBaja};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.VigilanteCalc=Object.freeze(api);
 })(typeof window==='object'?window:globalThis);
