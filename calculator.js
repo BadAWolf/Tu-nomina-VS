@@ -439,12 +439,29 @@ function resumenDia(a,m,d){
   return null;
 }
 
+/* ── Meses con tablas: de enero del primer año a diciembre del último ── */
+var ANIOS_CUADRANTE=window.VigilanteCalc.ANIOS;
+function mesConTablas(a,m){return a*12+m>=ANIOS_CUADRANTE[0]*12&&a*12+m<=ANIOS_CUADRANTE[ANIOS_CUADRANTE.length-1]*12+11;}
+function moverMes(paso){
+  var n=calAnio*12+calMes+paso;
+  if(!mesConTablas(Math.floor(n/12),n%12))return;
+  calAnio=Math.floor(n/12);calMes=n%12;pintarCalendario();
+}
+function pintarLimitesCalendario(){
+  var primero=!mesConTablas(calAnio,calMes-1),ultimo=!mesConTablas(calAnio,calMes+1),nota=document.getElementById("cal-limite");
+  document.getElementById("cal-prev").disabled=primero;
+  document.getElementById("cal-next").disabled=ultimo;
+  nota.hidden=!primero&&!ultimo;
+  nota.textContent=primero?"El cuadrante empieza en enero de "+ANIOS_CUADRANTE[0]+": antes se aplicaban otras tablas.":
+    ultimo?"El cuadrante llega hasta diciembre de "+ANIOS_CUADRANTE[ANIOS_CUADRANTE.length-1]+": son las últimas tablas que tiene la calculadora.":"";
+}
 /* ── Pintado del calendario ── */
 function pintarCalendario(){
   invalidarCalculo('nomina');
   var grid=document.getElementById("cal-grid");
   if(!grid) return;
   document.getElementById("cal-titulo").textContent=MESES_ES[calMes]+" "+calAnio;
+  pintarLimitesCalendario();
   var primero=new Date(calAnio,calMes,1);
   var offset=(primero.getDay()+6)%7;              // lunes = 0
   var ultimo=new Date(calAnio,calMes+1,0).getDate();
@@ -652,6 +669,7 @@ function borrarDialogo(){
   function listo(){
     cargarCuad();
     var hoy=new Date(); calAnio=hoy.getFullYear(); calMes=hoy.getMonth();
+    if(!mesConTablas(calAnio,calMes)){calMes=calAnio<ANIOS_CUADRANTE[0]?0:11;calAnio=window.VigilanteCalc.anioVigente(hoy);}
 
     var bm=document.getElementById("modo-manual"), bc=document.getElementById("modo-cuadrante");
     if(!bm||!bc) return;
@@ -679,10 +697,10 @@ function borrarDialogo(){
       pintarCalendario();
     });
     document.getElementById("cal-prev").addEventListener("click",function(){
-      calMes--; if(calMes<0){calMes=11;calAnio--;} pintarCalendario();
+      moverMes(-1);
     });
     document.getElementById("cal-next").addEventListener("click",function(){
-      calMes++; if(calMes>11){calMes=0;calAnio++;} pintarCalendario();
+      moverMes(1);
     });
     document.getElementById("dlg-add").addEventListener("click",function(){
       if(document.querySelectorAll('#dlg-tramos .tramo').length>=24){

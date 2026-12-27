@@ -28,7 +28,7 @@ test('2026 no cambia, y sin tablas de un año se explica en vez de dar otro impo
  assert.equal(nomina({plusServicio:6000}).baseCotizacion,5341.20);assert.equal(nomina({anio:2026,plusServicio:6000}).baseCotizacion,5101.20);
 });
 test('El finiquito usa las tablas del año en que acaba el contrato',()=>{
- const f={categoria:'sin_arma',conductor:false,jornada:'completa',inicio:'2026-01-01',diasVac:30,prorrateadas:{julio:true,navidad:true,marzo:true},motivo:'voluntaria',irpf:0};
+ const f={categoria:'sin_arma',conductor:false,jornada:'completa',inicio:'2026-01-01',diasVac:31,prorrateadas:{julio:true,navidad:true,marzo:true},motivo:'voluntaria',irpf:0};
  const a=C.calcularFiniquito({...f,fin:'2026-12-31'}),b=C.calcularFiniquito({...f,fin:'2027-01-01'});
  assert.equal(a.vacaciones,1435.45);assert.equal(b.vacaciones,1485.69);assert.equal(b.salarioAnual,18402.75);assert.equal(b.ssVac,R.contributions(1485.69,1485.69,0,false,2027).total);
  assert.throws(()=>C.calcularFiniquito({...f,inicio:'2024-01-01',fin:'2025-10-10'}),/2026 y 2027/);
@@ -68,6 +68,20 @@ test('Cuadrante: cada mes se calcula con las tablas de su año',()=>{
   w.CUAD={'2026-12':{1:{tramos:[{i:'08:00',f:'16:00'}]}},'2027-01':{4:{tramos:[{i:'08:00',f:'16:00'}]}}};d.getElementById('modo-cuadrante').click();
   for(const [a,m,total]of [[2026,11,'1435,45 €'],[2027,0,'1485,69 €'],[2026,11,'1435,45 €']]){w.calAnio=a;w.calMes=m;w.pintarCalendario();w.calcNominaRegistrado();assert.equal(d.getElementById('r-bruto').textContent,total);assert.equal(w.ctxPDF.nomina['Tablas y cotizaciones'],String(a));}
  }finally{w.close();}
+});
+test('El cuadrante solo deja elegir meses de 2026 y 2027',()=>{
+ for(const [fecha,a,m]of [['2026-12-27T12:00:00',2026,11],['2025-06-10T12:00:00',2026,0],['2029-03-10T12:00:00',2027,11]]){
+  const {w,d}=web(fecha);try{
+   const prev=d.getElementById('cal-prev'),next=d.getElementById('cal-next'),nota=d.getElementById('cal-limite');
+   d.getElementById('modo-cuadrante').click();assert.deepEqual([w.calAnio,w.calMes],[a,m],fecha);
+   for(let i=0;i<40;i++)prev.click();
+   assert.equal(d.getElementById('cal-titulo').textContent,'Enero 2026');assert.equal(prev.disabled,true);assert.equal(next.disabled,false);assert.match(nota.textContent,/enero de 2026/);
+   w.moverMes(-1);assert.deepEqual([w.calAnio,w.calMes],[2026,0]);
+   next.click();assert.equal(nota.hidden,true);assert.equal(prev.disabled,false);
+   for(let i=0;i<40;i++)next.click();
+   assert.equal(d.getElementById('cal-titulo').textContent,'Diciembre 2027');assert.equal(next.disabled,true);assert.match(nota.textContent,/diciembre de 2027/);
+  }finally{w.close();}
+ }
 });
 test('Guías: los importes de los dos años coinciden con el motor y se pueden consultar',()=>{
  const euros=n=>n.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+,)/g,'.');

@@ -79,6 +79,8 @@ function catEf(k,esCond,anio){
   return {salBase:c.salBase,pelig:c.pelig,act:c.act||0,trans:c.trans,vest:c.vest,nocH:c.nocH,esc:c.esc||0};
 }
 function tienePlusFestivo(categoria){return !['fondos','tr_explo','jefe_seguridad','inspector'].includes(categoria);}
+// Suma de muchos días: se quita el ruido binario antes de redondear a céntimos.
+function r2suma(n){return r2(Math.round(n*1e6)/1e6);}
 function r2(n){var centimos=Math.abs(n)*100;return Math.sign(n)*Math.round(centimos+Number.EPSILON*Math.max(1,centimos))/100;}
 function calcAntig(a,cat,conductor,anio){
   if(esAuxiliar(cat))return 0;
@@ -111,11 +113,10 @@ function calcularNomina(o){
   r.residencia=o.residencia?r2(cat.salBase*.25*f):0;
   r.plusServicio=r2(o.plusServicio||0);
   // Hora extra (jornada completa) u hora complementaria (parcial): mismo valor de hora.
-  r.valorHora=r2(calcHoraExtra(cat.salBase,cat.pelig,cat.act,ant,cat.esc)+(!mando&&o.responsable?cat.salBase*0.10*12/HORAS_ANUALES:0));
-  // La residencia se cobra en doce mensualidades, sin repercusión en las extras.
-  // Se calcula desde el salario anual antes de redondear el valor de la hora.
-  if(o.residencia)r.valorHora=r2(((cat.salBase+cat.pelig+cat.act+ant)*15+
-    (cat.esc+(!mando&&o.responsable?cat.salBase*.10:0)+cat.salBase*.25)*12)/HORAS_ANUALES);
+  // Escolta y residencia se cobran en doce mensualidades, sin repercusión en las extras.
+  // Art. 53: el responsable de equipo suma aparte su importe por hora (art. 43.d: base ÷ 162 × 10 %).
+  r.valorHora=r2(calcHoraExtra(cat.salBase,cat.pelig,cat.act,ant,cat.esc+(o.residencia?cat.salBase*.25:0))+
+    (!mando&&o.responsable?r2(cat.salBase*.10/JORNADA):0));
   r.horasExtra=Math.max(0,r2(hJor-hp));
   if(mando&&r.horasExtra>0&&(o.jornada==='parcial'||r.plusServicio>0)){
     r.valorHora=numeroPuesto(o.tarifaAdicional,'el valor reconocido de la hora adicional',1000);
@@ -192,6 +193,10 @@ function propPaga(d1,d2,paga){
   var devDias=Math.round((de-ds)/864e5)+1;
   var sol=solapamiento(d1,d2,ds,de);
   var pendiente=0;
+  // Quien entró después de cobrarse la paga de Navidad anterior tiene pendientes los días de aquel diciembre.
+  if(paga==='navidad'&&d1<ds&&d1>new Date(Date.UTC(y-1,11,15))){
+    pendiente=solapamiento(d1,new Date(ds.getTime()-864e5),d1,ds)/VigilanteRules.days((y-1)+'-01-01',(y-1)+'-12-31');
+  }
   if((paga==='marzo'&&(d2.getUTCMonth()<2||(d2.getUTCMonth()===2&&d2.getUTCDate()<15)))||
      (paga==='julio'&&d2.getUTCMonth()===6&&d2.getUTCDate()<15)){
     var previoInicio=new Date(Date.UTC(ds.getUTCFullYear()-1,ds.getUTCMonth(),ds.getUTCDate()));
@@ -214,8 +219,9 @@ function calcularFiniquito(o){
   // Salario de un mes completo (para valorar las vacaciones) y base de una paga extra.
   var mes=(cat.salBase+cat.pelig+cat.act+cat.esc+cat.trans+cat.vest+ant)*ratio+responsableMes+residencia;
   r.basePaga=r2((cat.salBase+cat.pelig+cat.act+ant)*ratio);
-  r.valorDiaVac=r2(mes/30);
-  r.vacaciones=r2(o.diasVac*mes/30);
+  // Art. 57: el total de tablas se divide entre los 31 días de vacaciones del año.
+  r.valorDiaVac=r2(mes/31);
+  r.vacaciones=r2suma(o.diasVac*mes/31);
   var d1=new Date(o.inicio+'T00:00:00Z'),d2=new Date(o.fin+'T00:00:00Z');
   r.pctJulio=o.prorrateadas.julio?0:propPaga(d1,d2,'julio');
   r.pctNavidad=o.prorrateadas.navidad?0:propPaga(d1,d2,'navidad');
@@ -298,7 +304,7 @@ function calcularBaja(o){
     if(ultimo&&ultimo.pct===pct&&ultimo.nota===nota){ultimo.hasta=day;ultimo.importe+=importe;}
     else r.tramos.push({desde:day,hasta:day,pct:pct,nota:nota,importe:importe});
   }
-  r.tramos.forEach(function(t){t.importe=r2(t.importe);});
+  r.tramos.forEach(function(t){t.importe=r2suma(t.importe);});
   r.bruto=r2(r.tramos.reduce(function(s,t){return s+t.importe;},0));
   r.ss=cuotasBaja(o,1,r.baseDiaria,r.baseDiaria,false);
   r.irpf=r2(r.bruto*o.irpf/100);
@@ -334,7 +340,7 @@ function calcularBajaMando(o,tablaDia){
     if(ultimo&&ultimo.pct===pct&&ultimo.nota===nota){ultimo.hasta=day;ultimo.importe+=importe;}
     else r.tramos.push({desde:day,hasta:day,pct:pct,nota:nota,importe:importe});
   }
-  r.tramos.forEach(function(t){t.importe=r2(t.importe);});
+  r.tramos.forEach(function(t){t.importe=r2suma(t.importe);});
   r.bruto=r2(r.tramos.reduce(function(s,t){return s+t.importe;},0));
   // La cotización es orientativa, por los días de prestación.
   r.ss=cuotasBaja(o,o.tipo==='laboral'?2:1,cc,cp,o.contrato==='temporal');
