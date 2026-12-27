@@ -97,6 +97,19 @@ test('A Christmas payment already received is not counted again',()=>{
   const late=finiquito({inicio:'2025-12-20',fin:'2026-10-26',motivo:'voluntaria'});
   assert.equal(Math.round(late.pctNavidad*365),311,'299 days of 2026 and the 12 of December 2025 that were never paid');
 });
+test('Settlement: the last month is paid like the payslip, and by thirtieths when it is not complete',()=>{
+  const last=o=>finiquito({diasVac:0,irpf:0,motivo:'voluntaria',prorrateadas:{julio:true,navidad:true,marzo:true},ultimoMes:true,...o});
+  for(const [fin,anio]of [['2026-11-30',2026],['2027-02-28',2027],['2027-03-31',2027]]){
+    const month=nomina({pagas:3,irpf:0,anio}),r=last({fin});
+    assert.equal(r.sueldo,month.bruto,fin);assert.equal(r.ssSueldo,month.ss,fin);assert.equal(r.total,month.neto,fin);
+  }
+  const half=last({fin:'2026-11-15',prorrateadas:{julio:false,navidad:false,marzo:false}});
+  assert.equal(half.sueldo,717.73);assert.equal(half.diasMes,15);assert.equal(half.ssSueldo,56.29,'Extra payments contribute every month');
+  assert.equal(last({inicio:'2026-11-10',fin:'2026-11-15'}).diasMes,6);
+  assert.equal(finiquito({motivo:'voluntaria'}).sueldo,0);
+  const aux=c.calcularFiniquito({categoria:'auxiliar',jornada:'completa',inicio:'2025-01-01',fin:'2026-11-30',diasVac:0,prorrateadas:{julio:false,navidad:false},motivo:'voluntaria',irpf:0,ultimoMes:true});
+  assert.equal(aux.sueldo,1235.35);
+});
 test('A whole year of holidays is worth one full month of the table, and long leaves add up to the cent',()=>{
   const year={diasVac:31,prorrateadas:{julio:true,navidad:true,marzo:true},motivo:'voluntaria'};
   assert.equal(finiquito(year).vacaciones,1435.45);assert.equal(finiquito({...year,fin:'2027-05-05'}).vacaciones,1485.69);
