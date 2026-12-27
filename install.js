@@ -75,9 +75,10 @@
     if (!box) return false;
     const banner = byId('inst-banner');
     render(false);
-    banner.style.visibility = 'hidden'; banner.hidden = false; banner.classList.add('visible');
+    // Measured out of sight and without its entrance, which must start only when it is really shown.
+    banner.style.visibility = 'hidden'; banner.style.animation = 'none'; banner.hidden = false; banner.classList.add('visible');
     const top = window.innerHeight - banner.offsetHeight;
-    banner.classList.remove('visible'); banner.hidden = true; banner.style.visibility = '';
+    banner.classList.remove('visible'); banner.hidden = true; banner.style.visibility = ''; banner.style.animation = '';
     return box.top < window.innerHeight && box.bottom > top;
   }
   // It looks once the page has been still for a moment: after the calculation and after each scroll.
