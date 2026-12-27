@@ -28,7 +28,7 @@ final class Aviso: XCTestCase {
             let listo = safari.buttons["OK"].firstMatch.exists ? safari.buttons["OK"].firstMatch : safari.buttons["Done"].firstMatch
             if listo.exists { listo.tap(); di("cierro el teclado") } } else { di("no encuentro las horas") }
         sleep(1); XCTAssertTrue(toca(calcula, "calcular"), "sin botón de calcular"); sleep(5); foto("calculado")
-        safari.swipeUp(velocity: .slow); sleep(4); foto("bajado")
+        safari.swipeUp(velocity: .slow); sleep(9); foto("bajado")
         if !boton("Ahora no").exists { safari.swipeUp(velocity: .slow); sleep(4); foto("bajado_mas") }
         XCTAssertTrue(toca(boton("Ahora no"), "ahora no", 6), "no sale el aviso"); sleep(1)
         safari.swipeDown(velocity: .slow); sleep(4); foto("cerrado")

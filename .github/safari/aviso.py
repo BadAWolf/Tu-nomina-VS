@@ -19,6 +19,10 @@ TESTIGO = r"""
     const caja = e => { const q = e && e.getBoundingClientRect(); return q && q.height ? [Math.round(q.top), Math.round(q.bottom)] : null; }, av = $('inst-banner'), vv = window.visualViewport;
     const o = {listo: !!A, y: Math.round(scrollY), alto: innerHeight, vv: vv && Math.round(vv.height * vv.scale), res: caja($('resultado')), neto: ($('r-neto') || {}).textContent, caja: caja($('r-neto') && $('r-neto').closest('.neto-box')), aviso: av && getComputedStyle(av).display !== 'none' && getComputedStyle(av).visibility !== 'hidden' ? caja(av) : null, foco: (document.activeElement || {}).id || ''};
     const s = JSON.stringify(o); if (s !== antes) { antes = s; manda(o); }
+    if (o.aviso && !window.__entrada) {
+      const m = window.__entrada = [], t0 = performance.now(), b = $('inst-banner'), f = () => { const q = b.getBoundingClientRect(); m.push([Math.round(performance.now() - t0), Math.round(q.top), Math.round(q.bottom)]); if (performance.now() - t0 < 4000) requestAnimationFrame(f); else manda({entrada: m.filter((x, i) => i < 40 || i % 20 === 0), alto2: innerHeight}); };
+      f();
+    }
   };
   addEventListener('error', e => manda({error: String(e.message)}));
   document.addEventListener('visibilitychange', mira); addEventListener('pagehide', () => manda({se_va: 1})); setInterval(mira, 200);
@@ -123,6 +127,8 @@ prueba('sale el resultado', any(x['res'] and x['neto'] not in ('', '—') for x 
 prueba('con el resultado delante no hay aviso', any(x['caja'] and 0 < x['caja'][0] and x['caja'][1] < x['alto'] and not x['aviso'] for x in V))
 prueba('el aviso sale al bajar', bool(con), con[:1])
 prueba('el aviso nunca tapa el resultado', not tapa, tapa[:2])
+E = next((x for x in datos if 'entrada' in x), None); m = E['entrada'] if E else []
+prueba('entra una sola vez y llega a su sitio', bool(m) and abs(m[-1][2] - E['alto2']) < 2 and not any(q[1] > p[1] + 1 for p, q in zip(m, m[1:])), 'llega a los', next((x[0] for x in m if abs(x[2] - E['alto2']) < 2), None), 'ms', m[:14], m[-1:])
 prueba('no sale con el teclado abierto', not any(x['alto'] - x['vv'] > 120 for x in con))
 prueba('al cerrarlo no vuelve', bool(con) and not V[-1]['aviso'], V[-1])
 prueba('sin errores', not any('error' in x for x in datos), [x['error'] for x in datos if 'error' in x][:3])
