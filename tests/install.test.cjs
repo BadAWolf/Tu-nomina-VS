@@ -132,6 +132,44 @@ test('Cookie choice, account dialogs, menu and hidden tabs postpone a due notice
     x.calc(); assert.equal(x.visible(), true);
   } finally { x.close(); }
 });
+test('The notice never hides a result: it waits for the scroll that leaves the whole result above it', () => {
+  for (const id of ['resultado', 'resultado-paga', 'resultado-finiquito', 'resultado-baja']) {
+    const x = setup(); try {
+      let top = 324;
+      x.w.innerHeight = 844;
+      x.d.getElementById(id).getBoundingClientRect = () => ({ top, bottom: top + 520, height: 520 });
+      Object.defineProperty(x.d.getElementById('inst-banner'), 'offsetHeight', { value: 296 });
+      const scroll = distance => { top -= distance; x.w.dispatchEvent(new x.w.Event('scroll')); x.tick(); };
+      const saved = () => JSON.parse(x.w.localStorage.getItem(KEY));
+      x.calc(); assert.equal(x.visible(), false, id);
+      scroll(295); assert.equal(x.visible(), false, id);
+      x.calc(); assert.equal(x.visible(), false, id);
+      assert.deepEqual([saved().shown, saved().count], [false, 2], 'waiting does not spend the turn');
+      x.w.visualViewport = { height: 430, scale: 1 };
+      scroll(1); assert.equal(x.visible(), false, 'not over the keyboard');
+      x.w.visualViewport = { height: 422, scale: 2 };
+      scroll(0); assert.equal(x.visible(), true, id);
+      assert.deepEqual([saved().shown, saved().count], [true, 0]);
+      x.dismiss(); scroll(200); assert.equal(x.visible(), false, 'it does not come back on its own');
+    } finally { x.close(); }
+  }
+});
+test('Going back up to the form also frees the notice; opening the menu meanwhile leaves it for a later calculation', () => {
+  const x = setup(); try {
+    let top = 300;
+    x.w.innerHeight = 700;
+    x.d.getElementById('resultado').getBoundingClientRect = () => ({ top, bottom: top + 400, height: 400 });
+    Object.defineProperty(x.d.getElementById('inst-banner'), 'offsetHeight', { value: 296 });
+    const scroll = () => { x.w.dispatchEvent(new x.w.Event('scroll')); x.tick(); };
+    x.calc(); assert.equal(x.visible(), false);
+    x.d.getElementById('menu-panel').classList.add('abierto');
+    top = 900; scroll(); assert.equal(x.visible(), false);
+    x.d.getElementById('menu-panel').classList.remove('abierto');
+    scroll(); assert.equal(x.visible(), false);
+    top = 300; x.calc(); assert.equal(x.visible(), false);
+    top = 900; scroll(); assert.equal(x.visible(), true);
+  } finally { x.close(); }
+});
 test('A late Android install offer upgrades the visible notice, requires a click and is used only once', async () => {
   const x = setup(); try {
     let prompts = 0;

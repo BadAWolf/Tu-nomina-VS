@@ -963,6 +963,10 @@ function actualizarDatosPuesto(){
     el(p+'-antig-reconocida-field').hidden=!mando||years<30;
     el(p+'-mando-card').hidden=(!mando&&!aux)||(p==='f'&&(!mando||years<30));
   });
+  var auxF=C.esAuxiliar(fcatActual);
+  el('f-media-sub').textContent=auxF?'Sube la indemnización':'Suben las vacaciones y la indemnización';
+  el('f-media-porque').textContent=auxF?'El convenio de auxiliares paga las vacaciones pendientes sin esos pluses (artículo 29). La indemnización sí se calcula con lo que cobras de verdad.':'El convenio paga las vacaciones pendientes con esa media (artículo 57) y la indemnización se calcula con lo que cobras de verdad.';
+  pistaVacaciones();
   var n=C.esMando(catActual),tarifaPactada=C.requiereTarifaNocturna(catActual),mes=MODO_HORAS==='cuadrante'?totalesMes(calAnio,calMes):null;
   var horas=mes?mes.horasTrabajadas:numero('hTTotal'),noche=mes?mes.noct:numero('hNoc'),vac=diasVacacionesMes();
   var parcial=jornActual==='parcial',hp=parcial?numero('hPactadas'):JORNADA;
@@ -1230,7 +1234,15 @@ function calcNominaRegistrado(){
    FINIQUITO
    ══════════════════════════════════════════════════════════ */
 grupoCategorias("fbtn","view-finiquito","card-condF","switchCondF",function(c){fcatActual=c;});
-grupoJornada("f","f-parcial-field",function(j){fjornActual=j;});
+grupoJornada("f","f-parcial-field",function(j){fjornActual=j;pistaVacaciones();});
+/* Los días de vacaciones no dependen de las horas (art. 57.1 y art. 12.4.d del Estatuto): solo cambia lo que vale cada uno. */
+function pistaVacaciones(){
+  var horas=numero("fhPactadas");
+  el("f-vacas-pista").textContent=fjornActual==="parcial"
+    ?"A jornada parcial generas los mismos días, unos 2,58 por mes. Cada uno se paga según tus "+(horas>0&&horas<JORNADA?num(horas)+" h.":"horas.")
+    :"Generas unos 2,58 días por mes trabajado.";
+}
+el("switchMediaF").addEventListener("change",function(){el("f-media-field").style.display=this.checked?"block":"none";});
 grupoPagas(["fpaga-julio","fpaga-dic","fpaga-mar"],"prorrateada","no prorrateada");
 function textoDuracion(si,sf){
   var dias=VigilanteRules.days(si,sf);
@@ -1276,6 +1288,17 @@ el("btnCalcFiniquito").addEventListener("click",function(){calcFiniquito();});
 
 
 
+/* Qué parte del finiquito lleva la media de noches, festivos y otros pluses. */
+function notaMedia(datos,r){
+  var aux=C.esAuxiliar(datos.categoria),llevan=[];
+  if(!datos.mediaVariables)return aux?'Va sin la media de noches, idiomas, puesto u otros pluses: si los cobras, sube la indemnización. '
+    :'Va sin la media de noches, festivos y otros pluses: si los cobras, suben las vacaciones y la indemnización. ';
+  if(!aux&&r.vacaciones>0)llevan.push('las vacaciones');
+  if(r.indem>0)llevan.push('la indemnización');
+  if(!llevan.length)return 'La media de tus pluses no cambia este cálculo: solo cuenta para '+(aux?'':'las vacaciones pendientes y ')+'la indemnización. ';
+  var texto=llevan.join(' y ');
+  return texto.charAt(0).toUpperCase()+texto.slice(1)+(llevan.length>1||!r.indem?' llevan ':' lleva ')+fmt(datos.mediaVariables)+' al mes de media de tus pluses. ';
+}
 function calcFiniquito(){
   if(window.VigilanteAuth){window.VigilanteAuth.require(calcFiniquitoRegistrado);return;}
   calcFiniquitoRegistrado();
@@ -1294,9 +1317,10 @@ function calcFiniquitoRegistrado(){
     categoria:fcatActual,conductor:conductor,jornada:fjornActual,horasContrato:numero('fhPactadas'),
     responsable:!C.esMando(fcatActual)&&el('switchResponsableF').checked,inicio:si,fin:sf,diasVac:numero('f-vacas'),
     prorrateadas:{julio:el('fpaga-julio').classList.contains('active'),navidad:el('fpaga-dic').classList.contains('active'),marzo:el('fpaga-mar').classList.contains('active')},
-    motivo:valor('f-tipodespido'),irpf:numero('f-irpf'),ultimoMes:el('switchUltimoMes').checked
+    motivo:valor('f-tipodespido'),irpf:numero('f-irpf'),ultimoMes:el('switchUltimoMes').checked,mediaVariables:el('switchMediaF').checked?numero('f-media'):0
   };
   if(datos.jornada==='parcial'&&!(datos.horasContrato>0&&datos.horasContrato<JORNADA)){fail('Escribe las horas al mes de tu contrato (menos de 162).');return;}
+  if(el('switchMediaF').checked&&!(datos.mediaVariables>0)){fail('Escribe la media al mes de tus pluses o desactiva esa casilla.');return;}
   ocultarError('f-errorBox');
   Object.assign(datos,datosPuesto('f',fcatActual));
   var r;try{r=calcularFiniquito(datos);}catch(error){fail(error.message);return;}
@@ -1324,7 +1348,7 @@ function calcFiniquitoRegistrado(){
     ?'La indemnización por fin de contrato temporal paga IRPF, como el resto del finiquito. Se calcula sobre un salario anual de '+fmt(r.salarioAnual)+'.'
     :'La indemnización por despido no paga IRPF ni Seguridad Social dentro de los límites legales: te llega entera. Se calcula sobre un salario anual de '+fmt(r.salarioAnual)+'.'):'';
   el('fr-total-neto').textContent=fmt(r.total);
-  el('f-notas-calculo').textContent=(datos.ultimoMes?'El sueldo del último mes va sin noches, festivos ni horas extra. ':'No incluye el sueldo de los días trabajados del último mes, horas extra ni otros pluses variables. ')+'Compáralo siempre con el documento de tu empresa.'+(r.marzo>0&&sf.slice(5)<'03-15'?(r.marzoTablas<Number(sf.slice(0,4))?' Lo que generaste de la paga de marzo en '+r.marzoTablas+' va con la tabla de ese año.':' La paga de marzo se calcula con la tabla de '+sf.slice(0,4)+'; si tu empresa la paga con la del año en que la generaste, será algo menor.'):'');
+  el('f-notas-calculo').textContent=(datos.ultimoMes?'El sueldo del último mes va sin noches, festivos ni horas extra. ':'No incluye el sueldo de los días trabajados del último mes ni horas extra. ')+notaMedia(datos,r)+'Compáralo siempre con el documento de tu empresa.'+(r.marzo>0&&sf.slice(5)<'03-15'?(r.marzoTablas<Number(sf.slice(0,4))?' Lo que generaste de la paga de marzo en '+r.marzoTablas+' va con la tabla de ese año.':' La paga de marzo se calcula con la tabla de '+sf.slice(0,4)+'; si tu empresa la paga con la del año en que la generaste, será algo menor.'):'');
   /* Plazo del artículo 59 del Estatuto de los Trabajadores */
   el('f-aviso-plazo').hidden=datos.motivo==='voluntaria';
   el('f-aviso-plazo').textContent=datos.motivo==='voluntaria'?'':'Si no estás de acuerdo con el despido o con el fin del contrato, tienes 20 días hábiles para reclamar. Hacer este cálculo no para el plazo: consulta cuanto antes con un sindicato o un abogado laboralista.';
@@ -1341,10 +1365,11 @@ function calcFiniquitoRegistrado(){
   };
   if(C.esMando(fcatActual)){
     delete ctxPDF.finiquito['Responsable de equipo'];
-    el('f-notas-calculo').textContent+=' Estimación con condiciones estables: no incluye mejoras contractuales ni medias de complementos variables. La cotización de vacaciones es orientativa; la exención de la indemnización depende del cumplimiento de los requisitos legales.';
+    el('f-notas-calculo').textContent+=' Estimación con condiciones estables: no incluye mejoras contractuales. La cotización de vacaciones es orientativa; la exención de la indemnización depende del cumplimiento de los requisitos legales.';
     if(hayIndem&&datos.motivo!=='temporal')exento.textContent='Indemnización bruta calculada sobre '+fmt(r.salarioAnual)+' al año. No se aplica retención: la exención fiscal requiere cumplir los límites y requisitos legales.';
   }
-  if(C.esAuxiliar(fcatActual)){ctxPDF.finiquito['Responsable']=ctxPDF.finiquito['Responsable de equipo'];delete ctxPDF.finiquito['Responsable de equipo'];ctxPDF.finiquito['Convenio']='Servicios auxiliares';el('f-notas-calculo').textContent+=' Convenio de auxiliares: vacaciones a salario base dividido entre 31. La indemnización se calcula con el salario de tablas: si cobras idiomas, puesto u otro complemento fijo, será mayor. Cotización de vacaciones orientativa.';if(hayIndem&&datos.motivo!=='temporal')exento.textContent='Indemnización bruta calculada sobre '+fmt(r.salarioAnual)+' al año. No se aplica retención: la exención fiscal requiere cumplir los límites y requisitos legales.';}
+  if(C.esAuxiliar(fcatActual)){ctxPDF.finiquito['Responsable']=ctxPDF.finiquito['Responsable de equipo'];delete ctxPDF.finiquito['Responsable de equipo'];ctxPDF.finiquito['Convenio']='Servicios auxiliares';el('f-notas-calculo').textContent+=' Convenio de auxiliares: vacaciones a salario base dividido entre 31. Cotización de vacaciones orientativa.';if(hayIndem&&datos.motivo!=='temporal')exento.textContent='Indemnización bruta calculada sobre '+fmt(r.salarioAnual)+' al año. No se aplica retención: la exención fiscal requiere cumplir los límites y requisitos legales.';}
+  if(datos.mediaVariables)ctxPDF.finiquito['Media de pluses']=fmt(datos.mediaVariables)+' al mes';
   if(datos.residencia)ctxPDF.finiquito['Residencia Ceuta / Melilla']='25 % del salario base, sin pagas extra';
   el('resultado-finiquito').style.display='block';
   tras_calcular('finiquito');
