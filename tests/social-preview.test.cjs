@@ -28,3 +28,8 @@ test('The preview image is a 1200 x 630 PNG small enough for WhatsApp',()=>{
  assert.equal(png.readUInt32BE(16),1200);assert.equal(png.readUInt32BE(20),630);
  assert.ok(png.length<300*1024,'WhatsApp may skip previews above 300 KB');
 });
+
+test('The preview image does not go out of date: no yearly amounts in it or in its description',()=>{
+ assert.doesNotMatch(fs.readFileSync(path.join(root,'admin/og-image.html'),'utf8').replace(/<style>[\s\S]*?<\/style>/,''),/\d,\d{2} ?€|2026(?!–2030)/);
+ for(const file of fs.readdirSync(root).filter(f=>f.endsWith('.html')))assert.doesNotMatch(fs.readFileSync(path.join(root,file),'utf8'),/og:image:alt" content="[^"]*20\d\d/,file);
+});

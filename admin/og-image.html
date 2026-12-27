@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- Origen de /og-image.png, la imagen que muestran WhatsApp, Telegram y las redes al compartir
      un enlace. Para regenerarla, abrir este archivo a 1200 × 630 px y guardar una captura como
-     og-image.png en la raíz. Los importes son el bruto mensual de tablas del motor de cálculo. -->
+     og-image.png en la raíz. No lleva importes ni años sueltos: así no caduca cada enero. -->
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -20,12 +20,12 @@ h1{margin-top:44px;font-size:62px;line-height:1.08;letter-spacing:-1px;}
 .sub{margin-top:24px;font-size:28px;line-height:1.35;color:#d9ead3;}
 .foot{margin-top:40px;display:flex;align-items:center;gap:20px;font-size:26px;font-weight:700;}
 .pill{background:#c5dfb9;color:#173f33;border-radius:999px;padding:10px 24px;font-size:24px;letter-spacing:1px;}
-.card{width:400px;background:#f7f6f2;color:#213e33;border-radius:28px;padding:34px 32px;box-shadow:0 24px 60px #0f2e2466;}
-.card-label{font-size:20px;font-weight:700;letter-spacing:2px;color:#21634f;text-transform:uppercase;}
-.row{display:flex;justify-content:space-between;align-items:baseline;padding:20px 0;border-bottom:2px solid #dfe5dd;font-size:25px;}
-.row:last-of-type{border-bottom:0;padding-bottom:6px;}
-.row strong{font-size:29px;color:#21634f;}
-.note{margin-top:14px;font-size:18px;color:#607367;}
+.card{width:400px;background:#f7f6f2;color:#213e33;border-radius:28px;padding:20px 34px;box-shadow:0 24px 60px #0f2e2466;}
+.row{display:flex;align-items:center;gap:22px;padding:21px 0;border-bottom:2px solid #dfe5dd;}
+.row:last-child{border-bottom:0;}
+.row svg{flex:none;width:52px;height:52px;padding:10px;border-radius:15px;background:#e2eddc;fill:none;stroke:#21634f;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.row strong{display:block;font-size:30px;line-height:1.15;color:#173f33;}
+.row span{display:block;margin-top:4px;font-size:21px;color:#536b5f;}
 </style>
 </head>
 <body>
@@ -37,16 +37,14 @@ h1{margin-top:44px;font-size:62px;line-height:1.08;letter-spacing:-1px;}
       <span>CALCULADORA <em>VIGILANTE</em></span>
     </div>
     <h1>Calcula tu nómina de vigilante de seguridad</h1>
-    <p class="sub">Convenio 2026 · Horas extra, noches y festivos<br>Finiquito e indemnización · Baja IT</p>
+    <p class="sub">Con las tablas del convenio estatal 2026–2030</p>
     <div class="foot"><span class="pill">GRATIS</span><span>calculadoravigilante.com</span></div>
   </div>
   <div class="card">
-    <div class="card-label">Bruto al mes · 2026</div>
-    <div class="row"><span>VS sin arma</span><strong>1.435,45 €</strong></div>
-    <div class="row"><span>VS con arma</span><strong>1.591,27 €</strong></div>
-    <div class="row"><span>Explosivos</span><strong>1.662,06 €</strong></div>
-    <div class="row"><span>Escolta</span><strong>1.904,90 €</strong></div>
-    <p class="note">Mes completo, sin antigüedad ni horas.</p>
+    <div class="row"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8 11h1m6 0h1M8 15h1m6 0h1M8 18h1m6 0h1"/></svg><div><strong>Nómina</strong><span>Noches, festivos y extras</span></div></div>
+    <div class="row"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 10h16m-11 5 2 2 4-4"/></svg><div><strong>Cuadrante</strong><span>Tus turnos, mes a mes</span></div></div>
+    <div class="row"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9l-6-6Zm0 0v6h6M8 17c2-3 3-3 4 0 1-2 2-2 4 0"/></svg><div><strong>Finiquito</strong><span>Despido o fin de contrato</span></div></div>
+    <div class="row"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8m-4-4h8"/></svg><div><strong>Baja médica</strong><span>Lo que cobras cada día</span></div></div>
   </div>
 </div>
 </body>

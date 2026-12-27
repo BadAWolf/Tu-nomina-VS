@@ -8,11 +8,11 @@
     "build:auth": "esbuild node_modules/@supabase/supabase-js/dist/index.mjs --bundle --minify --format=iife --global-name=VigilanteSupabase --platform=browser --outfile=vendor/supabase.iife.js"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.116.0",
+    "@supabase/supabase-js": "2.121.0",
     "jspdf": "4.2.1"
   },
   "devDependencies": {
-    "esbuild": "0.25.9",
+    "esbuild": "0.28.2",
     "jsdom": "31.3.0"
   }
 }
