@@ -139,7 +139,7 @@ details[open]>.account-row::after{transform:rotate(225deg);}
 .marketing-preferences[open]{padding-bottom:1rem;border-bottom:1px solid var(--border);}
 .account-signout{display:block;width:100%;min-height:54px;padding:0 1.25rem;border:0;background:transparent;color:var(--red,#a53838);font:inherit;font-size:var(--type-body);font-weight:700;text-align:left;cursor:pointer;}
 .account-signout:hover{background:#fbf1ef;}
-#account-member~#account-notice:not(:empty){padding:0 1.25rem 1rem;}
+#account-member:not([hidden])~#account-notice:not(:empty){padding:0 1.25rem 1rem;}
 .account-actions+p{margin-top:.9rem;}
 
 /* Avatar de la cuenta: el circulo, el de la barra y la ventana para elegirlo. */
