@@ -70,4 +70,15 @@ for nombre, abrir in (('chrome', chrome), ('edge', edge), ('firefox', firefox)):
     except Exception: fallos += 1; traceback.print_exc()
     finally:
         if d: d.quit()
+d = None
+try:
+    o = webdriver.ChromeOptions(); o.add_experimental_option('mobileEmulation', {'deviceMetrics': {'width': 390, 'height': 700, 'pixelRatio': 2, 'touch': True}, 'userAgent': 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36'})
+    d = webdriver.Chrome(options=o); js = d.execute_script; print('===== chrome como móvil', flush=True); d.get(URL); hasta(lambda: js('return !!window.VigilanteInstall'), 20); time.sleep(1.5)
+    js("document.getElementById('cookie-banner').hidden=true;const h=document.getElementById('hTTotal');h.value='162';h.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('btnCalc').click()"); time.sleep(3.5)
+    caja = "const f=e=>{const q=e.getBoundingClientRect();return q.height?[Math.round(q.top),Math.round(q.bottom)]:null};return {neto:f(document.getElementById('r-neto').closest('.neto-box')),res:f(document.getElementById('resultado')),aviso:f(document.getElementById('inst-banner')),alto:innerHeight}"
+    r = js(caja); prueba('móvil: con el neto a la vista no sale el aviso', r['neto'] and 0 < r['neto'][0] and r['neto'][1] <= r['alto'] and not r['aviso'], r)
+    js("window.scrollBy(0,460)"); time.sleep(2.6); r = js(caja); prueba('móvil: al bajar sale sin tapar el resultado', r['aviso'] and r['res'][1] <= r['aviso'][0] and abs(r['aviso'][1] - r['alto']) < 3, r)
+except Exception: fallos += 1; traceback.print_exc()
+finally:
+    if d: d.quit()
 print('RESULTADO', 'TODO BIEN' if not fallos else f'{fallos} fallos'); raise SystemExit(1 if fallos else 0)
