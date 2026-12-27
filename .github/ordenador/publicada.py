@@ -1,6 +1,6 @@
 # La web publicada en Chrome, Edge y Firefox de Windows. No entra en ninguna cuenta ni envía nada.
 import json, os, time, traceback
-CASOS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'casos.json')))
+CASOS = [x for n in ('casos.json', 'casos_finiquito.json') for x in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), n)))]
 from selenium import webdriver
 URL = os.environ.get('WEB') or 'https://calculadoravigilante.com/'
 def chrome():
@@ -37,6 +37,15 @@ for nombre, abrir in (('chrome', chrome), ('edge', edge), ('firefox', firefox)):
         js("document.getElementById('auth-dialog').close()"); js("const h=document.getElementById('hTTotal');h.value='171';h.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('btnCalc').click()"); time.sleep(1); prueba('calcula la nómina', js("return document.getElementById('r-neto').textContent") in ('1.407,01 €', '1407,01 €'), js("return document.getElementById('r-neto').textContent"))
         r = js("const C=window.VigilanteCalc;let mal=[],n={};for(const [f,o,r,k] of arguments[0]){n[f]=(n[f]||0)+1;let m;try{m=C[f](o)}catch(e){m={}}if(k.some((x,i)=>!(Math.abs(m[x]-Number(r[i]))<.004)))mal.push([f,k.map(x=>m[x]),r])}return [n,mal.length,mal.slice(0,3)]", CASOS)
         prueba('la web calcula igual que el programa aparte', r[1] == 0, r)
+        # Finiquito: media de noches y festivos, y texto de las vacaciones a jornada parcial (el resultado se pinta sin entrar en ninguna cuenta).
+        r = js("""const $=i=>document.getElementById(i),pon=(i,v)=>{$(i).value=v;$(i).dispatchEvent(new Event('input',{bubbles:true}));$(i).dispatchEvent(new Event('change',{bubbles:true}))},s=[];
+            s.push($('f-media-field').style.display,$('f-vacas-pista').textContent);$('switchMediaF').click();s.push($('f-media-field').style.display);
+            pon('f-inicio','2020-01-01');pon('f-fin','2026-12-27');pon('f-vacas','6.5');pon('f-tipodespido','improcedente');pon('f-media','75.6');calcFiniquitoRegistrado();s.push($('flbl-vacas').textContent,$('fr-vacas').textContent,$('fr-indem').textContent,$('f-notas-calculo').textContent);
+            $('fjorn-parcial').click();pon('fhPactadas','120');s.push($('f-vacas-pista').textContent);calcFiniquitoRegistrado();s.push($('flbl-vacas').textContent);
+            $('fjorn-completa').click();$('switchMediaF').click();return s""")
+        prueba('finiquito: la casilla de los pluses empieza apagada y se abre', r[0] == 'none' and r[2] == 'block' and r[1] == 'Generas unos 2,58 días por mes trabajado.', r[:3])
+        prueba('finiquito: la media entra en vacaciones e indemnización', r[3] == 'Vacaciones no disfrutadas (6,5 días × 50,22 €)' and r[4] == '+326,45 €' and r[5] == '+12.262,30 €' and '75,60 € al mes de media' in r[6], r[3:7])
+        prueba('finiquito a jornada parcial: mismos días, según las horas', 'mismos días, unos 2,58 por mes' in r[7] and 'tus 120 h' in r[7] and '(120 h/mes)' in r[8], r[7:])
         # Paga extra: solo en el menú.
         prueba('la portada sigue con tres pestañas', js("return [...document.querySelectorAll('.tab-selector .tab-btn')].map(b=>b.id).join()") == 'tab-nomina,tab-finiquito,tab-baja')
         js("document.getElementById('menu-btn').click()"); time.sleep(.6); d.find_element('css selector', '#menu-panel a[href="index.html#paga-extra"]').click(); time.sleep(.8)
