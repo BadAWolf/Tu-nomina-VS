@@ -14,9 +14,9 @@ function setup(){
  return {dom,w,share};
 }
 const pdfCases={
- nomina:{fields:{hTTotal:170,hNoc:60,hFest:40,irpf:10},run:'calcNominaRegistrado',expected:{'r-bruto':'1631,69 €','r-neto':'1343,33 €'}},
- baja:{fields:{'b-dias':45,'b-irpf':10},run:'calcBajaRegistrado',expected:{'br-total-bruto':'2286,12 €'}},
- finiquito:{fields:{'f-inicio':'2024-03-01','f-fin':'2026-10-05','f-vacas':10,'f-irpf':12,'f-tipodespido':'improcedente'},run:'calcFiniquitoRegistrado',expected:{'fr-indem':'+4286,78 €'}},
+ nomina:{fields:{hTTotal:170,hNoc:60,hFest:40,irpf:10},run:'calcNominaRegistrado',expected:{'r-bruto':'1.631,69 €','r-neto':'1.343,33 €'}},
+ baja:{fields:{'b-dias':45,'b-irpf':10},run:'calcBajaRegistrado',expected:{'br-total-bruto':'2.286,12 €'}},
+ finiquito:{fields:{'f-inicio':'2024-03-01','f-fin':'2026-10-05','f-vacas':10,'f-irpf':12,'f-tipodespido':'improcedente'},run:'calcFiniquitoRegistrado',expected:{'fr-indem':'+4.286,78 €'}},
  cuadrante:{fields:{},run:'calcNominaRegistrado',expected:{}}
 };
 for(const type of Object.keys(pdfCases))test('Real PDF export: '+type,()=>{

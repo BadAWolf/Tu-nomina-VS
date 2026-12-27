@@ -67,7 +67,7 @@ test('UI: inspector en las tres vistas, sin bloque descriptivo ni herencia de re
   assert.equal(d.getElementById('switchResponsable').disabled,true);assert.equal(d.getElementById('switchResponsable').checked,false);
   set('hTTotal',162);set('hNoc',10);set('irpf',10);w.calcNominaRegistrado();assert.equal(d.getElementById('r-noc').textContent,'+14,40 €');
   assert.equal(d.getElementById('n-tarifa-noche-field').hidden,true);assert.equal(d.getElementById('n-pluses-mando').hidden,true);
-  assert.equal(d.getElementById('badge-noc').textContent,'+1,44 €/h');assert.equal(d.getElementById('r-bruto').textContent,'1698,11 €');
+  assert.equal(d.getElementById('badge-noc').textContent,'+1,44 €/h');assert.equal(d.getElementById('r-bruto').textContent,'1.698,11 €');
   assert.match(w.ctxPDF.nomina['Categoría'],/Inspector/);assert.ok(w.construirPDF('nomina').output('arraybuffer').byteLength>5000);
   d.getElementById('btn-jefe_seguridad').click();assert.equal(d.getElementById('n-tarifa-noche-field').hidden,false);
   d.getElementById('btn-sin_arma').click();assert.equal(d.getElementById('switchResponsable').disabled,false);assert.equal(d.getElementById('hFest').disabled,false);
@@ -81,7 +81,7 @@ test('Cuadrante de inspector: nocturnidad y noches especiales automáticas en PD
   d.getElementById('btn-inspector').click();w.CUAD={'2026-12':{24:{tramos:[{i:'22:00',f:'06:00'}]},31:{tramos:[{i:'22:00',f:'06:00'}]}}};w.calAnio=2026;w.calMes=11;
   d.getElementById('modo-cuadrante').click();w.calcNominaRegistrado();
   // Del turno del 31, solo 22:00–24:00 pertenece al mes de diciembre.
-  assert.equal(d.getElementById('r-noc').textContent,'+14,40 €');assert.equal(d.getElementById('r-bruto').textContent,'1865,07 €');
+  assert.equal(d.getElementById('r-noc').textContent,'+14,40 €');assert.equal(d.getElementById('r-bruto').textContent,'1.865,07 €');
   assert.equal(d.getElementById('row-fest').style.display,'none');assert.ok(w.ctxPDF.cuadrante);
   assert.match(w.ctxPDF.nomina['Noches especiales'],/Nochebuena 2026: 83,48/);
   const pdf=w.construirPDF('nomina');assert.ok(pdf.output('arraybuffer').byteLength>5000);assert.equal(pdf.getNumberOfPages(),1,'Horario, neto y nota breve caben juntos');
@@ -90,10 +90,10 @@ test('Cuadrante de inspector: nocturnidad y noches especiales automáticas en PD
 test('UI: finiquito y baja de inspector conservan cálculos y PDF',()=>{
  const {w,d,set}=ui();try{
   d.getElementById('fbtn-inspector').click();set('f-inicio','2025-01-01');set('f-fin','2026-12-31');set('f-tipodespido','objetivo');w.calcFiniquitoRegistrado();
-  assert.equal(d.getElementById('fr-indem').textContent,'+2541,21 €');assert.match(w.ctxPDF.finiquito['Categoría'],/Inspector/);
+  assert.equal(d.getElementById('fr-indem').textContent,'+2.541,21 €');assert.match(w.ctxPDF.finiquito['Categoría'],/Inspector/);
   assert.equal(Object.hasOwn(w.ctxPDF.finiquito,'Responsable de equipo'),false);assert.ok(w.construirPDF('finiquito').output('arraybuffer').byteLength>5000);
   d.getElementById('bbtn-inspector').click();set('b-dias',30);set('b-baseManual',2070.19);set('b-irpf',10);w.calcBajaRegistrado();
-  assert.equal(d.getElementById('br-total-bruto').textContent,'1732,06 €');assert.equal(d.getElementById('br-neto').textContent,'1424,28 €');
+  assert.equal(d.getElementById('br-total-bruto').textContent,'1.732,06 €');assert.equal(d.getElementById('br-neto').textContent,'1.424,28 €');
   assert.match(w.ctxPDF.baja['Categoría'],/Inspector/);assert.ok(w.construirPDF('baja').output('arraybuffer').byteLength>5000);
  }finally{w.close();}
 });

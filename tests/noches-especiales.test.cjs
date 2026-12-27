@@ -74,3 +74,13 @@ test('Pasar de cuadrante a manual conserva las noches y el año; octubre no arra
   assert.equal(d.getElementById('n-anio').value,'2026');assert.equal(w.nochesNavidadFormulario().length,0);
  }finally{w.close();}
 });
+
+test('Escribiendo las horas, el bloque solo sale en diciembre y enero, o al repasar una nómina de otro año',()=>{
+ const {w,d,set}=ui(),junio=new Date(2027,5,15);
+ set('n-anio',2027);assert.equal(w.epocaNochesEspeciales(junio),false);
+ for(const [mes,sale]of [[0,true],[1,false],[10,false],[11,true]])assert.equal(w.epocaNochesEspeciales(new Date(2027,mes,1)),sale,String(mes));
+ set('n-anio',2026);assert.equal(w.epocaNochesEspeciales(junio),true);
+ // Lo que ya está marcado nunca se esconde.
+ set('n-anio',2027);set('n-especial-24',true);assert.equal(w.epocaNochesEspeciales(junio),true);set('n-especial-24',false);
+ w.epocaNochesEspeciales=()=>false;w.actualizarNochesEspeciales();assert.equal(d.getElementById('n-especial-card').hidden,true);w.close();
+});

@@ -91,7 +91,7 @@ test('UI: cambiar de vigilante a jefe borra responsable, oculta festivos y vuelv
   d.getElementById('switchResponsable').checked=true;set('hFest',100);d.getElementById('btn-jefe_seguridad').click();
   assert.equal(d.getElementById('switchResponsable').checked,false);assert.equal(d.getElementById('switchResponsable').closest('.card').hidden,true);
   assert.equal(d.getElementById('hFest').disabled,true);set('hTTotal',162);w.calcNominaRegistrado();
-  assert.ok(w.ctxPDF.nomina);assert.equal(d.getElementById('r-bruto').textContent,'1961,64 €');
+  assert.ok(w.ctxPDF.nomina);assert.equal(d.getElementById('r-bruto').textContent,'1.961,64 €');
   assert.equal(d.getElementById('r-pelig').closest('.res-row').style.display,'none');
   d.getElementById('btn-sin_arma').click();assert.equal(w.ctxPDF.nomina,null);assert.equal(d.getElementById('switchResponsable').disabled,false);
   assert.equal(d.getElementById('hFest').disabled,false);
@@ -109,7 +109,7 @@ test('Cuadrante de jefe usa la misma tabla, pide nocturnidad y conserva calendar
  const {w,d,set}=ui();try{
   d.getElementById('btn-jefe_seguridad').click();w.CUAD={'2026-12':{1:{tramos:[{i:'22:00',f:'06:00'}]}}};w.calAnio=2026;w.calMes=11;
   d.getElementById('modo-cuadrante').click();w.calcNominaRegistrado();assert.equal(w.ctxPDF.nomina,null);assert.equal(d.getElementById('n-tarifa-noche-field').hidden,false);
-  set('n-tarifa-noche',2);w.calcNominaRegistrado();assert.equal(d.getElementById('r-bruto').textContent,'1977,64 €');
+  set('n-tarifa-noche',2);w.calcNominaRegistrado();assert.equal(d.getElementById('r-bruto').textContent,'1.977,64 €');
   assert.ok(w.ctxPDF.cuadrante);assert.ok(w.construirPDF('nomina').output('arraybuffer').byteLength>5000);
  }finally{w.close();}
 });
@@ -118,7 +118,7 @@ test('UI finiquito: jefe conserva su tabla y exporta la categoría sin responsab
  const {w,d,set}=ui();try{
   d.getElementById('fbtn-jefe_seguridad').click();
   set('f-inicio','2025-01-01');set('f-fin','2026-12-31');set('f-tipodespido','objetivo');
-  w.calcFiniquitoRegistrado();assert.equal(d.getElementById('fr-indem').textContent,'+2998,08 €');
+  w.calcFiniquitoRegistrado();assert.equal(d.getElementById('fr-indem').textContent,'+2.998,08 €');
   assert.equal(Object.hasOwn(w.ctxPDF.finiquito,'Responsable de equipo'),false);
   assert.match(w.ctxPDF.finiquito['Categoría'],/Jefe\/a de seguridad/);
   assert.ok(w.construirPDF('finiquito').output('arraybuffer').byteLength>5000);
@@ -131,7 +131,7 @@ test('UI baja: exige base real, separa enfermedad profesional y conserva el cál
   d.getElementById('bbtn-jefe_seguridad').click();set('b-dias',30);
   w.calcBajaRegistrado();assert.equal(w.ctxPDF.baja,null);
   set('b-baseManual',2700);set('b-tipo','profesional');w.calcBajaRegistrado();assert.equal(w.ctxPDF.baja,null);
-  set('b-br-diaria',90);w.calcBajaRegistrado();assert.equal(d.getElementById('br-total-bruto').textContent,'2025,00 €');
+  set('b-br-diaria',90);w.calcBajaRegistrado();assert.equal(d.getElementById('br-total-bruto').textContent,'2.025,00 €');
   assert.match(w.ctxPDF.baja['Categoría'],/Jefe/);assert.match(w.ctxPDF.baja['Tipo de baja'],/Enfermedad profesional/);
   assert.ok(w.construirPDF('baja').output('arraybuffer').byteLength>5000);
   d.getElementById('bbtn-sin_arma').click();assert.equal(w.ctxPDF.baja,null);assert.equal(d.getElementById('b-tipo').value,'comun');

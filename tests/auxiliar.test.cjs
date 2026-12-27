@@ -93,7 +93,7 @@ test('Auxiliar UI: all three centered selectors; conditional fields restore when
    d.getElementById(btn+'-sin_arma').click();assert.equal(d.getElementById(p+'-residencia-card').hidden,false);
   }
   d.getElementById('paga-mar').click();d.getElementById('btn-auxiliar').click();assert.equal(d.getElementById('paga-mar').hidden,true);assert.equal(d.getElementById('paga-mar').classList.contains('active'),false);
-  set('hTTotal',162);w.calcNominaRegistrado();assert.equal(d.getElementById('r-neto').textContent,'1141,67 €');
+  set('hTTotal',162);w.calcNominaRegistrado();assert.equal(d.getElementById('r-neto').textContent,'1.141,67 €');
   assert.equal(d.getElementById('aniosAntiguedad').closest('.card').hidden,true);assert.equal(w.ctxPDF.nomina.Convenio,'Servicios auxiliares');
   d.getElementById('btn-sin_arma').click();assert.equal(d.getElementById('paga-mar').hidden,false);assert.equal(w.ctxPDF.nomina,null);
  }finally{w.close();}
@@ -137,7 +137,7 @@ test('Auxiliar UI: months, settlements and sick leave of 2027 explain that there
 test('Auxiliar UI settlement and IT preserve category and correct convenio in generated PDFs',()=>{
  const {w,d,set}=ui();try{
   d.getElementById('fbtn-auxiliar').click();set('f-inicio','2025-01-01');set('f-fin','2026-12-31');set('f-tipodespido','objetivo');w.calcFiniquitoRegistrado();
-  assert.equal(d.getElementById('fr-indem').textContent,'+1895,33 €');assert.equal(w.ctxPDF.finiquito.Convenio,'Servicios auxiliares');
+  assert.equal(d.getElementById('fr-indem').textContent,'+1.895,33 €');assert.equal(w.ctxPDF.finiquito.Convenio,'Servicios auxiliares');
   for(const tipo of ['finiquito'])assert.ok(w.construirPDF(tipo).output('arraybuffer').byteLength>5000);
   d.getElementById('bbtn-auxiliar').click();set('b-dias',30);w.calcBajaRegistrado();assert.equal(w.ctxPDF.baja,null);
   set('b-baseManual',1800);set('b-irpf',10);w.calcBajaRegistrado();assert.equal(d.getElementById('br-neto').textContent,'838,80 €');assert.equal(d.getElementById('b-field-nbaja').style.display,'none');

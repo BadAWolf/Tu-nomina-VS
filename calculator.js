@@ -752,7 +752,8 @@ var fcatActual="sin_arma", fjornActual="completa", bcatActual="sin_arma";
 var cuentaVacacionesActiva=false;
 
 
-function fmt(n){return n.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";}
+// Con punto de miles siempre (1.407,01 €): en español, de serie, solo sale a partir de cinco cifras.
+function fmt(n){return n.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:"always"})+" €";}
 function num(n){return String(Math.round(n*100)/100).replace(".",",");}
 
 
@@ -780,7 +781,7 @@ function anioMostrado(p,cat){
 function actualizarImportesCategorias(){
   [['n','btn'],['f','fbtn'],['b','bbtn']].forEach(function(v){
     Object.keys(CATS).forEach(function(c){
-      el(v[1]+'-'+c).querySelector('.cat-salary').textContent=C.mensualTablas(c,anioMostrado(v[0],c)).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:'always'})+' € brutos/mes';
+      el(v[1]+'-'+c).querySelector('.cat-salary').textContent=fmt(C.mensualTablas(c,anioMostrado(v[0],c)))+' brutos/mes';
     });
   });
 }
@@ -814,10 +815,14 @@ function trasladarNochesAManual(){
   if(C.ANIOS.includes(calAnio))el('n-anio').value=String(calAnio);
   [24,31].forEach(function(d){el('n-especial-'+d).checked=noches.some(function(n){return n.dia===d;});});
 }
+// Al escribir las horas, Nochebuena y Nochevieja solo se preguntan en diciembre y enero, o al repasar una nómina de otro año.
+function epocaNochesEspeciales(hoy){
+  return [11,0].includes(hoy.getMonth())||(!C.esAuxiliar(catActual)&&anioNomina()<hoy.getFullYear())||[24,31].some(function(d){return el('n-especial-'+d).checked;});
+}
 var specialRenderKey='';
 function actualizarNochesEspeciales(){
   var manual=MODO_HORAS!=='cuadrante',nights=manual?[]:detalleNochesEspeciales(calAnio,calMes);
-  el('n-especial-card').hidden=!manual&&calMes!==11&&!nights.length;
+  el('n-especial-card').hidden=manual?!epocaNochesEspeciales(new Date()):calMes!==11&&!nights.length;
   el('n-especial-manual').hidden=!manual;el('n-especial-calendario').hidden=manual;
   if(manual){
     document.querySelectorAll('.n-especial-de').forEach(function(n){n.textContent=' de '+anioNomina();});
