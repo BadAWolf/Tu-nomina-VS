@@ -236,6 +236,9 @@ html:not(.guide-gated) .guide-gate{display:none!important;}
 /* Short confirmation after account actions on any page. */
 .account-toast{position:fixed;left:50%;bottom:1.25rem;transform:translateX(-50%);z-index:10900;width:max-content;max-width:calc(100% - 2rem);margin:0;padding:.8rem 1.1rem;border-radius:12px;background:var(--gold);color:#fff;font-size:var(--type-note);line-height:1.5;box-shadow:0 8px 30px #213e3340;}
 .account-toast[hidden]{display:none;}
+.account-toast:not([hidden]){animation:nv-aviso .22s ease-out;}
+@keyframes nv-aviso{from{opacity:0;transform:translate(-50%,10px);}}
+@media(prefers-reduced-motion:reduce){.account-toast:not([hidden]){animation:none;}}
 /* Optional emails inside the sign-up form. */
 .auth-dialog .marketing-options .auth-check{margin:.7rem 0;font-size:var(--type-note);}
 .auth-dialog .marketing-options .auth-check strong{display:block;font-size:var(--type-body);color:var(--text);}

@@ -89,6 +89,7 @@
     group.append(list);
     return group;
   }
+  const leave = () => window.VigilanteAuthUI ? window.VigilanteAuthUI.leave(dialog) : dialog.close();
   function build() {
     const close = el('button', {className: 'auth-close', type: 'button', 'aria-label': 'Cerrar', text: '×'});
     dialog = el('dialog', {className: 'auth-dialog avatar-dialog', id: 'avatar-dialog', 'aria-labelledby': 'avatar-title'},
@@ -103,7 +104,8 @@
           el('button', {type: 'button', className: 'account-secondary', id: 'avatar-clear', text: 'Usar mi inicial'})),
         el('p', {className: 'auth-status', id: 'avatar-status', role: 'status', 'aria-live': 'polite'})));
     document.body.append(dialog);
-    close.addEventListener('click', () => dialog.close());
+    window.VigilanteAuthUI?.adopt(dialog);
+    close.addEventListener('click', leave);
     dialog.addEventListener('change', event => {
       const at = KEYS.indexOf(event.target.name?.slice(7));
       if (at < 0) return;
@@ -122,7 +124,7 @@
       const result = await save({nv_avatar: code});
       if (result?.error) throw result.error;
       owner.user_metadata = Object.assign({}, owner.user_metadata, {nv_avatar: code});
-      if (owner === user) { paint(); dialog.close(); window.VigilanteAuthUI?.toast(code ? 'Avatar guardado.' : 'Vuelves a ver tu inicial.'); }
+      if (owner === user) { paint(); leave(); window.VigilanteAuthUI?.toast(code ? 'Avatar guardado.' : 'Vuelves a ver tu inicial.'); }
     } catch (_) {
       status.textContent = 'No se ha podido guardar. Revisa la conexión y vuelve a intentarlo.'; status.dataset.error = 'true';
     } finally { busy = false; $('avatar-save').disabled = $('avatar-clear').disabled = false; }
@@ -134,6 +136,7 @@
     $('avatar-clear').hidden = !chosen();
     $('avatar-status').textContent = '';
     refresh();
+    window.VigilanteAuthUI?.stay(dialog);
     if (!dialog.open) dialog.showModal();
     dialog.querySelector('.auth-body').scrollTop = 0;
     $('avatar-title').focus({preventScroll: true});

@@ -10,7 +10,8 @@
   // analytics dialog has closed, regardless of whether analytics was accepted.
   window.VigilantePrivacy=Object.freeze({hasAnalyticsChoice:()=>Boolean(preferences)});
   const production = location.protocol === 'https:' && ['calculadoravigilante.com','www.calculadoravigilante.com'].includes(location.hostname) && new URLSearchParams(location.search).get('fc')!=='alwaysshow';
-  const authCallback=()=>/access_token=|refresh_token=|error_description=|type=recovery|[?&]code=|unsubscribe=/.test(location.hash+location.search);
+  // entrada.js has already cleaned the address: NVEntrada says this visit comes back from signing in.
+  const authCallback=()=>Boolean(window.NVEntrada)||/access_token=|refresh_token=|error_description=|type=recovery|[?&]code=|unsubscribe=/.test(location.hash+location.search);
   function pageData(){
     let referrer='';
     try{referrer=new URL(document.referrer).origin+'/';}catch(_){}

@@ -10,7 +10,8 @@ function setup(enabled=true){
 }
 test('Captcha tokens are single use, expire and cannot be reused after closing',async()=>{
  const {w,state,api}=setup();try{
- await api.show('signup');assert.throws(()=>api.take(),{code:'captcha_required'});
+ api.show('signup');assert.equal(state.callbacks.length,0,'Nothing is loaded until the form is used');
+ await api.start();assert.throws(()=>api.take(),{code:'captcha_required'});
  state.callbacks.at(-1).callback('verified-token');assert.equal(api.take(),'verified-token');assert.throws(()=>api.take(),{code:'captcha_required'});
  state.callbacks.at(-1).callback('expires');state.callbacks.at(-1)['expired-callback']();assert.throws(()=>api.take(),{code:'captcha_required'});
  api.close();state.callbacks.at(-1).callback('late-token');assert.throws(()=>api.take(),{code:'captcha_required'});
@@ -19,22 +20,35 @@ test('Captcha tokens are single use, expire and cannot be reused after closing',
 });
 test('Changing form ignores callbacks from the previous challenge; errors allow retry',async()=>{
  const {w,state,api}=setup();try{
- await api.show('signup');const old=state.callbacks.at(-1);await api.show('reset');old.callback('stale');assert.throws(()=>api.take(),{code:'captcha_required'});
+ api.show('signup');await api.start();const old=state.callbacks.at(-1);api.show('reset');await api.start();old.callback('stale');assert.throws(()=>api.take(),{code:'captcha_required'});
  state.callbacks.at(-1)['error-callback']();assert.match(w.document.getElementById('auth-captcha-status').textContent,/Reinténtalo/);
  w.document.getElementById('auth-captcha-retry').click();assert.equal(state.resets,1);
  state.callbacks.at(-1).callback('new');assert.equal(api.take(),'new');
- await api.show('consent');assert.equal(w.document.getElementById('auth-captcha').hidden,true);
+ api.show('consent');await api.start();assert.equal(w.document.getElementById('auth-captcha').hidden,true);assert.equal(state.callbacks.length,2);
  }finally{w.close();}
 });
 test('Waiting for the check resolves with its answer, its failure or the closed form',async()=>{
  const {w,state,api}=setup();try{
- await api.show('signin');let done=false;const waiting=api.wait().then(()=>{done=true;});
+ api.show('signin');let done=false;const waiting=api.wait().then(()=>{done=true;});
  await new Promise(resolve=>setTimeout(resolve,150));assert.equal(done,false);
  state.callbacks.at(-1).callback('late');await waiting;assert.equal(api.take(),'late');
  const failing=api.wait();state.callbacks.at(-1)['error-callback']();await failing;assert.throws(()=>api.take(),{code:'captcha_required'});
  api.reset();const closing=api.wait();api.close();await closing;
  }finally{w.close();}
 });
+test('The check starts with the first touch on the form and takes no room unless it asks for something',async()=>{
+ const {w,state,api}=setup();try{
+ const box=w.document.getElementById('auth-captcha'),email=w.document.getElementById('auth-email');
+ api.show('signin');email.dispatchEvent(new w.Event('focusin',{bubbles:true}));assert.equal(state.callbacks.length,0);
+ await new Promise(resolve=>setTimeout(resolve,450));assert.equal(state.callbacks.length,1);
+ const options=state.callbacks[0];assert.equal(options.appearance,'interaction-only');assert.equal(box.dataset.needed,'false');
+ options['before-interactive-callback']();assert.equal(box.dataset.needed,'true');await api.wait();assert.throws(()=>api.take(),{code:'captcha_required'});
+ options.callback('done');assert.match(w.document.getElementById('auth-captcha-status').textContent,/Ya puedes seguir/);assert.equal(api.take(),'done');
+ assert.equal(box.dataset.needed,'true','the button stays under the finger');api.show('signup');assert.equal(box.dataset.needed,'false');
+ // Closing before it starts cancels it.
+ api.show('signin');email.dispatchEvent(new w.Event('focusin',{bubbles:true}));api.close();await new Promise(resolve=>setTimeout(resolve,450));assert.equal(state.callbacks.length,1);
+ }finally{w.close();}
+});
 test('Disabled captcha does not render or load third-party scripts',async()=>{
- const {w,state,api}=setup(false);try{await api.show('signup');assert.equal(api.take(),undefined);assert.equal(state.callbacks.length,0);assert.equal(w.document.querySelector('script[src*="challenges.cloudflare.com"]'),null);}finally{w.close();}
+ const {w,state,api}=setup(false);try{api.show('signup');await api.start();assert.equal(api.take(),undefined);assert.equal(state.callbacks.length,0);assert.equal(w.document.querySelector('script[src*="challenges.cloudflare.com"]'),null);}finally{w.close();}
 });
