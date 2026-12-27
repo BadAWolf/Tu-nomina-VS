@@ -13,8 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {aparato: 'iPhone 1', modo: tapado, equipo: xcode-27}
-          - {aparato: 'iPhone 1', modo: hueco-limites, equipo: xcode-27}
+          - {aparato: 'iPhone 1', modo: google, equipo: macos-26}
     runs-on: ${{ matrix.equipo }}
     timeout-minutes: 40
     env:

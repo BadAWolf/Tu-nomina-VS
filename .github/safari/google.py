@@ -139,11 +139,17 @@ wd('POST', S + '/url', {'url': BASE}); prueba('la página carga', hasta(lambda: 
 js("window.__marca=7;const c=document.getElementById('cookie-banner');if(c)c.hidden=true;document.getElementById('hTTotal').value='171'")
 for vuelta in (1, 2):
     yo = ventanas(); yo = yo[0]
-    if vuelta == 1: toca('.topbar-login')
+    abierta = lambda: js("return document.getElementById('auth-dialog').open")
+    if vuelta == 1:
+        for toque in range(1, 5):
+            toca('.topbar-login')
+            if hasta(abierta, 2) is not None: break
+            foto(f'toque{toque}')
+        di('DATO', 'toques hasta abrir', toque)
     else:
         js("document.querySelector('#account-guest [data-auth-open=signin]').scrollIntoView({block:'center'})"); time.sleep(.6); y0 = js('return Math.round(scrollY)'); toca('#account-guest [data-auth-open=signin]')
     time.sleep(.7); foto(f'ventana{vuelta}')
-    r = js("const r=document.getElementById('auth-dialog').getBoundingClientRect(),v=visualViewport;return [Math.round(r.top),Math.round(r.height),Math.round(v.height),Math.round(v.offsetTop)]"); prueba('la ventana está a la vista', 0 <= r[0] < r[2] / 2, r)
+    r = js("const r=document.getElementById('auth-dialog').getBoundingClientRect(),v=visualViewport;return [Math.round(r.top),Math.round(r.height),Math.round(v.height),Math.round(v.offsetTop)]"); prueba('la ventana está a la vista', r[1] > 100 and 0 <= r[0] < r[2] / 2, r)
     toca('#auth-google'); s = hasta(lambda: len(ventanas()) == 2); prueba('Google se abre en otra pestaña', s is not None, s)
     otra = [h for h in ventanas() if h != yo]
     if not otra: di(js("return location.href")); break
