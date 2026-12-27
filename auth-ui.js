@@ -65,7 +65,7 @@
       el('div', {id: 'auth-terms-field'},
         el('label', {className: 'auth-check', for: 'auth-terms'},
           el('input', {type: 'checkbox', id: 'auth-terms', required: true}),
-          el('span', {}, 'He leído y acepto las ', el('a', {href: 'condiciones.html', target: '_blank', rel: 'noopener', text: 'condiciones de uso'}),
+          el('span', {}, 'Soy mayor de edad, he leído y acepto las ', el('a', {href: 'condiciones.html', target: '_blank', rel: 'noopener', text: 'condiciones de uso'}),
             ' y he leído la ', el('a', {href: 'privacidad.html', target: '_blank', rel: 'noopener', text: 'información sobre privacidad'}), '.'))),
       el('div', {id: 'auth-captcha', hidden: true},
         el('div', {id: 'auth-captcha-widget'}),

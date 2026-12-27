@@ -28,3 +28,21 @@ test('The preview image is a 1200 x 630 PNG small enough for WhatsApp',()=>{
  assert.equal(png.readUInt32BE(16),1200);assert.equal(png.readUInt32BE(20),630);
  assert.ok(png.length<300*1024,'WhatsApp may skip previews above 300 KB');
 });
+
+test('The preview image does not go out of date: no yearly amounts in it or in its description',()=>{
+ assert.doesNotMatch(fs.readFileSync(path.join(root,'admin/og-image.html'),'utf8').replace(/<style>[\s\S]*?<\/style>/,''),/\d,\d{2} ?€|2026(?!–2030)/);
+ for(const file of fs.readdirSync(root).filter(f=>f.endsWith('.html')))assert.doesNotMatch(fs.readFileSync(path.join(root,file),'utf8'),/og:image:alt" content="[^"]*20\d\d/,file);
+});
+
+test('A frequent question is one piece of text, not columns',()=>{
+ const w=new JSDOM(fs.readFileSync(path.join(root,'preguntas-frecuentes.html'),'utf8')).window;try{
+  const asked=[...w.document.querySelectorAll('.faq-question')];
+  assert.ok(asked.length>2);
+  // The heading is a flex row: loose text next to a <span> splits the question.
+  for(const q of asked){assert.deepEqual([...q.children].map(e=>e.tagName.toLowerCase()),['svg','span'],q.textContent);assert.equal([...q.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).length,0,q.textContent);}
+ }finally{w.close();}
+});
+
+test('No page denies having a relationship with companies or unions: the site is looking for sponsors',()=>{
+ for(const file of fs.readdirSync(root).filter(f=>/\.(html|js)$/.test(f)))assert.doesNotMatch(fs.readFileSync(path.join(root,file),'utf8'),/(sin (vinculaci[oó]n|relaci[oó]n)|no pertenece a|no tiene relaci[oó]n)[^.<]{0,60}(empresa|sindicato|administraci|organismo)/i,file);
+});

@@ -1,7 +1,7 @@
 {
   "name": "Calculadora Vigilante",
   "short_name": "Calculadora VS",
-  "description": "Calcula tu nómina, finiquito y baja como vigilante de seguridad según el Convenio 2026.",
+  "description": "Calcula tu nómina, finiquito y baja como vigilante de seguridad según el convenio 2026–2030.",
   "lang": "es-ES",
   "dir": "ltr",
   "start_url": "/index.html",

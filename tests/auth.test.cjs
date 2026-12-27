@@ -538,6 +538,10 @@ test('Signing in keeps the account card in place; signing out never moves the pa
   assert.equal(x.w.VigilanteAuth.member,false);assert.deepEqual(moves,[],'the buttons to sign in again would end up below the screen');
  }finally{x.close();}
 });
+test('No text promises an exact figure, and creating an account says it is for adults',()=>{
+ for(const file of fs.readdirSync(root).filter(name=>name.endsWith('.html')))assert.doesNotMatch(read(file).replace(/<[^>]+>/g,' '),/exactamente (?:cuánto|lo que) te corresponde|con claridad y precisión/i,file);
+ assert.match(read('auth-ui.js'),/Soy mayor de edad, he leído y acepto/);assert.match(read('condiciones.html'),/18 años/);
+});
 test('Google uses the configured callback and only the google provider',async()=>{
  const x=await setup();try{x.d.querySelector('[data-auth-open="signin"]').click();x.click('auth-google');await tick();assert.equal(x.calls[0][0],'google');assert.equal(x.calls[0][1].provider,'google');assert.equal(x.calls[0][1].options.redirectTo,'http://localhost:4173/');}finally{x.close();}
 });
