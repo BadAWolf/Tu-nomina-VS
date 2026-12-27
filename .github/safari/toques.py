@@ -16,12 +16,12 @@ TESTIGO = r"""
   let antes = '';
   const mira = () => {
     const A = window.VigilanteAuth, d = $('auth-dialog'), b = document.querySelector('#account-guest [data-auth-open=signin]'), r = b && b.getBoundingClientRect(), w = d && d.open && d.getBoundingClientRect();
-    const o = {paga: document.documentElement.classList.contains('vista-paga'), tit: d && d.open ? $('auth-title').textContent : '', listo: !!A, dentro: !!(A && A.member), ventana: w ? [Math.round(w.top), Math.round(w.height)] : null, ve: document.visibilityState, y: Math.round(scrollY), horas: ($('hTTotal') || {}).value, ruta: location.pathname + location.search + (location.hash ? '#...' : ''), entrar: r && r.height ? [Math.round(r.top), Math.round(r.bottom)] : null, alto: innerHeight, dice: (($('auth-status') || {}).textContent || '') + (($('account-toast') || {}).textContent || '')};
+    const o = {paga: document.documentElement.classList.contains('vista-paga'), neto: ($('xr-neto') || {}).textContent, resultado: (r => r && r.height ? [Math.round(r.top), Math.round(r.bottom)] : null)($('resultado-paga') && $('resultado-paga').getBoundingClientRect()), tit: d && d.open ? $('auth-title').textContent : '', listo: !!A, dentro: !!(A && A.member), ventana: w ? [Math.round(w.top), Math.round(w.height)] : null, ve: document.visibilityState, y: Math.round(scrollY), horas: ($('hTTotal') || {}).value, ruta: location.pathname + location.search + (location.hash ? '#...' : ''), entrar: r && r.height ? [Math.round(r.top), Math.round(r.bottom)] : null, alto: innerHeight, dice: (($('auth-status') || {}).textContent || '') + (($('account-toast') || {}).textContent || '')};
     const s = JSON.stringify(o); if (s !== antes) { antes = s; manda(o); }
   };
   addEventListener('error', e => manda({error: String(e.message)}));
   document.addEventListener('visibilitychange', mira); addEventListener('pagehide', () => manda({se_va: 1})); setInterval(mira, 200);
-  addEventListener('DOMContentLoaded', () => { const h = $('hTTotal'), c = $('cookie-banner'); if (h && !h.value) h.value = '171'; if (c) c.hidden = true; });
+  addEventListener('DOMContentLoaded', () => { const h = $('hTTotal'), c = $('cookie-banner'); if (h && !h.value) h.value = '171'; const f = $('x-inicio'); if (f && !f.value) f.value = '2026-05-29'; if (c) c.hidden = true; });
 })();
 """
 b = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip('=')
@@ -129,6 +129,7 @@ for k, i in enumerate(sale, 1):
     s = next((x for x in V[i:] if x['entrar']), V[i]); prueba(f'al salir ({k}), la página no se mueve y los botones se ven', V[i - 1]['y'] == V[min(i + 1, len(V) - 1)]['y'] and s['entrar'] and 60 < s['entrar'][0] and s['entrar'][1] < s['alto'], V[i - 1]['y'], json.dumps(s, ensure_ascii=False))
 prueba('la paga extra se abre desde el menú', any(x.get('paga') and not x['ventana'] for x in V))
 prueba('al calcular sin cuenta pide el registro y, al entrar, sigue', any(x.get('paga') and x.get('tit') == 'Crea tu cuenta gratis' for x in V) and any(x.get('paga') and x['dentro'] and not x['ventana'] for x in V))
+prueba('la paga sale calculada y a la vista', any(x.get('neto') == '704,72 €' and x.get('resultado') and 40 < x['resultado'][0] < x['alto'] - 200 for x in V), [x.get('resultado') for x in V if x.get('resultado')][:4])
 prueba('sale el aviso de las condiciones y se aceptan con un toque', any(x.get('tit') == 'Hemos actualizado las condiciones' for x in V) and '2026-12-27' in condiciones and bool(V) and not V[-1]['ventana'], condiciones)
 prueba('sin errores', not any('error' in x for x in datos), [x['error'] for x in datos if 'error' in x][:3])
 di('RESULTADO', 'TODO BIEN' if not mal else f'{mal} fallos'); os._exit(1 if mal else 0)
