@@ -13,9 +13,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {aparato: 'iPhone 17 Pro', modo: safari, equipo: macos-26}
-    runs-on: ${{ matrix.equipo }}
+          - {aparato: 'iPhone 1', modo: safari}
+          - {aparato: 'iPhone 1', modo: hueco-limites}
+          - {aparato: 'iPad', modo: safari}
+          - {aparato: 'iPhone 1', modo: google}
+    runs-on: xcode-27
     timeout-minutes: 40
+    env:
+      ANTES: 9fdc23074bee521e62238e393f0235c5b4df340a
+      NUEVA: feb2e851f09c606299efabb0bb55f8e7ff12c901
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -23,10 +29,9 @@ jobs:
           fetch-depth: 0
       - name: Simuladores
         run: |
-          ls -d /Applications/Xcode*.app; xcrun simctl list runtimes
-          X=$(ls -d /Applications/Xcode*27*.app 2>/dev/null | sort -V | tail -1)
-          if [ -n "$X" ]; then sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version; xcrun simctl list runtimes | grep -q "iOS 27" || (sudo xcodebuild -runFirstLaunch; time xcodebuild -downloadPlatform iOS | tail -3); xcrun simctl list runtimes; fi
+          sw_vers; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available | grep -iE "^--|iphone|ipad" | head -40
       - name: Medir
         env:
-          VERSIONES: rota=68d9e47 arreglada=0766bea0f63483af821902b1d87d21e986a4ad9d
-        run: python3 .github/safari/prueba.py "${{ matrix.aparato }}" "${{ matrix.modo }}" 2>&1
+          VERSIONES: antes=${{ env.ANTES }} nueva=${{ env.NUEVA }}
+        run: |
+          if [ "${{ matrix.modo }}" = google ]; then python3 .github/safari/google.py "${{ matrix.aparato }}" "$NUEVA" 2>&1; else python3 .github/safari/prueba.py "${{ matrix.aparato }}" "${{ matrix.modo }}" 2>&1; fi
