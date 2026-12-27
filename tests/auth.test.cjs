@@ -331,10 +331,10 @@ test('Whoever comes back signed in is never drawn as a visitor first',()=>{
  assert.deepEqual(page('',back+'&type=recovery',false),['nv-session-pending nv-session-returning','','recovery']);
  assert.deepEqual(page('convenio-2026.html','',false),['guide-gated','',undefined]);
  assert.deepEqual(page('convenio-2026.html',back,false),['nv-session-pending nv-session-returning','','']);
- // It has to run before anything is painted: first script of the page, neither deferred nor asynchronous.
+ // It has to run before anything is painted: right after the one that sets dark mode, neither deferred nor asynchronous.
  for(const file of fs.readdirSync(root).filter(name=>name.endsWith('.html')&&/<script src="auth\.js/.test(read(name)))){
-  const first=read(file).match(/<script src="[^>]*>/)[0];
-  assert.match(first,/entrada\.js/,file);assert.doesNotMatch(first,/defer|async/,file);
+  const [theme,first]=read(file).match(/<script src="[^>]*>/g);
+  assert.match(theme,/tema\.js/,file);assert.match(first,/entrada\.js/,file);assert.doesNotMatch(theme+first,/defer|async/,file);
  }
 });
 test('The window opened for Google hands over the answer and closes; email links never do',async()=>{

@@ -51,7 +51,7 @@
       if(!config.siteKey)throw new Error('captcha_config');
       await load();if(!mine())return;
       widget=window.turnstile.render(host,{
-        sitekey:config.siteKey,theme:'light',language:'es',action:currentMode,
+        sitekey:config.siteKey,theme:document.documentElement.classList.contains('nv-oscuro')?'dark':'light',language:'es',action:currentMode,
         // The wide box needs 300 px; very small phones get the square one.
         size:host.clientWidth&&host.clientWidth<290?'compact':'flexible',
         // Most people never see it: it appears only if Cloudflare asks for something.

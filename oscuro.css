@@ -1,0 +1,90 @@
+/* El botón del menú. */
+.menu-tema{width:100%;border-width:0 0 0 3px;background:none;font-family:inherit;text-align:left;cursor:pointer;}
+.menu-tema-mando{position:relative;flex:none;width:42px;height:24px;margin-left:auto;border-radius:12px;background:var(--border2);transition:background .2s;}
+.menu-tema-mando::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .2s;}
+.menu-tema[aria-checked="true"] .menu-tema-mando{background:var(--gold2);}
+.menu-tema[aria-checked="true"] .menu-tema-mando::after{transform:translateX(18px);}
+
+/* ═══ Modo oscuro ═══
+   Solo actúa con la clase nv-oscuro, que pone tema.js: sin ella, nada de lo que sigue se aplica.
+   Aquí --gold y --gold2 son los verdes claros de los textos. Los fondos verdes con letra blanca usan --verde y --verde2. */
+html.nv-oscuro{color-scheme:dark;--verde:#21634f;--verde2:#2b7b60;--bg:#0f1613;--surface:#1b2621;--card:#161f1b;--border:#2a3832;--border2:#43564d;--gold:#8fd0ae;--gold2:#7fc4a1;--goldbg:#1b2f27;--goldline:#3a5f4f;--hero:#13201a;--text:#e5eee8;--text2:#c2cfc7;--muted:#9aaba1;--subtle:#8a9b91;--green:#8fd0ae;--greenbg:#1a2c23;--red:#f2a19a;--redbg:#331e1c;--blue:#9dc4e8;--bluebg:#17273a;--borde-rojo:#6e3f3b;--borde-azul:#35516f;--tinta-azul:#c4d9ee;}
+html.nv-oscuro body{background:var(--bg);color:var(--text);}
+html.nv-oscuro :focus-visible{outline-color:var(--blue);}
+
+/* Barra y menú */
+html.nv-oscuro .topbar{background:var(--verde);}
+html.nv-oscuro .topbar .topbar-cta,html.nv-oscuro .topbar .topbar-login,html.nv-oscuro .topbar .topbar-member{background:#e3ede5;border-color:#e3ede5;color:#1a4c3c;}
+html.nv-oscuro .topbar .topbar-cta:hover,html.nv-oscuro .topbar .topbar-login:hover,html.nv-oscuro .topbar .topbar-member:hover{background:#fff;border-color:#fff;}
+html.nv-oscuro .topbar :focus-visible{outline-color:#fff;}
+html.nv-oscuro .menu-overlay{background:#000000a6;}
+html.nv-oscuro .menu-cab{background:linear-gradient(135deg,#28765c,var(--verde));}
+html.nv-oscuro .menu-ico{background:#20302a;}
+html.nv-oscuro .menu-link.activo .menu-ico{background:var(--verde2);color:#fff;}
+html.nv-oscuro .calculator-page .wrap>header::after,html.nv-oscuro .content-page header.page::after{background-image:url(escudo-oscuro.svg);}
+
+/* Botones y marcas sobre verde */
+html.nv-oscuro :is(.btn-calc,.inst-btn,.tab-btn.active,.dlg-guardar,.shift-primary,.step-num,.cta-btn,.account-avatar,.account-toast,.account-primary){background:var(--verde2);color:#fff;}
+html.nv-oscuro input:checked+.slider,html.nv-oscuro .menu-tema-mando{background:var(--verde2);}
+html.nv-oscuro .auth-top{background:var(--verde);}
+html.nv-oscuro .btn-calc{box-shadow:none;}
+html.nv-oscuro :is(.btn-calc,.inst-btn,.dlg-guardar,.shift-primary,.cta-btn,.account-primary):hover{background:#236a52;}
+html.nv-oscuro :is(.shift-primary,.account-primary){border-color:var(--verde2);}
+
+/* Avisos y resultados */
+html.nv-oscuro .error-box{border-color:var(--borde-rojo);}
+html.nv-oscuro .info-box{border-color:var(--goldline);color:var(--text2);}
+html.nv-oscuro :is(.info-box.blue,.exento-box){border-color:var(--borde-azul);color:var(--tinta-azul);}
+html.nv-oscuro .alert{color:#f3cdc9;}
+html.nv-oscuro :is(.info,.aviso){color:var(--tinta-azul);}
+
+/* Cuadrante */
+html.nv-oscuro .cal-cell.finde,html.nv-oscuro .lg-fest{background:#212c27;border-color:#35433c;}
+html.nv-oscuro .cal-cell.trab,html.nv-oscuro .lg-trab{border-color:var(--goldline);}
+html.nv-oscuro .cal-cell.trab .cal-num{color:var(--gold);}
+html.nv-oscuro .cal-cell.vac,html.nv-oscuro .lg-vac{border-color:var(--borde-azul);}
+html.nv-oscuro .cal-cell.vac .cal-num{color:var(--blue);}
+html.nv-oscuro .cal-cell.finde.trab{background:linear-gradient(135deg,var(--greenbg) 55%,#212c27);}
+html.nv-oscuro .cal-cell.finde.vac{background:linear-gradient(135deg,var(--bluebg) 55%,#212c27);}
+html.nv-oscuro .shift-tools button{background:#212c27;}
+html.nv-oscuro .shift-tools [data-shift-tool="vac"]{background:#17273a;border-color:var(--borde-azul);color:var(--blue);}
+html.nv-oscuro .shift-tools [data-shift-tool="fest"]{background:#36211b;border-color:#7a4a3c;color:#f3b7a5;}
+html.nv-oscuro .shift-tools [data-shift-tool="erase"]{background:var(--redbg);border-color:var(--borde-rojo);color:var(--red);}
+html.nv-oscuro [data-tone="morning"]{--cell-bg:#3b3113;--cell-ink:#f6dc8f;--cell-border:#77642a;}
+html.nv-oscuro [data-tone="afternoon"]{--cell-bg:#1a3326;--cell-ink:#a9dbbd;--cell-border:#3c6b51;}
+html.nv-oscuro [data-tone="night"]{--cell-bg:#232950;--cell-ink:#c5ccff;--cell-border:#4b569a;}
+html.nv-oscuro [data-tone="split"]{--cell-bg:#33213f;--cell-ink:#e2c3f2;--cell-border:#6b4a80;}
+html.nv-oscuro [data-tone="day12"]{--cell-bg:#17342e;--cell-ink:#a5dccf;--cell-border:#3b6d61;}
+html.nv-oscuro [data-tone="night12"]{--shift-bg:#34476a;--cell-bg:#1d2a3d;--cell-ink:#c0d3ea;--cell-border:#435a78;}
+html.nv-oscuro [data-tone="libre"]{--cell-bg:#212c27;--cell-ink:#c2cfc7;--cell-border:#3b4a43;}
+html.nv-oscuro [data-tone="vac"]{--cell-bg:#17273a;--cell-ink:#9dc4e8;--cell-border:#35516f;}
+html.nv-oscuro [data-tone="custom"]{--cell-bg:#1a2c23;--cell-ink:#a9dbbd;--cell-border:#3a5f4f;}
+html.nv-oscuro #campos-cuadrante .cal-cell.is-holiday{border-color:#c4594a;box-shadow:inset 0 0 0 1px #c4594a;}
+html.nv-oscuro #campos-cuadrante .cal-cell.is-holiday.hoy{box-shadow:inset 0 0 0 1px #c4594a,0 0 0 2px var(--goldline);}
+html.nv-oscuro #campos-cuadrante .cal-cell.is-holiday .cal-num{color:#f3b0a5;}
+html.nv-oscuro .dlg-overlay{background:#000000a6;}
+html.nv-oscuro .tramo input[type=time]{background:var(--surface);}
+html.nv-oscuro :is(.tramo-del,.dlg-borrar){border-color:var(--borde-rojo);}
+html.nv-oscuro .tramo-del:hover{background:#432522;}
+
+/* Cuenta */
+html.nv-oscuro .account-card{background:linear-gradient(135deg,#17241e,#1a2b23);}
+html.nv-oscuro .account-plan{background:#ffffff08;}
+html.nv-oscuro .account-plan-featured{background:var(--card);}
+html.nv-oscuro .account-signout:hover{background:var(--redbg);}
+html.nv-oscuro .auth-dialog::backdrop{background:#000000b3;}
+html.nv-oscuro .auth-dialog input:not([type=checkbox]),html.nv-oscuro .auth-dialog .marketing-zone select{background:var(--surface);}
+html.nv-oscuro .auth-status[data-error="true"]{color:var(--red);}
+html.nv-oscuro .avatar-swatch{box-shadow:inset 0 0 0 1px #ffffff40;}
+html.nv-oscuro .auth-google{color:#1f1f1f;}
+html.nv-oscuro .auth-google:hover{background:#f1f3f2;}
+
+/* Guías, comunidad y textos legales */
+html.nv-oscuro .community-hero{background:linear-gradient(140deg,#1f6450,#12352b);}
+html.nv-oscuro .community-cta{color:#1a4c3c;}
+html.nv-oscuro .legal-page a:not(.topbar-cta,.menu-link,.brand){color:var(--gold);}
+html.nv-oscuro .legal-page table{background:var(--card);}
+html.nv-oscuro .legal-page :is(td,th){border-color:var(--border);}
+html.nv-oscuro .legal-footer{color:var(--muted);}
+html.nv-oscuro #cookie-banner{background:var(--card);border-top-color:var(--border);color:var(--text);}
+html.nv-oscuro #cookie-banner .btn-cookie{background:var(--surface);border-color:var(--goldline);color:var(--text);}
