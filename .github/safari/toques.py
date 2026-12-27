@@ -27,7 +27,7 @@ TESTIGO = r"""
 b = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip('=')
 exp = int(time.time()) + 3600
 USER = {'id': '11111111-1111-4111-8111-111111111111', 'aud': 'authenticated', 'role': 'authenticated', 'email': 'prueba@ejemplo.com', 'email_confirmed_at': '2026-01-01T00:00:00Z', 'is_anonymous': False, 'app_metadata': {'provider': 'google'}, 'user_metadata': {}, 'identities': [], 'created_at': '2026-01-01T00:00:00Z'}
-TOKEN = b({'alg': 'HS256', 'typ': 'JWT'}) + '.' + b({'sub': USER['id'], 'exp': exp, 'role': 'authenticated'}) + '.x'
+TOKEN = b({'alg': 'HS256', 'typ': 'JWT'}) + '.' + b({'sub': USER['id'], 'exp': exp, 'role': 'authenticated'}) + '.ZmlybWE'
 pedidos = []; datos = []; fin = threading.Event()
 
 class Servidor(http.server.SimpleHTTPRequestHandler):
@@ -54,7 +54,9 @@ class Servidor(http.server.SimpleHTTPRequestHandler):
         if p == '/dato':
             d = json.loads(self.rfile.read(int(self.headers['Content-Length'] or 0)) or b'{}'); d['t'] = round(time.time() - T0, 1); datos.append(d); di('DATO', json.dumps(d, ensure_ascii=False))
             return self.manda('', estado=204)
-        if p == '/foto': foto(q.get('n', 'x')); return self.manda('ok', 'text/plain')
+        if p == '/foto':
+            global n; n += 1; f = f'/tmp/t{n}.jpg'; open(f, 'wb').write(self.rfile.read(int(self.headers['Content-Length'] or 0)))
+            run('sips', '-Z', '560', '-s', 'formatOptions', '35', f); di('IMAGEN', f"toques_{n}_{q.get('n', 'x')}", base64.b64encode(open(f, 'rb').read()).decode()); return self.manda('ok', 'text/plain')
         if p == '/google':
             v = q['vuelve'] + f'#access_token={TOKEN}&expires_at={exp}&expires_in=3600&provider_token=x&refresh_token=r1&token_type=bearer'
             return self.manda(f'<!doctype html><meta name=viewport content="width=device-width"><title>Google</title><body style="font:22px Arial;padding:60px 24px">Elige una cuenta<p><a id=ok href="{v}">prueba@ejemplo.com</a>', 'text/html', extra={'Cross-Origin-Opener-Policy': 'same-origin'})
@@ -95,7 +97,13 @@ r = run('xcodegen', 'generate', cwd=P); di('PROYECTO', r.returncode, r.stdout[-2
 run('xcrun', 'simctl', 'boot', UDID); run('xcrun', 'simctl', 'bootstatus', UDID, '-b')
 base = ['xcodebuild', '-project', P + '/Prueba.xcodeproj', '-scheme', 'Toques', '-destination', 'id=' + UDID, '-derivedDataPath', '/tmp/dd']
 r = subprocess.run(base + ['build-for-testing'], capture_output=True, text=True); di('COMPILA', r.returncode, '\n'.join(l for l in r.stdout.split('\n') if 'error:' in l)[-1500:])
-r = run('xcrun', 'simctl', 'openurl', UDID, BASE); di('ABRE', r.returncode, r.stderr[-200:]); time.sleep(12); foto('abierta')
+run('xcrun', 'simctl', 'openurl', UDID, BASE + 'nada'); time.sleep(12)
+for intento in range(1, 6):
+    run('xcrun', 'simctl', 'terminate', UDID, 'com.apple.mobilesafari'); time.sleep(3); r = run('xcrun', 'simctl', 'openurl', UDID, BASE); fin_ = time.time() + 45
+    while time.time() < fin_ and not any(x.get('listo') for x in datos): time.sleep(.5)
+    di('ABRE', intento, r.returncode, any(x.get('listo') for x in datos), r.stderr[-200:])
+    if any(x.get('listo') for x in datos): break
+time.sleep(3); foto('abierta')
 p = subprocess.Popen(base + ['test-without-building'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 threading.Timer(780, p.kill).start()
 for l in p.stdout:
@@ -103,7 +111,7 @@ for l in p.stdout:
 di('SALIDA', p.wait()); foto('final')
 
 # La página de siempre es la primera que se abrió; si se recarga, cambia su clave.
-mia = next((x['pag'] for x in datos if x.get('listo')), None); V = [x for x in datos if x.get('pag') == mia and 'dentro' in x]
+mia = next((x['pag'] for x in reversed(datos) if x.get('dentro')), None) or next((x['pag'] for x in datos if x.get('listo')), None); V = [x for x in datos if x.get('pag') == mia and 'dentro' in x]
 otras = {x['pag'] for x in datos if x.get('pag') != mia}
 entra = [i for i in range(1, len(V)) if V[i]['dentro'] and not V[i - 1]['dentro']]; sale = [i for i in range(1, len(V)) if not V[i]['dentro'] and V[i - 1]['dentro']]
 mal = 0

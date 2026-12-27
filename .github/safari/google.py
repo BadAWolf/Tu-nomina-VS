@@ -12,7 +12,7 @@ subprocess.run(f'git archive {COMMIT} | tar -x -C {RAIZ}', shell=True, check=Tru
 b = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip('=')
 exp = int(time.time()) + 3600
 USER = {'id': '11111111-1111-4111-8111-111111111111', 'aud': 'authenticated', 'role': 'authenticated', 'email': 'prueba@ejemplo.com', 'email_confirmed_at': '2026-01-01T00:00:00Z', 'is_anonymous': False, 'app_metadata': {'provider': 'google'}, 'user_metadata': {}, 'identities': [], 'created_at': '2026-01-01T00:00:00Z'}
-TOKEN = b({'alg': 'HS256', 'typ': 'JWT'}) + '.' + b({'sub': USER['id'], 'exp': exp, 'role': 'authenticated'}) + '.x'
+TOKEN = b({'alg': 'HS256', 'typ': 'JWT'}) + '.' + b({'sub': USER['id'], 'exp': exp, 'role': 'authenticated'}) + '.ZmlybWE'
 pedidos = []; datos = []; fin = threading.Event()
 
 class Servidor(http.server.SimpleHTTPRequestHandler):

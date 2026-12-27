@@ -4,9 +4,11 @@ final class Toques: XCTestCase {
     let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
     func di(_ t: String) { NSLog("TOQUE %@", t) }
     func foto(_ n: String) {
-        let fin = expectation(description: n)
-        URLSession.shared.dataTask(with: URL(string: "http://127.0.0.1:8101/foto?n=" + n)!) { _, _, e in if let e { NSLog("TOQUE sin foto %@", e.localizedDescription) }; fin.fulfill() }.resume()
-        wait(for: [fin], timeout: 25)
+        let grande = XCUIScreen.main.screenshot().image, lado = CGSize(width: grande.size.width * 0.7, height: grande.size.height * 0.7)
+        let formato = UIGraphicsImageRendererFormat(); formato.scale = 1
+        let datos = UIGraphicsImageRenderer(size: lado, format: formato).jpegData(withCompressionQuality: 0.5) { _ in grande.draw(in: CGRect(origin: .zero, size: lado)) }
+        var r = URLRequest(url: URL(string: "http://127.0.0.1:8101/foto?n=" + n)!); r.httpMethod = "POST"; r.httpBody = datos; r.timeoutInterval = 60
+        URLSession.shared.dataTask(with: r) { _, _, e in if let e { NSLog("TOQUE sin foto %@", e.localizedDescription) } }.resume()
     }
     func boton(_ t: String) -> XCUIElement { safari.webViews.buttons[t].firstMatch }
     func toca(_ e: XCUIElement, _ n: String, _ s: TimeInterval = 15) -> Bool {
