@@ -33,10 +33,11 @@ test('El finiquito usa las tablas del año en que acaba el contrato',()=>{
  assert.equal(a.vacaciones,1435.45);assert.equal(b.vacaciones,1485.69);assert.equal(b.salarioAnual,18402.75);assert.equal(b.ssVac,R.contributions(1485.69,1485.69,0,false,2027).total);
  assert.throws(()=>C.calcularFiniquito({...f,inicio:'2024-01-01',fin:'2025-10-10'}),/2026 y 2027/);
 });
-test('La baja usa la base del mes anterior y, si cruza de año, las tablas y cuotas de cada día',()=>{
+test('La baja usa la base de dos meses antes y, si cruza de año, las tablas y cuotas de cada día',()=>{
  const b={categoria:'sin_arma',conductor:false,baseMensual:0,anios:0,tipo:'laboral',nbaja:1,dias:10,irpf:0};
- const dic=C.calcularBaja({...b,inicio:'2026-12-10'}),ene=C.calcularBaja({...b,inicio:'2027-01-10'}),feb=C.calcularBaja({...b,inicio:'2027-02-10'}),cruza=C.calcularBaja({...b,inicio:'2026-12-28'});
- assert.equal(dic.baseMensual,1731.79);assert.equal(ene.baseMensual,1731.79,'En enero, la base de diciembre');assert.equal(feb.baseMensual,1792.40);
+ const dic=C.calcularBaja({...b,inicio:'2026-12-10'}),ene=C.calcularBaja({...b,inicio:'2027-01-10'}),feb=C.calcularBaja({...b,inicio:'2027-02-10'}),mar=C.calcularBaja({...b,inicio:'2027-03-10'}),cruza=C.calcularBaja({...b,inicio:'2026-12-28'});
+ assert.equal(dic.baseMensual,1731.79);assert.equal(ene.baseMensual,1731.79,'En enero, la base de noviembre');assert.equal(feb.baseMensual,1731.79,'En febrero, la de diciembre');assert.equal(mar.baseMensual,1792.40);
+ for(const [dia,anio,mes]of [['2026-11-30',2026,9],['2026-12-01',2026,9],['2026-12-31',2026,9],['2027-01-31',2026,10],['2027-02-01',2026,11],['2027-03-31',2027,0]])assert.deepEqual(R.sickLeaveBaseMonth(dia),{anio,mes},dia);
  assert.equal(dic.bruto,430.65);assert.equal(ene.bruto,445.68);assert.equal(cruza.bruto,440.67,'3 días a 47,85 € y 6 a 49,52 €');
  assert.ok(cruza.ss>dic.ss&&cruza.ss<ene.ss);assert.equal(cruza.tramos.length,2);
  assert.throws(()=>C.calcularBaja({...b,inicio:'2025-12-28'}),/2026 y 2027/);
@@ -81,6 +82,38 @@ test('El cuadrante solo deja elegir meses de 2026 y 2027',()=>{
    for(let i=0;i<40;i++)next.click();
    assert.equal(d.getElementById('cal-titulo').textContent,'Diciembre 2027');assert.equal(next.disabled,true);assert.match(nota.textContent,/diciembre de 2027/);
   }finally{w.close();}
+ }
+});
+test('Baja: la pantalla dice de qué mes es la base que hay que copiar',()=>{
+ const {w,d,set}=web('2026-12-27T12:00:00');try{
+  const label=()=>d.querySelector('label[for="b-baseManual"]').textContent;
+  assert.equal(label(),'Base de cotización de octubre de 2026 (€) · Opcional');
+  set('b-inicio','2027-01-15');assert.match(label(),/de noviembre de 2026/);set('b-inicio','2026-11-15');assert.match(label(),/de octubre de 2026/);
+  set('b-inicio','2027-01-15');set('b-dias','30');w.calcBajaRegistrado();
+  assert.match(d.getElementById('b-info-base').textContent,/1731,79 € ÷ 30.*Es la base de noviembre de 2026/);assert.match(w.ctxPDF.baja['Base de cotización'],/noviembre de 2026/);
+ }finally{w.close();}
+});
+test('Finiquito: el interruptor suma el sueldo de los días del último mes',()=>{
+ const {w,d,set}=web('2026-12-27T12:00:00');try{
+  set('f-inicio','2024-01-01');set('f-fin','2026-11-15');w.calcFiniquitoRegistrado();
+  const row=d.getElementById('frow-sueldo'),antes=d.getElementById('fr-total-neto').textContent;assert.equal(row.style.display,'none');
+  d.getElementById('switchUltimoMes').click();w.calcFiniquitoRegistrado();
+  assert.notEqual(row.style.display,'none');assert.equal(d.getElementById('flbl-sueldo').textContent,'Sueldo de noviembre (15 días)');assert.equal(d.getElementById('fr-sueldo').textContent,'+717,73 €');
+  assert.equal(d.getElementById('flbl-ss-liq').textContent,'Seguridad Social del sueldo');assert.equal(d.getElementById('fr-ss-liq').textContent,'-56,29 €');
+  assert.notEqual(d.getElementById('fr-total-neto').textContent,antes);assert.equal(w.ctxPDF.finiquito['Sueldo del último mes'],'Incluido');
+ }finally{w.close();}
+});
+test('Guías de baja y finiquito: los ejemplos de los dos años salen del motor',()=>{
+ const euros=n=>n.toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+,)/g,'.');
+ for(const anio of [2026,2027]){
+  const f=(motivo,campo)=>C.calcularFiniquito({categoria:'sin_arma',conductor:false,jornada:'completa',diasVac:1,prorrateadas:{},motivo,irpf:0,inicio:(anio-1)+'-11-01',fin:anio+'-10-31'})[campo];
+  const b=C.calcularBaja({categoria:'sin_arma',conductor:false,baseMensual:0,anios:0,tipo:'comun',nbaja:1,dias:30,irpf:0,inicio:anio+'-05-10'});
+  for(const [file,valores]of [['finiquito-vigilante.html',[f('improcedente','valorDiaVac'),f('improcedente','basePaga'),f('improcedente','indem'),f('objetivo','indem'),f('temporal','indem')]],['baja-medica-vigilante.html',[b.baseDiaria,...b.tramos.map(t=>t.importe),b.bruto]]]){
+   const w=new JSDOM(read(file)).window;try{
+    const v=[...w.document.querySelectorAll('.concept-val [data-2027]')].map(n=>anio===2027?n.getAttribute('data-2027'):n.textContent);
+    assert.deepEqual(v,valores.map(euros),file+' '+anio);
+   }finally{w.close();}
+  }
  }
 });
 test('Guías: los importes de los dos años coinciden con el motor y se pueden consultar',()=>{

@@ -32,7 +32,10 @@
     '/':'calculadora','/index.html':'calculadora',
     '/sindicatos.html':'sindicatos','/formacion.html':'formacion','/material.html':'material',
     '/comunidad.html':'comunidad','/convenio-2026.html':'convenio','/derechos-vigilante.html':'derechos',
-    '/guia-nomina-vigilante.html':'guia_nomina','/preguntas-frecuentes.html':'preguntas_frecuentes',
+    '/guia-nomina-vigilante.html':'guia_nomina',
+    '/permisos-vigilante.html':'permisos','/baja-medica-vigilante.html':'baja_medica',
+    '/finiquito-vigilante.html':'finiquito','/subrogacion-vigilante.html':'subrogacion',
+    '/preguntas-frecuentes.html':'preguntas_frecuentes',
     '/contacto.html':'contacto','/privacidad.html':'privacidad','/condiciones.html':'condiciones'
   });
   const placements=['menu','recursos','cabecera','pie','contenido'];

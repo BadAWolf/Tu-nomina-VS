@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {JSDOM,VirtualConsole}=require('jsdom');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
-const pages=['index.html','convenio-2026.html','derechos-vigilante.html','guia-nomina-vigilante.html','preguntas-frecuentes.html'];
+const pages=['index.html','convenio-2026.html','derechos-vigilante.html','guia-nomina-vigilante.html','permisos-vigilante.html','baja-medica-vigilante.html','finiquito-vigilante.html','subrogacion-vigilante.html','preguntas-frecuentes.html'];
 function setup(url='https://calculadoravigilante.com/guia-nomina-vigilante.html',choice=true,options={}){
  const errors=[];const console=new VirtualConsole();console.on('jsdomError',e=>errors.push(e.message));
  const calc=['/','/index.html'].includes(new URL(url).pathname);

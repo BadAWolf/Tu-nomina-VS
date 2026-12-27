@@ -205,8 +205,19 @@ function propPaga(d1,d2,paga){
   }
   return Math.min(1,sol/devDias)+pendiente;
 }
+// Sueldo de los días trabajados del mes en que acaba el contrato, con la parte de las pagas prorrateadas.
+// Sin noches, festivos ni horas extra. Cotiza como una nómina: también por las pagas no prorrateadas.
+function sueldoUltimoMes(o,mes,paga,pagasAnio,temporal){
+  if(!o.ultimoMes)return {sueldo:0,ssSueldo:0,diasMes:0};
+  var u=VigilanteRules.lastMonth(o.inicio,o.fin),anio=Number(o.fin.slice(0,4)),cot=VigilanteRules.limits(anio);
+  var prorrateadas=['julio','navidad','marzo'].filter(function(p){return o.prorrateadas[p]&&(p!=='marzo'||pagasAnio===3);}).length;
+  var base=r2(mes*u.parte+pagasAnio*paga/12*u.parte);
+  if(o.jornada==='parcial')base=Math.max(base,r2(o.horasContrato*u.parte*cot.minHora[7]));
+  base=Math.min(base,cot.max);
+  return {sueldo:r2(mes*u.parte+prorrateadas*paga/12*u.parte),diasMes:u.dias,ssSueldo:VigilanteRules.contributions(base,base,0,temporal,anio).total};
+}
 function calcularFiniquito(o){
-  if(esAuxiliar(o.categoria))return Auxiliar.finiquito(o,propPaga);
+  if(esAuxiliar(o.categoria))return Auxiliar.finiquito(o,propPaga,sueldoUltimoMes);
   var mando=esMando(o.categoria);
   // Vacaciones, pagas pendientes e indemnización se liquidan con las tablas del año en que acaba el contrato.
   o=Object.assign({},o,{anio:Number(o.fin.slice(0,4))});
@@ -227,12 +238,13 @@ function calcularFiniquito(o){
   r.pctNavidad=o.prorrateadas.navidad?0:propPaga(d1,d2,'navidad');
   r.pctMarzo=o.prorrateadas.marzo?0:propPaga(d1,d2,'marzo');
   r.julio=r2(r.basePaga*r.pctJulio);r.navidad=r2(r.basePaga*r.pctNavidad);r.marzo=r2(r.basePaga*r.pctMarzo);
-  r.liqBruta=r2(r.vacaciones+r.julio+r.navidad+r.marzo);
   var temporal=o.motivo==='temporal'||o.motivo==='sustitucion';
+  Object.assign(r,sueldoUltimoMes(o,mes,r.basePaga,3,temporal));
+  r.liqBruta=r2(r.sueldo+r.vacaciones+r.julio+r.navidad+r.marzo);
   // Las pagas ya cotizaron mes a mes con su prorrata; las vacaciones no disfrutadas cotizan ahora.
   r.ssVac=VigilanteRules.contributions(r.vacaciones,r.vacaciones,0,temporal,o.anio).total;
   r.irpfLiq=r2(r.liqBruta*o.irpf/100);
-  r.liqNeto=r2(r.liqBruta-r.ssVac-r.irpfLiq);
+  r.liqNeto=r2(r.liqBruta-r.ssSueldo-r.ssVac-r.irpfLiq);
   r.salarioAnual=r2((cat.salBase+cat.pelig+cat.act+cat.esc+ant)*ratio*12+(responsableMes+residencia)*12+r.basePaga*3);
   r.indem=VigilanteRules.severance(o.inicio,o.fin,o.motivo,r.salarioAnual);
   // Hacienda considera que la indemnización por fin de contrato temporal tributa.
@@ -288,8 +300,8 @@ function calcularBaja(o){
   function tablaDia(day){var a=anioDia(o,day);if(!tablas[a])tablas[a]=salario(a).tabla;return tablas[a];}
   if(mando)return calcularBajaMando(o,tablaDia);
   var r={estimada:!(o.baseMensual>0)};
-  // La base es la del mes anterior: en enero se estima con las tablas de diciembre.
-  var previo=o.inicio&&o.inicio.slice(5,7)==='01'?Math.max(ANIOS[0],o.anio-1):o.anio,anterior=salario(previo);
+  // La base estimada sale de las tablas del mes que toma la Seguridad Social, que puede ser del año anterior.
+  var previo=o.inicio?Math.max(ANIOS[0],VigilanteRules.sickLeaveBaseMonth(o.inicio).anio):o.anio,anterior=salario(previo);
   r.baseMensual=o.baseMensual>0?r2(o.baseMensual):r2(anterior.tabla+anterior.prorrata);
   r.baseDiaria=r2(r.baseMensual/30);
   r.tablaDiaria=r2(tablaDia(1)/30);

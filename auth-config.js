@@ -7,6 +7,6 @@ window.VIGILANTE_AUTH_CONFIG = Object.freeze({
   // Return to the page that started the sign-in: a guide or the calculator.
   redirectTo: (location.origin === 'http://localhost:4173'
     ? 'http://localhost:4173' : 'https://calculadoravigilante.com') +
-    (['/convenio-2026.html','/derechos-vigilante.html','/guia-nomina-vigilante.html','/preguntas-frecuentes.html']
+    (['/convenio-2026.html','/derechos-vigilante.html','/guia-nomina-vigilante.html','/permisos-vigilante.html','/baja-medica-vigilante.html','/finiquito-vigilante.html','/subrogacion-vigilante.html','/preguntas-frecuentes.html']
       .includes(location.pathname) ? location.pathname : '/')
 });

@@ -78,7 +78,7 @@ function nomina(o){
   r.ss=r.cuotas.total;r.irpf=round(r.bruto*amount(o.irpf,'el IRPF',47)/100);r.neto=round(r.bruto-r.ss-r.irpf);
   return r;
 }
-function finiquito(o,propPaga){
+function finiquito(o,propPaga,sueldoUltimoMes){
   if(!rules.validDate(o.inicio)||!rules.validDate(o.fin)||o.fin<o.inicio)throw new RangeError('Revisa las fechas del contrato.');
   year(o.fin.slice(0,4));
   var f=contract(o).ratio,p=fixed(o),base=(BASE+p.personal)*f;
@@ -88,9 +88,11 @@ function finiquito(o,propPaga){
   var a=new Date(o.inicio+'T00:00:00Z'),b=new Date(o.fin+'T00:00:00Z');
   r.pctJulio=o.prorrateadas.julio?0:propPaga(a,b,'julio');r.pctNavidad=o.prorrateadas.navidad?0:propPaga(a,b,'navidad');r.pctMarzo=0;
   r.julio=round(r.basePaga*r.pctJulio);r.navidad=round(r.basePaga*r.pctNavidad);r.marzo=0;
-  r.liqBruta=round(r.vacaciones+r.julio+r.navidad);
-  r.ssVac=rules.contributions(r.vacaciones,r.vacaciones,0,['temporal','sustitucion'].includes(o.motivo)).total;
-  r.irpfLiq=round(r.liqBruta*amount(o.irpf,'el IRPF',47)/100);r.liqNeto=round(r.liqBruta-r.ssVac-r.irpfLiq);
+  var temporal=['temporal','sustitucion'].includes(o.motivo);
+  Object.assign(r,sueldoUltimoMes(o,base+(p.responsable+p.idiomas)*f+amount(o.complementoPuesto,'el complemento de puesto'),r.basePaga,2,temporal));
+  r.liqBruta=round(r.sueldo+r.vacaciones+r.julio+r.navidad);
+  r.ssVac=rules.contributions(r.vacaciones,r.vacaciones,0,temporal).total;
+  r.irpfLiq=round(r.liqBruta*amount(o.irpf,'el IRPF',47)/100);r.liqNeto=round(r.liqBruta-r.ssSueldo-r.ssVac-r.irpfLiq);
   r.salarioAnual=round((ANUAL+p.personal*14+(p.responsable+p.idiomas)*12)*f+amount(o.complementoPuesto,'el complemento de puesto')*12+amount(o.mediaVariables,'la media de complementos variables')*12);
   r.indem=rules.severance(o.inicio,o.fin,o.motivo,r.salarioAnual);r.irpfIndem=o.motivo==='temporal'?round(r.indem*o.irpf/100):0;
   r.total=round(r.liqNeto+r.indem-r.irpfIndem);return r;

@@ -115,7 +115,7 @@ test('UI y PDF: finiquito y baja exportan residencia y no heredan la elección e
   assert.ok(w.construirPDF('finiquito').output('arraybuffer').byteLength>5000);
   set('f-residencia',false);assert.equal(w.ctxPDF.finiquito,null);
   set('b-dias',30);set('b-baseManual',2300);set('b-residencia',true);w.calcBajaRegistrado();
-  assert.equal(w.ctxPDF.baja['Base de cotización'],'2300,00 €/mes');
+  assert.equal(w.ctxPDF.baja['Base de cotización'],'2300,00 € (de mayo de 2026)');
   assert.match(w.ctxPDF.baja['Residencia Ceuta / Melilla'],/25 %/);
   assert.ok(w.construirPDF('baja').output('arraybuffer').byteLength>5000);
   set('b-residencia',false);assert.equal(w.ctxPDF.baja,null);w.calcBajaRegistrado();

@@ -766,6 +766,11 @@ function anioNomina(){
   return C.esAuxiliar(catActual)?C.aniosDe(catActual)[0]:Number(valor('n-anio'));
 }
 function anioFecha(id){return VigilanteRules.validDate(valor(id))?Number(valor(id).slice(0,4)):C.anioVigente();}
+/* Mes de la base de cotización de la baja: «de octubre de 2026». */
+function mesBaseBaja(){
+  var inicio=valor('b-inicio');if(!VigilanteRules.validDate(inicio))return 'del mes que toca';
+  var m=VigilanteRules.sickLeaveBaseMonth(inicio);return 'de '+MESES_ES[m.mes].toLowerCase()+' de '+m.anio;
+}
 function anioVista(p){return p==='n'?anioNomina():anioFecha(p==='f'?'f-fin':'b-inicio');}
 // Para mostrar importes: si no hay tablas de ese año, las más cercanas.
 function anioMostrado(p,cat){
@@ -980,7 +985,7 @@ function actualizarDatosPuesto(){
   el('b-field-nbaja').style.display=auxB||['laboral','profesional'].includes(tipo)?'none':'block';
   el('b-baseManual').required=b;
   el('b-aux-notas').hidden=!auxB;
-  document.querySelector('label[for="b-baseManual"]').textContent='Base de cotización del mes anterior (€)'+(b?'':' · Opcional');
+  document.querySelector('label[for="b-baseManual"]').textContent='Base de cotización '+mesBaseBaja()+' (€)'+(b?'':' · Opcional');
   el('b-baseManual').closest('.card').querySelector('details').hidden=b;
   el('b-anios').closest('.card').querySelector('.field-hint').textContent=b?'Se usa para el salario de convenio en accidente laboral':'Se usa para estimar tu base si no la escribes';
   el('n-anio-field').hidden=C.esAuxiliar(catActual);
@@ -1283,7 +1288,7 @@ function calcFiniquitoRegistrado(){
     categoria:fcatActual,conductor:conductor,jornada:fjornActual,horasContrato:numero('fhPactadas'),
     responsable:!C.esMando(fcatActual)&&el('switchResponsableF').checked,inicio:si,fin:sf,diasVac:numero('f-vacas'),
     prorrateadas:{julio:el('fpaga-julio').classList.contains('active'),navidad:el('fpaga-dic').classList.contains('active'),marzo:el('fpaga-mar').classList.contains('active')},
-    motivo:valor('f-tipodespido'),irpf:numero('f-irpf')
+    motivo:valor('f-tipodespido'),irpf:numero('f-irpf'),ultimoMes:el('switchUltimoMes').checked
   };
   if(datos.jornada==='parcial'&&!(datos.horasContrato>0&&datos.horasContrato<JORNADA)){fail('Escribe las horas al mes de tu contrato (menos de 162).');return;}
   ocultarError('f-errorBox');
@@ -1293,12 +1298,13 @@ function calcFiniquitoRegistrado(){
   var q=C.esAuxiliar(fcatActual)?0:Math.floor(r.aniosAnt/5);
   el('f-info-duracion').innerHTML='';
   el('f-info-duracion').append(Object.assign(document.createElement('strong'),{textContent:'Duración: '}),textoDuracion(si,sf)+(q>0?' · '+q+' quinquenio'+(q>1?'s':''):''));
+  showR('frow-sueldo','flbl-sueldo','fr-sueldo','Sueldo de '+MESES_ES[Number(sf.slice(5,7))-1].toLowerCase()+' ('+r.diasMes+' día'+(r.diasMes===1?'':'s')+')'+sufRatio,r.sueldo);
   showR('frow-vacas','flbl-vacas','fr-vacas','Vacaciones no disfrutadas ('+num(datos.diasVac)+' días × '+fmt(r.valorDiaVac)+')'+sufRatio,r.vacaciones);
   showR('frow-julio','flbl-julio','fr-julio','Paga de julio ('+Math.round(r.pctJulio*100)+'% pendiente)',r.julio);
   showR('frow-navidad','flbl-navidad','fr-navidad','Paga de Navidad ('+Math.round(r.pctNavidad*100)+'% pendiente)',r.navidad);
   showR('frow-marzo','flbl-marzo','fr-marzo','Paga de marzo ('+Math.round(r.pctMarzo*100)+'% pendiente)',r.marzo);
   el('fr-liq-bruta').textContent=fmt(r.liqBruta);
-  showR('frow-ss-liq','flbl-ss-liq','fr-ss-liq','Seguridad Social de las vacaciones',r.ssVac,'down');
+  showR('frow-ss-liq','flbl-ss-liq','fr-ss-liq',r.sueldo>0?'Seguridad Social'+(r.vacaciones>0?' del sueldo y las vacaciones':' del sueldo'):'Seguridad Social de las vacaciones',Math.round((r.ssSueldo+r.ssVac)*100)/100,'down');
   showR('frow-irpf-liq','flbl-irpf-liq','fr-irpf-liq','Retención IRPF ('+num(datos.irpf)+'%)',r.irpfLiq,'down');
   el('fr-liq-neto').textContent=fmt(r.liqNeto);
   var etiquetas={temporal:'Fin de contrato temporal (12 días por año)',objetivo:'Despido objetivo (20 días por año, máx. 12 meses)',improcedente:'Despido improcedente (33 días por año, máx. 24 meses)'};
@@ -1312,7 +1318,7 @@ function calcFiniquitoRegistrado(){
     ?'La indemnización por fin de contrato temporal paga IRPF, como el resto del finiquito. Se calcula sobre un salario anual de '+fmt(r.salarioAnual)+'.'
     :'La indemnización por despido no paga IRPF ni Seguridad Social dentro de los límites legales: te llega entera. Se calcula sobre un salario anual de '+fmt(r.salarioAnual)+'.'):'';
   el('fr-total-neto').textContent=fmt(r.total);
-  el('f-notas-calculo').textContent='No incluye el sueldo de los días trabajados del último mes, horas extra ni otros pluses variables. Compáralo siempre con el documento de tu empresa.'+(r.marzo>0&&sf.slice(5)<'03-15'?' La paga de marzo se calcula con la tabla de '+sf.slice(0,4)+'; si tu empresa la paga con la del año en que la generaste, será algo menor.':'');
+  el('f-notas-calculo').textContent=(datos.ultimoMes?'El sueldo del último mes va sin noches, festivos ni horas extra. ':'No incluye el sueldo de los días trabajados del último mes, horas extra ni otros pluses variables. ')+'Compáralo siempre con el documento de tu empresa.'+(r.marzo>0&&sf.slice(5)<'03-15'?' La paga de marzo se calcula con la tabla de '+sf.slice(0,4)+'; si tu empresa la paga con la del año en que la generaste, será algo menor.':'');
   /* Plazo del artículo 59 del Estatuto de los Trabajadores */
   el('f-aviso-plazo').hidden=datos.motivo==='voluntaria';
   el('f-aviso-plazo').textContent=datos.motivo==='voluntaria'?'':'Si no estás de acuerdo con el despido o con el fin del contrato, tienes 20 días hábiles para reclamar. Hacer este cálculo no para el plazo: consulta cuanto antes con un sindicato o un abogado laboralista.';
@@ -1321,6 +1327,7 @@ function calcFiniquitoRegistrado(){
     'Jornada':datos.jornada==='completa'?'Completa (162 h/mes)':'Parcial ('+num(datos.horasContrato)+' h/mes)',
     'Inicio del contrato':fechaES(si),'Último día de trabajo':fechaES(sf),'Duración':textoDuracion(si,sf),
     'Responsable de equipo':datos.responsable?'Sí':'No',
+    'Sueldo del último mes':datos.ultimoMes?'Incluido':'No incluido',
     'Vacaciones pendientes':num(datos.diasVac)+' días',
     'Motivo':el('f-tipodespido').selectedOptions[0].textContent,
     'Retención IRPF':num(datos.irpf)+' %',
@@ -1353,6 +1360,8 @@ el("btnCalcBaja").addEventListener("click",function(){calcBaja();});
   el('n-anio').value=String(C.anioVigente(hoy));
   el('b-inicio').value=hoy.getFullYear()+'-'+dos(hoy.getMonth()+1)+'-'+dos(hoy.getDate());
   el('f-fin').addEventListener('change',actualizarDatosPuesto);
+  el('b-inicio').addEventListener('change',actualizarDatosPuesto);
+  actualizarDatosPuesto();
 })();
 
 
@@ -1391,7 +1400,7 @@ function calcBajaRegistrado(){
   });
   el('b-info-base').innerHTML='';
   el('b-info-base').append(Object.assign(document.createElement('strong'),{textContent:'Base diaria: '}),
-    fmt(r.baseDiaria)+' ('+fmt(r.baseMensual)+' ÷ 30)'+(r.estimada?' · estimada con la base mínima del convenio':''));
+    fmt(r.baseDiaria)+' ('+fmt(r.baseMensual)+' ÷ 30)'+(r.estimada?' · estimada con la base mínima del convenio':'')+'. Es la base '+mesBaseBaja()+'.');
   el('br-total-bruto').textContent=fmt(r.bruto);
   el('br-ss').textContent='-'+fmt(r.ss);
   if(datos.irpf>0){el('brow-irpf').style.display='flex';el('brow-irpf0').style.display='none';el('blbl-irpf').textContent='Retención IRPF ('+num(datos.irpf)+'%)';el('br-irpf').textContent='-'+fmt(r.irpf);}
@@ -1400,7 +1409,7 @@ function calcBajaRegistrado(){
   el('b-notas').textContent=(datos.tipo==='laboral'
     ?'En accidente laboral, el día del accidente se cobra como trabajado y desde el día siguiente el convenio completa hasta el 100% de tu salario de tablas.'
     :'Si cobras las pagas extra en julio y Navidad, la parte de los días de baja ya va incluida aquí y la empresa la descontará de esas pagas.')+
-    ' Durante la baja sigues cotizando a la Seguridad Social sobre tu base del mes anterior.';
+    ' Durante la baja sigues cotizando a la Seguridad Social.';
   if(C.esMando(bcatActual)){
     el('b-info-base').textContent='Base reguladora diaria: '+fmt(r.baseDiaria)+'. Base CC aportada: '+fmt(datos.baseMensual)+' por '+datos.diasCotizados+' días cotizados.';
     el('b-notas').textContent='Estimación para una baja ordinaria continua, a jornada completa y con contrato vigente. No incluye sueldo trabajado ni mejoras de empresa. Las cuotas se estiman por días de prestación y pueden variar por el ajuste mensual a 30 días. No cubre recaídas, contratos parciales ni IT especiales.'+(datos.tipo==='laboral'?' El día del accidente se paga en la nómina de trabajo; el complemento de convenio preserva las pagas extra.':datos.tipo==='profesional'?' Se calcula el 75% legal; no se extiende automáticamente el complemento de accidente laboral.':' La base ya incluye la prorrata de pagas extra; no la sumes de nuevo.');
@@ -1411,7 +1420,7 @@ function calcBajaRegistrado(){
     'Baja del año':['laboral','profesional'].includes(datos.tipo)?'No aplica':el('b-nbaja').selectedOptions[0].textContent,
     'Primer día de baja':fechaES(datos.inicio),
     'Días de baja':datos.dias+' días',
-    'Base de cotización':fmt(r.baseMensual)+'/mes'+(r.estimada?' (mínima de convenio)':''),
+    'Base de cotización':fmt(r.baseMensual)+' ('+mesBaseBaja()+')'+(r.estimada?' (mínima de convenio)':''),
     'Base diaria':fmt(r.baseDiaria),
     'Retención IRPF':num(datos.irpf)+' %'
   };

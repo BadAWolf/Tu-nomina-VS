@@ -2,7 +2,7 @@
   'use strict';
   // Fixed public placements only. Never read account, payroll or leave values.
   const calculator=['/','/index.html'].includes(location.pathname);
-  const pages=new Set(['/','/index.html','/convenio-2026.html','/derechos-vigilante.html','/guia-nomina-vigilante.html','/preguntas-frecuentes.html']);
+  const pages=new Set(['/','/index.html','/convenio-2026.html','/derechos-vigilante.html','/guia-nomina-vigilante.html','/permisos-vigilante.html','/baja-medica-vigilante.html','/finiquito-vigilante.html','/subrogacion-vigilante.html','/preguntas-frecuentes.html']);
   const production=location.protocol==='https:' && ['calculadoravigilante.com','www.calculadoravigilante.com'].includes(location.hostname);
   const params=new URLSearchParams(location.search);
   const preview=params.get('fc')==='alwaysshow';

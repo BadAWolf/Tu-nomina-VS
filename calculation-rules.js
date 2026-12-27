@@ -44,6 +44,18 @@
     const recent=end>='2012-02-12'?33*months(start>'2012-02-12'?start:'2012-02-12',end)/12:0;
     return round(daily*Math.min(old+recent,old>720?Math.min(old,1260):720));
   }
+  // Mes de la base de cotización de una baja. Desde el 1/12/2026 es el de dos meses antes
+  // (art. 171.2 LGSS, Real Decreto-ley 31/2026); hasta entonces, el anterior a la baja.
+  function sickLeaveBaseMonth(start){
+    const d=date(start);d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-(start>='2026-12-01'?2:1));
+    return {anio:d.getUTCFullYear(),mes:d.getUTCMonth()};
+  }
+  // Último mes de contrato: días trabajados y parte del sueldo mensual (treintavas; el mes entero cuenta entero).
+  function lastMonth(start,end){
+    const first=end.slice(0,8)+'01',from=start>first?start:first,n=days(from,end),last=date(end);
+    last.setUTCDate(last.getUTCDate()+1);
+    return {dias:n,parte:from===first&&last.getUTCDate()===1?1:Math.min(1,n/30)};
+  }
   function illnessRate(day,number,noPrevious){
     if(day<=3)return number===1?0.5:0;
     if(day<=20)return number<=2?0.8:0.6;
@@ -56,6 +68,6 @@
   function validDate(value){
     return typeof value==='string'&&/^(?:19|20|21)\d{2}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(+date(value))&&date(value).toISOString().slice(0,10)===value;
   }
-  const rules=Object.freeze({round,limits,days,months,severance,illnessRate,validDate,contributions,seniorityYears,nightPremium});
+  const rules=Object.freeze({round,limits,days,months,severance,sickLeaveBaseMonth,lastMonth,illnessRate,validDate,contributions,seniorityYears,nightPremium});
   if(typeof module==='object'&&module.exports)module.exports=rules;else root.VigilanteRules=rules;
 })(typeof window==='object'?window:globalThis);
