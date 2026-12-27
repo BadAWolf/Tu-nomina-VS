@@ -12,7 +12,7 @@ jobs:
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - run: python -m pip install --quiet selenium
-      - run: python .github/ordenador/prueba.py
+      - run: python .github/ordenador/web.py
         env:
           PYTHONIOENCODING: utf-8
           WEB: https://calculadoravigilante.com/
