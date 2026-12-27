@@ -62,15 +62,21 @@ function notas(o,r){
   t+=' Si la cobras prorrateada, ya la recibes cada mes ('+fmt(r.mensual)+' brutos) y no te llega aparte.';
   return t+' Una baja por enfermedad, una excedencia o un permiso sin sueldo pueden reducirla.';
 }
+/* Si falta algo se dice antes de pedir la cuenta. */
 function calcular(){
+  if(!comprobar())return;
   if(window.VigilanteAuth)window.VigilanteAuth.require(calcularRegistrado);else calcularRegistrado();
 }
-function calcularRegistrado(){
+function comprobar(){
   ctxPDF.paga=null;actualizar();
-  var fallo=function(m){mostrarError('x-errorBox','resultado-paga','paga',m);};
-  if(!window.VigilanteSecurity.validateInputs('view-paga','x-errorBox','resultado-paga')){invalidarCalculo('paga');return;}
-  var o=datos(),r;try{r=C.calcularPaga(o);}catch(error){fallo(error.message);return;}
-  ocultarError('x-errorBox');
+  if(!window.VigilanteSecurity.validateInputs('view-paga','x-errorBox','resultado-paga')){invalidarCalculo('paga');return null;}
+  var o=datos();
+  try{var r=C.calcularPaga(o);ocultarError('x-errorBox');return {o:o,r:r};}
+  catch(error){mostrarError('x-errorBox','resultado-paga','paga',error.message);return null;}
+}
+function calcularRegistrado(){
+  var cuenta=comprobar();if(!cuenta)return;
+  var o=cuenta.o,r=cuenta.r;
   var parte=o.jornada==='parcial'?' ('+num(o.horasContrato)+' h/mes)':'',entera=r.dias===r.diasPeriodo;
   el('xr-titulo').textContent='PAGA '+DE[o.paga].toUpperCase()+' DE '+o.cobro;
   el('xlbl-base').textContent='Salario base'+parte;el('xr-base').textContent='+'+fmt(r.base);

@@ -62,6 +62,11 @@ test('Pantalla: calcula, explica y prepara el PDF',()=>{
  w.VigilantePaga.calcular();assert.equal(text('xr-neto'),'1.079,63 €');assert.match(text('x-notas'),/reparten entre las tablas de 2026 y 2027: serían 1\.205,93 € brutos/);
  d.getElementById('xbtn-auxiliar').click();assert.equal(d.querySelectorAll('#x-pagas .paga-btn').length,2);w.close();
 });
+test('Si falta la fecha se dice antes de pedir la cuenta; con todo puesto, la pide una vez',()=>{
+ const {w,d,set,text}=ui();let pedidas=0;w.VigilanteAuth={require:accion=>{pedidas++;accion();}};
+ d.getElementById('btnCalcPaga').click();assert.equal(pedidas,0);assert.match(text('x-errorBox'),/fecha en que empezaste/);
+ set('x-inicio','2026-05-29');d.getElementById('btnCalcPaga').click();assert.equal(pedidas,1);assert.equal(d.getElementById('x-errorBox').style.display,'none');assert.equal(text('xr-neto'),'704,72 €');w.close();
+});
 test('Solo está en el menú: la página principal sigue con sus tres pestañas',()=>{
  const {w,d}=ui(),clase=d.documentElement.classList;w.scrollTo=()=>{};
  assert.deepEqual([...d.querySelectorAll('.tab-selector .tab-btn')].map(b=>b.id),['tab-nomina','tab-finiquito','tab-baja']);assert.equal(clase.contains('vista-paga'),false);
