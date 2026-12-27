@@ -237,7 +237,16 @@ function calcularFiniquito(o){
   r.pctJulio=o.prorrateadas.julio?0:propPaga(d1,d2,'julio');
   r.pctNavidad=o.prorrateadas.navidad?0:propPaga(d1,d2,'navidad');
   r.pctMarzo=o.prorrateadas.marzo?0:propPaga(d1,d2,'marzo');
-  r.julio=r2(r.basePaga*r.pctJulio);r.navidad=r2(r.basePaga*r.pctNavidad);r.marzo=r2(r.basePaga*r.pctMarzo);
+  r.julio=r2(r.basePaga*r.pctJulio);r.navidad=r2(r.basePaga*r.pctNavidad);
+  // Marzo ya generada y sin cobrar (contratos que acaban antes del 15 de marzo): con la tabla del año en que se generó.
+  var previo=o.anio-1,desdePrevio=o.inicio>previo+'-01-01'?o.inicio:previo+'-01-01',finPrevio=previo+'-12-31',vencida=0,basePrevia=r.basePaga;
+  if(r.pctMarzo&&o.fin.slice(5)<'03-15'&&o.inicio<=finPrevio&&aniosDe(o.categoria).includes(previo)){
+    var aniosPrevios=VigilanteRules.seniorityYears(o.inicio,finPrevio);
+    vencida=VigilanteRules.days(desdePrevio,finPrevio)/VigilanteRules.days(previo+'-01-01',finPrevio);
+    basePrevia=conceptosPaga(Object.assign({},o,{plus:0}),previo,mando&&aniosPrevios>=30?6:Math.floor(aniosPrevios/5)).completa;
+  }
+  r.marzoTablas=vencida?previo:o.anio;
+  r.marzo=r2(r.basePaga*(r.pctMarzo-vencida)+basePrevia*vencida);
   var temporal=o.motivo==='temporal'||o.motivo==='sustitucion';
   Object.assign(r,sueldoUltimoMes(o,mes,r.basePaga,3,temporal));
   r.liqBruta=r2(r.sueldo+r.vacaciones+r.julio+r.navidad+r.marzo);

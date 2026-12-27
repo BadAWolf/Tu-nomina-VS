@@ -77,3 +77,14 @@ test('Solo está en el menú: la página principal sigue con sus tres pestañas'
 test('El menú de todas las páginas lleva a la paga extra',()=>{
  for(const file of fs.readdirSync(path.join(__dirname,'..')).filter(f=>f.endsWith('.html')))assert.match(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),/<a href="index\.html#paga-extra" class="menu-link">/,file);
 });
+test('El finiquito valora la paga de marzo ya generada igual que la paga extra: con la tabla de su año',()=>{
+ const f=o=>C.calcularFiniquito({...base,responsable:false,diasVac:0,prorrateadas:{},motivo:'voluntaria',...o});
+ const r=f({fin:'2027-02-10'}),entera=paga({paga:'marzo',cobro:2027});
+ assert.equal(entera.bruto,1231.22);assert.equal(r.marzo,1374.36,'1.231,22 € de 2026 y 41 días de 2027');assert.equal(r.marzoTablas,2026);
+ const medio=f({inicio:'2026-07-01',fin:'2027-01-31'});assert.equal(medio.marzo,701.75);assert.equal(paga({inicio:'2026-07-01',paga:'marzo',cobro:2027}).bruto,597.55);
+ const cobrada=f({fin:'2027-03-15'});assert.equal(cobrada.marzoTablas,2027);assert.equal(cobrada.marzo,Math.round(cobrada.basePaga*74/365*100)/100);
+ const sinTabla=f({fin:'2026-02-10'});assert.equal(sinTabla.marzoTablas,2026,'De 2025 no hay tablas');assert.equal(sinTabla.marzo,Math.round(sinTabla.basePaga*(1+41/365)*100)/100);
+ assert.equal(f({inicio:'2027-01-05',fin:'2027-02-10'}).marzoTablas,2027);
+ assert.equal(f({inicio:'2022-01-20',fin:'2027-02-10'}).marzo,Math.round((1274.32*41/365+1185.36)*100)/100,'El quinquenio de enero de 2027 no cuenta para lo generado en 2026');
+ assert.equal(f({categoria:'jefe_seguridad',fin:'2027-02-10'}).marzoTablas,2026);
+});
