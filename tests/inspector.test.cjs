@@ -40,9 +40,9 @@ test('Inspector: parcial, vacaciones y mejoras conservan los datos necesarios',(
 });
 const fin={categoria:'inspector',anio:2026,conductor:false,jornada:'completa',inicio:'2025-01-01',fin:'2026-12-31',diasVac:30,prorrateadas:{julio:true,navidad:true,marzo:true},motivo:'objetivo',irpf:0};
 test('Inspector: finiquito incluye actividad y excluye transporte de indemnización',()=>{
- const r=C.calcularFiniquito(fin);assert.equal(r.basePaga,1545.9);assert.equal(r.salarioAnual,23188.5);assert.equal(r.indem,2541.21);assert.equal(r.vacaciones,1683.71);
+ const r=C.calcularFiniquito(fin);assert.equal(r.basePaga,1545.9);assert.equal(r.salarioAnual,23188.5);assert.equal(r.indem,2541.21);assert.equal(r.vacaciones,1629.40);
  assert.equal(C.calcularFiniquito({...fin,residencia:true}).salarioAnual,27736.83);
- assert.equal(C.calcularFiniquito({...fin,residencia:true}).vacaciones,2062.74);
+ assert.equal(C.calcularFiniquito({...fin,residencia:true}).vacaciones,1996.20);
  assert.equal(C.calcularFiniquito({...fin,responsable:true}).indem,r.indem);
 });
 const baja={categoria:'inspector',anio:2026,anios:0,tipo:'comun',nbaja:1,dias:30,irpf:10,baseMensual:2070.19,diasCotizados:30};

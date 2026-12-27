@@ -49,9 +49,10 @@ test('Holidays count as worked hours and their usual allowances are spread over 
   assert.equal(part.hVac,2.58);
 });
 
-test('Team leader: 10% of the base salary, also added to the hourly value of overtime',()=>{
+test('Team leader: 10% of the base salary, and its own hourly amount (0,72 €) on top of overtime',()=>{
   const r=nomina({horas:200,responsable:true});
-  assert.equal(r.responsable,116.13);assert.equal(r.valorHora,10.76);assert.equal(r.extra,408.88);
+  assert.equal(r.responsable,116.13);assert.equal(r.valorHora,10.70);assert.equal(r.extra,406.60);
+  assert.equal(nomina({horas:163,responsable:true,anio:2027}).valorHora,11.07);
 });
 
 test('Temporary contracts pay 0.05% more unemployment contribution',()=>{
@@ -73,17 +74,17 @@ const finiquito=o=>c.calcularFiniquito({...finiquitoBase,...o});
 
 test('Settlement: pending holidays and the pending share of each extra payment',()=>{
   const r=finiquito({motivo:'voluntaria'});
-  assert.equal(r.vacaciones,478.48);assert.equal(r.julio,315.01);assert.equal(r.navidad,902.82);assert.equal(r.marzo,902.82);
-  assert.equal(r.liqBruta,2599.13);
-  assert.equal(r.ssVac,31.11,'Only unused holidays contribute again: extra payments already did');
-  assert.equal(r.indem,0);assert.equal(r.total,2256.12);
+  assert.equal(r.vacaciones,463.05,'Art. 57: monthly total divided by the 31 days of the year');assert.equal(r.julio,315.01);assert.equal(r.navidad,902.82);assert.equal(r.marzo,902.82);
+  assert.equal(r.liqBruta,2583.70);
+  assert.equal(r.ssVac,30.09,'Only unused holidays contribute again: extra payments already did');
+  assert.equal(r.indem,0);assert.equal(r.total,2243.57);
   const prorated=finiquito({motivo:'voluntaria',prorrateadas:{julio:true,navidad:true,marzo:true}});
-  assert.equal(prorated.liqBruta,478.48);
+  assert.equal(prorated.liqBruta,463.05);
 });
 
 test('Severance by reason: temporary 12 days (taxed), objective 20 and unfair 33 (exempt)',()=>{
   const temporal=finiquito({motivo:'temporal'});
-  assert.equal(temporal.indem,1519.86);assert.equal(temporal.irpfIndem,182.38);assert.equal(temporal.ssVac,31.35);
+  assert.equal(temporal.indem,1519.86);assert.equal(temporal.irpfIndem,182.38);assert.equal(temporal.ssVac,30.32);
   assert.equal(finiquito({motivo:'objetivo'}).indem,2598.05);
   const unfair=finiquito({motivo:'improcedente'});assert.equal(unfair.indem,4286.78);assert.equal(unfair.irpfIndem,0);
   assert.equal(finiquito({motivo:'sustitucion'}).indem,0);
@@ -93,6 +94,13 @@ test('Severance by reason: temporary 12 days (taxed), objective 20 and unfair 33
 test('A Christmas payment already received is not counted again',()=>{
   const r=finiquito({inicio:'2026-01-01',fin:'2026-12-31',motivo:'voluntaria'});
   assert.equal(r.navidad,0);
+  const late=finiquito({inicio:'2025-12-20',fin:'2026-10-26',motivo:'voluntaria'});
+  assert.equal(Math.round(late.pctNavidad*365),311,'299 days of 2026 and the 12 of December 2025 that were never paid');
+});
+test('A whole year of holidays is worth one full month of the table, and long leaves add up to the cent',()=>{
+  const year={diasVac:31,prorrateadas:{julio:true,navidad:true,marzo:true},motivo:'voluntaria'};
+  assert.equal(finiquito(year).vacaciones,1435.45);assert.equal(finiquito({...year,fin:'2027-05-05'}).vacaciones,1485.69);
+  assert.equal(c.calcularBaja({categoria:'fondos',conductor:false,baseMensual:0,anios:20,tipo:'hospitalizacion',nbaja:3,dias:120,irpf:0,inicio:'2027-05-20'}).bruto,9036.12);
 });
 
 const bajaBase={categoria:'sin_arma',conductor:false,baseMensual:0,anios:0,tipo:'comun',nbaja:1,dias:45,irpf:10};

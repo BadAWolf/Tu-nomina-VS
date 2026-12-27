@@ -44,20 +44,20 @@ test('Horas adicionales: residencia anual sin pagas y redondeo al final de la ta
  const r=nomina({residencia:true,horas:170});
  assert.equal(r.valorHora,11.93);assert.equal(r.extra,95.44);
  assert.equal(nomina({categoria:'con_arma',residencia:true,horas:170}).valorHora,13.24);
- assert.equal(nomina({residencia:true,responsable:true,horas:170}).valorHora,12.71);
+ assert.equal(nomina({residencia:true,responsable:true,horas:170}).valorHora,12.65);
  assert.equal(nomina({residencia:true,jornada:'parcial',horasContrato:81,horas:89}).valorHora,11.93);
 });
 
 const fin={categoria:'sin_arma',conductor:false,jornada:'completa',inicio:'2025-01-01',fin:'2026-12-31',diasVac:30,prorrateadas:{julio:false,navidad:false,marzo:false},motivo:'objetivo',irpf:0};
 test('Finiquito: residencia en vacaciones e indemnización, nunca en devengo de pagas',()=>{
  const normal=c.calcularFiniquito(fin),r=c.calcularFiniquito({...fin,residencia:true});
- assert.equal(r.vacaciones,1725.77);
+ assert.equal(r.vacaciones,1670.10);
  assert.equal(r.salarioAnual,21264.24); // (1.161,28 + 24,08) x 15 + 290,32 x 12
  assert.equal(Math.round((r.salarioAnual-normal.salarioAnual)*100)/100,3483.84);
  assert.equal(r.indem,2330.33); // 40 días x 21.264,24 / 365
  for(const k of ['basePaga','julio','navidad','marzo'])assert.equal(r[k],normal[k],k);
  const parcial=c.calcularFiniquito({...fin,residencia:true,jornada:'parcial',horasContrato:81});
- assert.equal(parcial.vacaciones,862.89);assert.equal(parcial.salarioAnual,10632.12);
+ assert.equal(parcial.vacaciones,835.05);assert.equal(parcial.salarioAnual,10632.12);
 });
 
 const baja={categoria:'sin_arma',conductor:false,anios:0,tipo:'comun',nbaja:1,dias:30,irpf:10,baseMensual:0};

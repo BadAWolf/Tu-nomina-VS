@@ -113,7 +113,7 @@ function baja(o){
     if(last&&last.pct===pct&&last.nota===nota){last.hasta=day;last.importe+=importe;}
     else r.tramos.push({desde:day,hasta:day,pct:pct,nota:nota,importe:importe});
   }
-  r.tramos.forEach(function(t){t.importe=round(t.importe);});r.bruto=round(r.tramos.reduce(function(s,t){return s+t.importe;},0));
+  r.tramos.forEach(function(t){t.importe=round(Math.round(t.importe*1e6)/1e6);});r.bruto=round(r.tramos.reduce(function(s,t){return s+t.importe;},0));
   var cotDays=duration-(profesional?1:0);
   r.ss=rules.contributions(round(cc*cotDays),round(cp*cotDays),0,o.contrato==='temporal').total;
   r.irpf=round(r.bruto*amount(o.irpf,'el IRPF',47)/100);r.neto=round(r.bruto-r.ss-r.irpf);return r;
