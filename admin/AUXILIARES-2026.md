@@ -61,8 +61,10 @@ turnos del mes. Dietas, suplidos y ayudas familiares no se calculan automáticam
 Finiquito orientativo: vacaciones pendientes (base + personal) / 31; julio y
 Navidad, sin marzo. Mantiene el criterio común de dar por cobradas las pagas
 vencidas el día 15. Indemnización según motivo legal, salario anual e importes
-habituales declarados. No incluye sueldo del último mes ni atrasos; cotización
-de vacaciones aproximada, como el resto de esta herramienta.
+habituales declarados: la media de pluses que se escriba en el formulario solo sube
+la indemnización, porque el art. 29.4 paga las vacaciones pendientes con la tabla y
+el complemento personal. El sueldo del último mes es opcional. No incluye atrasos;
+cotización de vacaciones aproximada, como el resto de esta herramienta.
 
 IT: base real y días cotizados, contrato vigente y jornada completa. Contingencia
 profesional pide BR diaria de la mutua para no inferir las horas extra anteriores.

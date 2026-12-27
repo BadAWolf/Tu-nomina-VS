@@ -2,8 +2,10 @@
   'use strict';
   const KEY = 'vigilante_install_v1';
   const INTERVAL = 10;
+  const PAUSE = 1200;
+  const RESULTS = '#resultado,#resultado-paga,#resultado-finiquito,#resultado-baja';
   let state = { version: 1, shown: false, count: 0, installed: false };
-  let deferredPrompt = null, timer = null, prompting = false, previousFocus = null;
+  let deferredPrompt = null, timer = null, waiting = false, prompting = false, previousFocus = null;
   const byId = id => document.getElementById(id);
   const ios = () => /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
     (/Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1);
@@ -35,6 +37,7 @@
   function visible() { return !!byId('inst-banner')?.classList.contains('visible'); }
   function hide() {
     if (timer !== null) { clearTimeout(timer); timer = null; }
+    stopWaiting();
     const banner = byId('inst-banner');
     if (!banner) return;
     const restoreFocus = banner.contains(document.activeElement);
@@ -60,6 +63,44 @@
     return document.visibilityState === 'hidden' || !!document.querySelector('dialog[open]') ||
       !!byId('menu-panel')?.classList.contains('abierto') ||
       !!(cookies && !cookies.hidden && getComputedStyle(cookies).display !== 'none');
+  }
+  // On-screen keyboard open: the person is changing a figure.
+  function keyboard() {
+    const view = window.visualViewport;
+    return !!view && window.innerHeight - view.height * view.scale > 120;
+  }
+  // The notice is fixed to the bottom of the screen: would it hide part of the result that is on view?
+  function covers() {
+    const box = Array.from(document.querySelectorAll(RESULTS), result => result.getBoundingClientRect()).find(rect => rect.height > 0);
+    if (!box) return false;
+    const banner = byId('inst-banner');
+    render(false);
+    banner.style.visibility = 'hidden'; banner.hidden = false; banner.classList.add('visible');
+    const top = window.innerHeight - banner.offsetHeight;
+    banner.classList.remove('visible'); banner.hidden = true; banner.style.visibility = '';
+    return box.top < window.innerHeight && box.bottom > top;
+  }
+  // It looks once the page has been still for a moment: after the calculation and after each scroll.
+  function look() { clearTimeout(timer); timer = setTimeout(offer, PAUSE); }
+  function wait() {
+    if (!waiting) window.addEventListener('scroll', look, { passive: true });
+    waiting = true;
+  }
+  function stopWaiting() {
+    if (waiting) window.removeEventListener('scroll', look);
+    waiting = false;
+  }
+  function offer() {
+    timer = null;
+    state = read();
+    if (state.installed || standalone() || !due() || occupied() || visible() || !byId('inst-contenido')) { stopWaiting(); return; }
+    if (keyboard() || covers()) return; // The next scroll looks again.
+    stopWaiting();
+    render(false);
+    show();
+    state.shown = true;
+    state.count = 0;
+    save(); // Showing it also counts: reloading cannot cause another immediate notice.
   }
   function show() {
     const banner = byId('inst-banner');
@@ -128,16 +169,8 @@
     state.count = Math.min(INTERVAL, state.count + 1);
     save();
     if (!due() || timer !== null) return;
-    timer = setTimeout(function () {
-      timer = null;
-      state = read();
-      if (state.installed || standalone() || !due() || occupied() || visible() || !byId('inst-contenido')) return;
-      render(false);
-      show();
-      state.shown = true;
-      state.count = 0;
-      save(); // Showing it also counts: reloading cannot cause another immediate notice.
-    }, 1200);
+    wait();
+    look();
   }
 
   state = read();

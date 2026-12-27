@@ -211,10 +211,10 @@ function sueldoUltimoMes(o,mes,paga,pagasAnio,temporal){
   if(!o.ultimoMes)return {sueldo:0,ssSueldo:0,diasMes:0};
   var u=VigilanteRules.lastMonth(o.inicio,o.fin),anio=Number(o.fin.slice(0,4)),cot=VigilanteRules.limits(anio);
   var prorrateadas=['julio','navidad','marzo'].filter(function(p){return o.prorrateadas[p]&&(p!=='marzo'||pagasAnio===3);}).length;
-  var base=r2(mes*u.parte+pagasAnio*paga/12*u.parte);
+  var base=r2suma(mes*u.parte+pagasAnio*paga/12*u.parte);
   if(o.jornada==='parcial')base=Math.max(base,r2(o.horasContrato*u.parte*cot.minHora[7]));
   base=Math.min(base,cot.max);
-  return {sueldo:r2(mes*u.parte+prorrateadas*paga/12*u.parte),diasMes:u.dias,ssSueldo:VigilanteRules.contributions(base,base,0,temporal,anio).total};
+  return {sueldo:r2suma(mes*u.parte+prorrateadas*paga/12*u.parte),diasMes:u.dias,ssSueldo:VigilanteRules.contributions(base,base,0,temporal,anio).total};
 }
 function calcularFiniquito(o){
   if(esAuxiliar(o.categoria))return Auxiliar.finiquito(o,propPaga,sueldoUltimoMes);
@@ -230,9 +230,11 @@ function calcularFiniquito(o){
   // Salario de un mes completo (para valorar las vacaciones) y base de una paga extra.
   var mes=(cat.salBase+cat.pelig+cat.act+cat.esc+cat.trans+cat.vest+ant)*ratio+responsableMes+residencia;
   r.basePaga=r2((cat.salBase+cat.pelig+cat.act+ant)*ratio);
-  // Art. 57: el total de tablas se divide entre los 31 días de vacaciones del año.
-  r.valorDiaVac=r2(mes/31);
-  r.vacaciones=r2suma(o.diasVac*mes/31);
+  // Art. 57.2: el total de tablas y la media mensual de los pluses variables (noches, festivos…) se dividen entre los
+  // 31 días de vacaciones del año. La media llega en euros cobrados: no se vuelve a ajustar a la jornada.
+  var media=numeroPuesto(o.mediaVariables||0,'la media al mes de tus pluses',3000);
+  r.valorDiaVac=r2((mes+media)/31);
+  r.vacaciones=r2suma(o.diasVac*(mes+media)/31);
   var d1=new Date(o.inicio+'T00:00:00Z'),d2=new Date(o.fin+'T00:00:00Z');
   r.pctJulio=o.prorrateadas.julio?0:propPaga(d1,d2,'julio');
   r.pctNavidad=o.prorrateadas.navidad?0:propPaga(d1,d2,'navidad');
@@ -254,7 +256,8 @@ function calcularFiniquito(o){
   r.ssVac=VigilanteRules.contributions(r.vacaciones,r.vacaciones,0,temporal,o.anio).total;
   r.irpfLiq=r2(r.liqBruta*o.irpf/100);
   r.liqNeto=r2(r.liqBruta-r.ssSueldo-r.ssVac-r.irpfLiq);
-  r.salarioAnual=r2((cat.salBase+cat.pelig+cat.act+cat.esc+ant)*ratio*12+(responsableMes+residencia)*12+r.basePaga*3);
+  // El despido se calcula con lo que se cobra de verdad: los pluses variables cuentan por su media de doce meses.
+  r.salarioAnual=r2((cat.salBase+cat.pelig+cat.act+cat.esc+ant)*ratio*12+(responsableMes+residencia+media)*12+r.basePaga*3);
   r.indem=VigilanteRules.severance(o.inicio,o.fin,o.motivo,r.salarioAnual);
   // Hacienda considera que la indemnización por fin de contrato temporal tributa.
   r.irpfIndem=o.motivo==='temporal'?r2(r.indem*o.irpf/100):0;
