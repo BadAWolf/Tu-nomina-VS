@@ -264,6 +264,7 @@ h1 em{color:var(--gold);}
 .field-label{font-size:.85rem;}
 .field-hint{font-size:.75rem;line-height:1.6;}
 input[type=number],input[type=date],select{padding:.8rem;border-radius:10px;min-height:46px;}
+select{padding-right:2rem;text-overflow:ellipsis;}
 .jorn-btn{padding:.9rem;border-radius:10px;font-size:.85rem;}
 .btn-calc{font-family:Arial,Helvetica,sans-serif;font-size:1rem;font-weight:700;letter-spacing:0;text-transform:none;padding:1rem;border-radius:12px;box-shadow:0 5px 15px #21634f1a;}
 .btn-pdf{padding:.9rem;font-size:.88rem;border-radius:10px;}
@@ -306,7 +307,7 @@ html.nv-signed-in #account-member,html.nv-signed-in .topbar-label{animation:nv-a
 @media(prefers-reduced-motion:reduce){html.nv-signed-in #account-member,html.nv-signed-in .topbar-label{animation:none;}}
 html.nv-session-pending #account-section::before{content:"Entrando en tu cuenta…";display:block;color:var(--muted);}
 #account-section{scroll-margin-top:5.5rem;}
-@media(max-width:400px){
+@media(max-width:440px){
   .calculator-page .topbar-inner{gap:.5rem;padding-left:.75rem;padding-right:.75rem;}
   .calculator-page .brand{gap:.45rem;}
   .calculator-page .brand-icon{width:2rem;height:2rem;}

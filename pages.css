@@ -52,6 +52,9 @@ tbody tr:last-child{border-bottom:none;}
 tbody td{padding:.55rem .75rem;color:var(--text2);}
 tbody td:first-child{font-weight:700;color:var(--text);}
 .num{white-space:nowrap;}
+/* Tablas cortas: en el móvil se ven enteras, sin deslizar de lado. */
+.table-wrap.entera th{white-space:normal;}
+@media(max-width:540px){.table-wrap.entera th,.table-wrap.entera td{padding-left:.4rem;padding-right:.4rem;}.table-wrap.entera th{text-transform:none;letter-spacing:0;}}
 /* Avisos */
 .highlight,.alert,.info,.aviso{border-left:3px solid;padding:.8rem 1rem;border-radius:0 10px 10px 0;margin-bottom:.9rem;}
 .highlight{background:var(--greenbg);border-color:var(--green);color:var(--text);}
