@@ -97,11 +97,11 @@ test('UI: cambiar de vigilante a jefe borra responsable, oculta festivos y vuelv
   assert.equal(d.getElementById('hFest').disabled,false);
  }finally{w.close();}
 });
-test('UI: se retira director de las tres calculadoras y sus datos contractuales',()=>{
+test('UI: se retira director de las cuatro calculadoras y sus datos contractuales',()=>{
  const {w,d}=ui();try{
-  for(const p of ['btn','fbtn','bbtn'])assert.equal(d.getElementById(p+'-director_seguridad'),null);
+  for(const p of ['btn','xbtn','fbtn','bbtn'])assert.equal(d.getElementById(p+'-director_seguridad'),null);
   assert.equal(d.querySelectorAll('[id*=nivel-direccion],[id*=director-fields],[id*=convenio-direccion]').length,0);
-  assert.equal(d.querySelectorAll('.cat-btn').length,27);
+  assert.equal(d.querySelectorAll('.cat-btn').length,36);
  }finally{w.close();}
 });
 

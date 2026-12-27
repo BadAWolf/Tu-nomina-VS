@@ -11,6 +11,8 @@
     if (boton) boton.setAttribute('aria-checked', String(oscuro));
   }
   poner(guardado());
+  // El menú abre la paga extra en la portada: se decide antes de pintar, para que no asome la nómina.
+  if (location.hash === '#paga-extra') raiz.classList.add('vista-paga');
   // Se cambió en otra pestaña, o se vuelve a esta con «atrás».
   window.addEventListener('storage', function (event) { if (event.key === CLAVE || event.key === null) poner(guardado()); });
   window.addEventListener('pageshow', function (event) { if (event.persisted) poner(guardado()); });

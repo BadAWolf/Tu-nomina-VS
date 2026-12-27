@@ -1,14 +1,14 @@
 /* ══════════════════════════════════════════════════════════
    EXPORTACIÓN A PDF
    ══════════════════════════════════════════════════════════ */
-var ctxPDF = {nomina:null, finiquito:null, baja:null, cuadrante:null};
+var ctxPDF = {nomina:null, paga:null, finiquito:null, baja:null, cuadrante:null};
 function invalidarCalculo(tipo){
   ctxPDF[tipo]=null;
   if(tipo==='nomina')ctxPDF.cuadrante=null;
   var result=document.getElementById(tipo==='nomina'?'resultado':'resultado-'+tipo);
   if(result)result.style.display='none';
 }
-['nomina','finiquito','baja'].forEach(function(tipo){
+['nomina','paga','finiquito','baja'].forEach(function(tipo){
   var view=document.getElementById('view-'+tipo);
   ['input','change'].forEach(function(event){view.addEventListener(event,function(){invalidarCalculo(tipo);});});
   // Botones de categoría, jornada, pagas y modo también alteran las bases.
@@ -116,6 +116,7 @@ function exportarPDFRegistrado(tipo,btn){
 function construirPDF(tipo){
   var cfg={
     nomina:{title:'Tu nómina mensual',cont:'resultado',netoId:'r-neto',netLabel:'NETO A COBRAR',archivo:'nomina'},
+    paga:{title:'Tu paga extra',cont:'resultado-paga',netoId:'xr-neto',netLabel:'NETO DE LA PAGA',archivo:'paga-extra'},
     finiquito:{title:'Tu finiquito',cont:'resultado-finiquito',netoId:'fr-total-neto',netLabel:'TOTAL NETO',archivo:'finiquito'},
     baja:{title:'Tu prestación por baja (IT)',cont:'resultado-baja',netoId:'br-neto',netLabel:'NETO DE LA BAJA',archivo:'baja-it'}
   }[tipo];
@@ -124,7 +125,7 @@ function construirPDF(tipo){
     net:document.getElementById(cfg.netoId).textContent,
     monthly:null,
     auxiliar:ctxPDF[tipo]["Convenio"]==='Servicios auxiliares',
-    notes:tipo==='finiquito'?[document.getElementById('f-notas-calculo').textContent].concat(el('f-aviso-plazo').hidden?[]:[el('f-aviso-plazo').textContent]):tipo==='baja'?[C.esAuxiliar(bcatActual)?el('b-aux-limites').textContent:el('b-notas').textContent]:(C.esMando(catActual)||C.esAuxiliar(catActual))?[el('n-notas-mando').textContent]:null,
+    notes:tipo==='paga'?[el('x-notas').textContent]:tipo==='finiquito'?[document.getElementById('f-notas-calculo').textContent].concat(el('f-aviso-plazo').hidden?[]:[el('f-aviso-plazo').textContent]):tipo==='baja'?[C.esAuxiliar(bcatActual)?el('b-aux-limites').textContent:el('b-notas').textContent]:(C.esMando(catActual)||C.esAuxiliar(catActual))?[el('n-notas-mando').textContent]:null,
     projection:false,
     blocks:leerResultado(cfg.cont).map(function(b){return {title:b.titulo,rows:b.filas.map(function(f){return {label:f.c,value:f.v,total:f.total,negative:f.neg,exempt:f.exento};})};}),
     calendar:tipo==='nomina'&&ctxPDF.cuadrante?function(doc,y,M,A,W,C){return dibujarCuadrantePDF(doc,y,M,A,W,ctxPDF.cuadrante.anio,ctxPDF.cuadrante.mes,C);}:null
@@ -1323,7 +1324,7 @@ function calcFiniquitoRegistrado(){
     ?'La indemnización por fin de contrato temporal paga IRPF, como el resto del finiquito. Se calcula sobre un salario anual de '+fmt(r.salarioAnual)+'.'
     :'La indemnización por despido no paga IRPF ni Seguridad Social dentro de los límites legales: te llega entera. Se calcula sobre un salario anual de '+fmt(r.salarioAnual)+'.'):'';
   el('fr-total-neto').textContent=fmt(r.total);
-  el('f-notas-calculo').textContent=(datos.ultimoMes?'El sueldo del último mes va sin noches, festivos ni horas extra. ':'No incluye el sueldo de los días trabajados del último mes, horas extra ni otros pluses variables. ')+'Compáralo siempre con el documento de tu empresa.'+(r.marzo>0&&sf.slice(5)<'03-15'?' La paga de marzo se calcula con la tabla de '+sf.slice(0,4)+'; si tu empresa la paga con la del año en que la generaste, será algo menor.':'');
+  el('f-notas-calculo').textContent=(datos.ultimoMes?'El sueldo del último mes va sin noches, festivos ni horas extra. ':'No incluye el sueldo de los días trabajados del último mes, horas extra ni otros pluses variables. ')+'Compáralo siempre con el documento de tu empresa.'+(r.marzo>0&&sf.slice(5)<'03-15'?(r.marzoTablas<Number(sf.slice(0,4))?' Lo que generaste de la paga de marzo en '+r.marzoTablas+' va con la tabla de ese año.':' La paga de marzo se calcula con la tabla de '+sf.slice(0,4)+'; si tu empresa la paga con la del año en que la generaste, será algo menor.'):'');
   /* Plazo del artículo 59 del Estatuto de los Trabajadores */
   el('f-aviso-plazo').hidden=datos.motivo==='voluntaria';
   el('f-aviso-plazo').textContent=datos.motivo==='voluntaria'?'':'Si no estás de acuerdo con el despido o con el fin del contrato, tienes 20 días hábiles para reclamar. Hacer este cálculo no para el plazo: consulta cuanto antes con un sindicato o un abogado laboralista.';

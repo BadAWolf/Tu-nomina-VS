@@ -6,10 +6,17 @@ La calculadora usa las tablas y cotizaciones del año de cada cálculo:
 | --- | --- |
 | Nómina con cuadrante | El del mes que se ve en el calendario |
 | Nómina escribiendo horas | El elegido en «Año de la nómina» (por defecto, el actual) |
-| Finiquito | El del último día de trabajo |
-| Baja | El de cada día de baja; la base estimada, la del mes anterior |
+| Finiquito | El del último día de trabajo. La paga de marzo generada el año anterior y sin cobrar, el de ese año |
+| Paga extra | Julio y Navidad, el año en que se cobran. Marzo, el año en que se genera (el anterior) |
+| Baja | El de cada día de baja; la base estimada, la de dos meses antes (la del mes anterior si la baja empezó antes del 1/12/2026) |
 
 Si no hay tablas de un año, se explica y no se da ningún importe. El cambio de año es automático: botones, textos e importes de las guías (`data-2027`, en `anio.js`) pasan a 2027 el 1 de enero.
+
+El convenio (art. 45) no dice con qué tabla se paga marzo. Se paga por años vencidos y con los importes del año
+anterior según [FTSP-USO Andalucía](https://ftspusoandalucia.com/2023/07/14/que-incluye-la-paga-extra/) y
+[calcunom](https://calcunom.es/calculadoras-vigilantes-seguridad/nominas), consultados el 27/12/2026. Para julio, USO
+usa entera la tabla del año del cobro; otras empresas reparten mitad y mitad. La calculadora da la primera y enseña la
+segunda. De 2025 no hay tablas: en contratos que acaban antes del 15/03/2026 se usa la de 2026 y se avisa.
 
 ## Fuentes de 2027
 

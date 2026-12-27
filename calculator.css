@@ -21,6 +21,12 @@ h1 em{color:var(--gold2);font-style:normal;}
 .tab-btn-sub{display:block;font-size:0.57rem;font-weight:500;margin-top:0.08rem;opacity:0.8;}
 #view-nomina{display:block;}
 #view-finiquito{display:none;}
+/* La paga extra se abre desde el menú y ocupa el sitio de la calculadora. */
+#view-paga,#cabecera-paga{display:none;}
+.vista-paga #view-paga,.vista-paga #cabecera-paga{display:block;}
+.vista-paga .wrap>header:not(#cabecera-paga),.vista-paga .tab-selector,.vista-paga #view-nomina,.vista-paga #view-finiquito,.vista-paga #view-baja{display:none!important;}
+#titulo-paga:focus{outline:none;}
+#resultado-paga{scroll-margin-top:4.75rem;}
 #view-baja{display:none;}
 .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.2rem;margin-bottom:0.65rem;box-shadow:0 1px 4px rgba(44,36,22,0.07);}
 .card-label{font-family:Arial,Helvetica,sans-serif;font-size:0.57rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--subtle);margin-bottom:0.85rem;font-weight:600;}
@@ -68,7 +74,7 @@ input:checked + .slider:before{transform:translateX(20px);}
 .btn-calc:hover{background:var(--gold);}
 .btn-calc:active{opacity:0.92;}
 .error-box{background:var(--redbg);border:1px solid #e8b4b4;border-radius:7px;padding:0.62rem 0.85rem;font-size:0.73rem;font-weight:600;color:var(--red);display:none;margin-top:0.5rem;}
-#resultado,#resultado-finiquito,#resultado-baja{display:none;margin-top:0.65rem;}
+#resultado,#resultado-paga,#resultado-finiquito,#resultado-baja{display:none;margin-top:0.65rem;}
 .res-top{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1.1rem 1.2rem;margin-bottom:0.55rem;box-shadow:0 1px 4px rgba(44,36,22,0.07);}
 .res-top .res-section-label{font-family:Arial,Helvetica,sans-serif;font-size:0.58rem;letter-spacing:0.14em;text-transform:uppercase;margin-bottom:0.38rem;margin-top:0.7rem;font-weight:600;}
 .res-top .res-section-label:first-child{margin-top:0;}
@@ -259,6 +265,7 @@ h1 em{color:var(--gold);}
 .field-label{font-size:.85rem;}
 .field-hint{font-size:.75rem;line-height:1.6;}
 input[type=number],input[type=date],select{padding:.8rem;border-radius:10px;min-height:46px;}
+select{padding-right:2rem;text-overflow:ellipsis;}
 .jorn-btn{padding:.9rem;border-radius:10px;font-size:.85rem;}
 .btn-calc{font-family:Arial,Helvetica,sans-serif;font-size:1rem;font-weight:700;letter-spacing:0;text-transform:none;padding:1rem;border-radius:12px;box-shadow:0 5px 15px #21634f1a;}
 .btn-pdf{padding:.9rem;font-size:.88rem;border-radius:10px;}
@@ -301,7 +308,7 @@ html.nv-signed-in #account-member,html.nv-signed-in .topbar-label{animation:nv-a
 @media(prefers-reduced-motion:reduce){html.nv-signed-in #account-member,html.nv-signed-in .topbar-label{animation:none;}}
 html.nv-session-pending #account-section::before{content:"Entrando en tu cuenta…";display:block;color:var(--muted);}
 #account-section{scroll-margin-top:5.5rem;}
-@media(max-width:400px){
+@media(max-width:440px){
   .calculator-page .topbar-inner{gap:.5rem;padding-left:.75rem;padding-right:.75rem;}
   .calculator-page .brand{gap:.45rem;}
   .calculator-page .brand-icon{width:2rem;height:2rem;}
