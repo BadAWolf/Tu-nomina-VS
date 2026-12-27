@@ -150,6 +150,7 @@ test('The notice never hides a result: it waits for the scroll that leaves the w
       x.w.visualViewport = { height: 422, scale: 2 };
       scroll(0); assert.equal(x.visible(), true, id);
       assert.deepEqual([saved().shown, saved().count], [true, 0]);
+      assert.equal(x.d.getElementById('inst-banner').style.cssText, '', 'measuring leaves no trace');
       x.dismiss(); scroll(200); assert.equal(x.visible(), false, 'it does not come back on its own');
     } finally { x.close(); }
   }
