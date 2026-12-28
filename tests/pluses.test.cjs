@@ -35,6 +35,12 @@ test('Arma a ratos a jornada parcial: el mínimo va según la jornada y las hora
  assert.equal(r.pelig,33.3);assert.equal(r.prorrata,153.49,'(580,64 + 33,30) × 3 / 12 = 153,485');
  assert.equal(nomina({jornada:'parcial',horasContrato:81,horas:81,horasArma:5}).pelig,12.04);
 });
+test('Arma a ratos en un mes con vacaciones: la parte de esos días va en proporción (art. 43.a.2)',()=>{
+ const o={horas:81,diasVac:15,diasMes:30},r=nomina({...o,horasArma:80});
+ assert.deepEqual([r.pelig,r.vacPlus,r.basePaga],[88.8,88.8,1338.88]);
+ assert.deepEqual([nomina({...o,horasArma:12}).pelig,nomina({...o,horasArma:12}).vacPlus],[13.32,13.32],'26,64 € en todo el mes: más que el mínimo');
+ assert.deepEqual([nomina({...o,horasArma:10}).pelig,nomina({...o,horasArma:10}).vacPlus],[24.08,0],'22,20 €: se queda el mínimo');
+});
 test('Radioscopia y aeropuerto: por hora trabajada, fuera de las pagas y con el tope del artículo 43.e.4',()=>{
  const r=nomina({horasPlus:{radio:162}});assert.equal(r.porHora.radio.importe,34.02);assert.equal(r.bruto,1469.47);assert.equal(r.basePaga,nomina({}).basePaga);
  const a=nomina({horasPlus:{aero:162,radioaero:40,filtro:40}});assert.deepEqual([a.porHora.aero.importe,a.porHora.radioaero.importe,a.porHora.filtro.importe],[132.84,58.4,29.6]);assert.equal(a.porHora.filtro.tope,undefined);

@@ -100,12 +100,13 @@ function valorHoraExtra(cat,ant,o){
   return r2(calcHoraExtra(cat.salBase,cat.pelig,cat.act,ant,cat.esc+(o.residencia?cat.salBase*.25:0))+
     (!esMando(o.categoria)&&o.responsable?r2(cat.salBase*.10/JORNADA):0));
 }
-/* Art. 43.a.3: quien lleva arma solo unas horas cobra lo mayor entre el mínimo garantizado y esas horas, nunca la suma.
-   Devuelve la peligrosidad a jornada completa que cuenta para pagas, vacaciones e indemnización (art. 45: en proporción
-   al tiempo con arma). Las horas son las de verdad: por eso se dividen entre la parte de jornada que luego se aplica. */
-function peligrosidad(cat,o,parte){
-  var horas=horasArma(o);
-  return horas?Math.min(tabla(o.anio).cats.con_arma.pelig,Math.max(cat.pelig,horas*tabla(o.anio).pluses.arma/parte)):cat.pelig;
+/* Art. 43.a: quien lleva arma solo unas horas al mes cobra lo mayor entre el mínimo garantizado y esas horas, nunca la
+   suma. Devuelve la peligrosidad a jornada completa que cuenta para pagas, vacaciones e indemnización (arts. 43.a y 45:
+   en proporción al tiempo con arma). Las horas son las de verdad: por eso se dividen entre la parte de jornada que luego
+   se aplica. */
+function peligrosidad(cat,anio,horas,parte){
+  var t=tabla(anio);
+  return horas?Math.min(t.cats.con_arma.pelig,Math.max(cat.pelig,horas*t.pluses.arma/parte)):cat.pelig;
 }
 function horasArma(o){
   return o.categoria==='sin_arma'?numeroPuesto(o.horasArma||0,'las horas con arma',744):0;
@@ -140,10 +141,11 @@ function calcularNomina(o){
   var r={hp:hp,ratio:ratio,factor:factor,hVac:hVac,hJor:hJor,quinquenios:Math.floor(o.anios/5)};
   r.base=r2(cat.salBase*f); r.pelig=r2(cat.pelig*f); r.act=r2(cat.act*f);
   r.escolta=r2(cat.esc*f); r.trans=r2(cat.trans*f); r.vest=r2(cat.vest*f);
-  // Con arma a ratos: sus horas, si pasan del mínimo.
-  var conArma=horasArma(o);
+  // Con arma a ratos: sus horas, si pasan del mínimo contando también la parte de los días de vacaciones de este mes.
+  var diasMes=o.diasMes||30,estimaVac=!mando&&o.diasVac>0&&!(o.mediaPlusVac>0)&&diasMes>o.diasVac;
+  var conArma=horasArma(o),armaMes=estimaVac?conArma*diasMes/(diasMes-o.diasVac):conArma;
   if(conArma>o.horas)throw new RangeError('Las horas con arma no pueden ser más que las horas totales.');
-  r.armaTarifa=tabla(o.anio).pluses.arma;r.armaHoras=conArma&&r2(conArma*r.armaTarifa)>r.pelig?conArma:0;
+  r.armaTarifa=tabla(o.anio).pluses.arma;r.armaHoras=conArma&&r2(armaMes*r.armaTarifa)>r.pelig?conArma:0;
   if(r.armaHoras)r.pelig=r2(conArma*r.armaTarifa);
   r.antig=r2(ant*f);
   r.responsable=!mando&&o.responsable?r2(cat.salBase*0.10*f):0;
@@ -164,15 +166,12 @@ function calcularNomina(o){
   r.detalleNavidad=plusesNavidad(o.nochesNavidad||[]);
   r.navidad=r2(r.detalleNavidad.reduce(function(s,n){return s+n.importe;},0));
   r.porHora=plusesPorHora(o,hp+r.horasExtra);
-  // Pluses de vacaciones: si no se indica la media, se estiman con los turnos del mes
-  // (lo cobrado en noches, festivos, radioscopia y aeropuerto por cada día no de vacaciones, aplicado a los de vacaciones).
-  var diasMes=o.diasMes||30;
+  // Pluses de vacaciones: si no se indica la media, se estiman con los turnos del mes (lo cobrado en noches, festivos y
+  // pluses por horas por cada día no de vacaciones, aplicado a los días de vacaciones).
   r.vacPlus=0;
-  if(o.diasVac>0){
-    if(o.mediaPlusVac>0)r.vacPlus=r2(o.mediaPlusVac/31*o.diasVac);
-    else if(!mando&&diasMes>o.diasVac)r.vacPlus=r2((r.noche+r.fest+r.porHora.total)*o.diasVac/(diasMes-o.diasVac));
-  }
-  r.basePaga=conArma?r2suma((cat.salBase+cat.act+ant+peligrosidad(cat,o,f))*ratio):r2((cat.salBase+cat.act+ant+cat.pelig)*ratio);
+  if(o.diasVac>0&&o.mediaPlusVac>0)r.vacPlus=r2(o.mediaPlusVac/31*o.diasVac);
+  else if(estimaVac)r.vacPlus=r2((r.noche+r.fest+r.porHora.total+(r.armaHoras?r.pelig:0))*o.diasVac/(diasMes-o.diasVac));
+  r.basePaga=conArma?r2suma((cat.salBase+cat.act+ant+peligrosidad(cat,o.anio,armaMes,f))*ratio):r2((cat.salBase+cat.act+ant+cat.pelig)*ratio);
   if(mando&&r.plusServicio>0){
     var pagaReal=numeroPuesto(o.pagaReconocida,'el importe completo de una paga extra para tu jornada');
     if(pagaReal<r.basePaga)throw new RangeError('La paga reconocida no puede ser inferior al mínimo de tablas más antigüedad para tu jornada.');
@@ -254,9 +253,9 @@ function sueldoUltimoMes(o,mes,paga,pagasAnio,temporal,tarifas){
   if(!o.ultimoMes)return {sueldo:0,ssSueldo:0,diasMes:0,variables:v};
   var u=VigilanteRules.lastMonth(o.inicio,o.fin),anio=Number(o.fin.slice(0,4)),cot=VigilanteRules.limits(anio);
   var prorrateadas=['julio','navidad','marzo'].filter(function(p){return o.prorrateadas[p]&&(p!=='marzo'||pagasAnio===3);}).length;
-  var base=r2suma(mes*u.parte+pagasAnio*paga/12*u.parte);
-  if(o.jornada==='parcial')base=Math.max(base,r2(o.horasContrato*u.parte*cot.minHora[7]));
-  base=Math.min(r2(base+v.total),cot.max);
+  var base=r2(r2suma(mes*u.parte+pagasAnio*paga/12*u.parte)+v.total);
+  if(o.jornada==='parcial')base=Math.max(base,r2((o.horasContrato*u.parte+v.extra.horas)*cot.minHora[7]));
+  base=Math.min(base,cot.max);
   // A jornada parcial son horas complementarias y cotizan como las demás.
   var extra=o.jornada==='parcial'?0:Math.min(v.extra.importe,base);
   return {sueldo:r2suma(mes*u.parte+prorrateadas*paga/12*u.parte),diasMes:u.dias,variables:v,ssSueldo:VigilanteRules.contributions(r2(base-extra),base,extra,temporal,anio).total};
@@ -271,7 +270,7 @@ function calcularFiniquito(o){
   var r={dias:VigilanteRules.days(o.inicio,o.fin),aniosAnt:VigilanteRules.seniorityYears(o.inicio,o.fin)};
   var ant=mando?antigMando(o,r.aniosAnt):calcAntig(r.aniosAnt,o.categoria,o.conductor,o.anio);
   // Con arma a ratos, la peligrosidad de la media de horas al mes.
-  var pelig=peligrosidad(cat,o,ratio),redondeo=pelig===cat.pelig?r2:r2suma;
+  var pelig=peligrosidad(cat,o.anio,horasArma(o),ratio),redondeo=pelig===cat.pelig?r2:r2suma;
   var responsableMes=!mando&&o.responsable?cat.salBase*0.10*ratio:0;
   var residencia=o.residencia?cat.salBase*.25*ratio:0;
   // Salario de un mes completo (para valorar las vacaciones) y base de una paga extra.
@@ -325,8 +324,8 @@ function conceptosPaga(o,anio,quinquenios){
   var aux=esAuxiliar(o.categoria),cat=catEf(o.categoria,o.conductor,anio);
   var ratio=o.jornada==='parcial'?o.horasContrato/JORNADA:1,anios=quinquenios*5;
   var ant=aux?0:esMando(o.categoria)?antigMando(Object.assign({},o,{anio:anio}),anios):calcAntig(anios,o.categoria,o.conductor,anio);
-  var conArma=Object.assign({},o,{anio:anio});
-  var r={base:r2(cat.salBase*ratio),pelig:horasArma(conArma)?r2suma(peligrosidad(cat,conArma,ratio)*ratio):r2(cat.pelig*ratio),act:r2(cat.act*ratio),antig:r2(ant*ratio),plus:r2(o.plus||0)};
+  var pelig=peligrosidad(cat,anio,aux?0:horasArma(o),ratio)*ratio;
+  var r={base:r2(cat.salBase*ratio),pelig:pelig===cat.pelig*ratio?r2(pelig):r2suma(pelig),act:r2(cat.act*ratio),antig:r2(ant*ratio),plus:r2(o.plus||0)};
   r.completa=r2(r.base+r.pelig+r.act+r.antig+r.plus);
   return r;
 }

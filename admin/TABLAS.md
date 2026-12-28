@@ -32,7 +32,7 @@ Su convenio acaba el 31 de diciembre de 2026 y no hay tabla de 2027. Además, el
 
 ## Añadir un año
 
-1. `TABLAS` en `calculator-engine.js` y `COTIZACION` en `calculation-rules.js` (y `ANIOS`, `BASE` y `ANUAL` en `auxiliar-engine.js`).
+1. `TABLAS` en `calculator-engine.js` (con `pluses`: los importes por hora de arma, radioscopia y aeropuerto, anexo II, apartados 3 y 6 a 9) y `COTIZACION` en `calculation-rules.js` (y `ANIOS`, `BASE` y `ANUAL` en `auxiliar-engine.js`).
 2. La opción nueva en `#n-anio` de `index.html`.
 3. Los importes de las guías y el año en `anio.js`.
 4. `tests/tablas.test.cjs`, con los totales anuales oficiales.

@@ -1,6 +1,6 @@
 # Categorías del convenio y ampliación de la calculadora
 
-Revisión: 2 de diciembre de 2026. Fuente: [BOE-A-2026-8569, artículos 28–35, 42–46, 51, 53 y 57, anexos I y II](https://www.boe.es/buscar/doc.php?id=BOE-A-2026-8569).
+Revisión: 28 de diciembre de 2026. Fuente: [BOE-A-2026-8569, artículos 28–35, 42–46, 51, 53 y 57, anexos I y II](https://www.boe.es/buscar/doc.php?id=BOE-A-2026-8569).
 
 ## Jefe de seguridad, inspector y categorías disponibles
 
@@ -21,9 +21,20 @@ Se mantienen las calculadoras de nómina, finiquito, IT, cuadrante y PDF. Jefe e
 - Sueldos por encima del tope de cotización se detienen para revisar solidaridad: no se muestra un neto al que falten cuotas.
 - La media vacacional de jefe e inspector no se inventa a partir del turno de un solo mes. Si no se aporta, el resultado advierte que no la incluye.
 - Finiquito: estimación con tablas y categoría estables; no reconstruye mejoras de empresa ni incidencias históricas. La media de noches, festivos y otros pluses la aporta la persona, si quiere, con la casilla «Cobro noches, festivos u otros pluses»: se suma a cada día de vacaciones (artículo 57.2: media mensual de los doce meses anteriores entre 31) y, doce veces, al salario anual de la indemnización. No entra en las pagas extra ni en el sueldo del último mes. Sin marcarla, el resultado avisa de que no la lleva.
+- Último mes del finiquito: el sueldo sale de las fechas. Las noches, los festivos y las horas extra sin cobrar se escriben aparte; si el cuadrante tiene turnos de ese mes, las noches y los festivos se rellenan solos hasta el último día de trabajo y se pueden cambiar. No hay casilla para otros pluses de ese mes.
 - Vacaciones a jornada parcial: los mismos 31 días naturales al año (artículo 57.1 y artículo 12.4.d del Estatuto de los Trabajadores). Las horas del contrato solo cambian lo que vale cada día. La cotización de vacaciones es orientativa y la exención de indemnización depende del cumplimiento de requisitos legales.
 - IT de jefe e inspector: base común real y días cotizados; en contingencia profesional, base reguladora diaria reconocida. Hospitalización desde el día de ingreso indicado; se distingue enfermedad profesional de accidente laboral. El cálculo sin fechas estima las cotizaciones por días y no reconstruye ajustes mensuales; no cubre parcial, recaídas ni situaciones especiales.
 - [Cotización 2026, Orden PJC/297/2026](https://www.boe.es/buscar/act.php?id=BOE-A-2026-7296): grupo de cotización contractual, independiente del grupo profesional del convenio. En parcial se pide el grupo y se aplican los mínimos horarios correspondientes.
+
+## Pluses de servicio del vigilante: arma, radioscopia y aeropuerto
+
+La lista tiene ocho puestos. «Vigilante de seguridad» es uno solo: llevar arma no es otra categoría (artículo 28), es un plus. En la nómina se enciende «Tengo un plus de servicio» y cada plus puede ser de todo el mes o de horas sueltas. En finiquito, baja y paga extra solo se pregunta por el arma, que es lo que cambia esos cálculos.
+
+- **Arma, todo el mes**: la fila «con arma» de las tablas (`con_arma` en el motor), con cualquier modo de poner las horas.
+- **Arma, horas sueltas** (artículo 43.a): lo mayor entre la peligrosidad mínima y las horas con arma por su tarifa, nunca la suma. Las pagas, las vacaciones y la indemnización llevan esa misma peligrosidad (artículos 43.a y 45), como mucho la del mes entero. En un mes con vacaciones, sus días llevan la parte proporcional. La hora extra se valora con la peligrosidad mínima, porque la del arma ya va en sus horas (artículo 53).
+- **Radioscopia** (43.f): por hora, solo fuera de los aeropuertos. **Aeropuerto, radioscopia de aeropuerto y filtro rotación** (43.e): por hora; las dos últimas, como mucho por las horas de aeropuerto. Radioscopia de aeropuerto y filtro, juntos, no pasan del importe de la primera por toda la jornada (43.e.4).
+- Los pluses por hora no van en las pagas. En vacaciones se cobra su media (57.2).
+- No están: el plus de productividad de AENA, sin importe fijo, ni la escolta por horas (anexo II). Cualquier otro plus se escribe en «Tengo un plus de servicio especial».
 
 ## Residencia en Ceuta o Melilla: todas las categorías
 
