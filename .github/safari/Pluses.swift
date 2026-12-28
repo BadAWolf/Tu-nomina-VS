@@ -32,8 +32,10 @@ final class Pluses: XCTestCase {
         foto("puestos")
         XCTAssertTrue(interruptor("Tengo un plus de servicio"), "sin plus de servicio"); foto("abierto")
         XCTAssertTrue(interruptor("Arma"), "sin arma"); foto("arma")
-        XCTAssertTrue(toca(boton("Horas sueltas"), "horas sueltas"), "sin horas sueltas"); sleep(2)
-        if safari.keyboards.firstMatch.waitForExistence(timeout: 5) { di("teclado abierto") } else { di("sin teclado: toco la casilla"); let y = safari.webViews.staticTexts["Horas con arma este mes"].firstMatch.frame.maxY + 30; safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 120, dy: y)).tap(); sleep(2) }
+        // Un botón que se queda pulsado (aria-pressed) sale en iOS como interruptor, no como botón.
+        let sueltas = safari.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Horas sueltas'")).firstMatch
+        XCTAssertTrue(toca(sueltas, "horas sueltas"), "sin horas sueltas"); sleep(2)
+        if safari.keyboards.firstMatch.waitForExistence(timeout: 5) { di("teclado abierto") } else { di("sin teclado: toco la casilla"); let y = sueltas.frame.maxY + 75; safari.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 120, dy: y)).tap(); sleep(2) }
         safari.typeText("60"); sleep(1); foto("horas")
         let listo = safari.buttons["OK"].firstMatch.exists ? safari.buttons["OK"].firstMatch : safari.buttons["Done"].firstMatch
         if listo.exists { listo.tap(); di("cierro el teclado"); sleep(1) }
