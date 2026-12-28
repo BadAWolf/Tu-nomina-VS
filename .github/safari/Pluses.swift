@@ -40,7 +40,8 @@ final class Pluses: XCTestCase {
         let listo = safari.buttons["OK"].firstMatch.exists ? safari.buttons["OK"].firstMatch : safari.buttons["Done"].firstMatch
         if listo.exists { listo.tap(); di("cierro el teclado"); sleep(1) }
         let calcula = boton("CALCULAR NÓMINA")
-        for _ in 1...12 { if calcula.exists && calcula.isHittable { break }; safari.swipeUp() }
+        // El botón tiene que quedar por encima de la barra de Safari, que se lleva el toque si coinciden.
+        for _ in 1...14 { if calcula.exists && calcula.frame.midY > 170 && calcula.frame.midY < safari.frame.height - 170 { break }; safari.swipeUp(velocity: .slow); usleep(700_000) }
         XCTAssertTrue(toca(calcula, "calcular"), "sin botón de calcular"); sleep(4); foto("resultado")
     }
 }
