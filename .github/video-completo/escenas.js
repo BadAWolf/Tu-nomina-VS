@@ -33,9 +33,11 @@ const salir=()=>raiz().remove('nv-signed-in','nv-member'),entrar=()=>raiz().add(
 let t0;
 
 /* 1 · la cuenta */
-t0=v('cuenta');haz(T('cuenta')-.1,()=>{salir();W.scrollTo(0,0);});
-toque(t0+.4,'.topbar-login');
-toque(t0+1.0,crear);
+t0=v('cuenta');haz(T('cuenta')-.1,()=>{salir();pon('#hTTotal','162');pon('#hNoc','40');pon('#hFest','32');suelta();});
+ya(T('cuenta')+.07,'#hTTotal',230);
+ilumina(t0+.18,t0+.78,'#hTTotal',8);ilumina(t0+.3,t0+.78,'#hNoc',8);
+toque(t0+.8,'.topbar-login');
+toque(t0+1.3,crear);
 ilumina(q('cuenta',1)+.15,q('cuenta',1)+.72,'#auth-google',0);
 escribe(q('cuenta',1)+.8,.45,'#auth-email','tu@correo.com');escribe(q('cuenta',1)+1.3,.35,'#auth-password','************');
 t0=v('casillas');rueda(t0-.1,.5,'#auth-dialog .auth-body','#signup-fields',24);
@@ -45,15 +47,9 @@ ilumina(q('casillas',1)+.05,e('casillas')+.35,'#signup-fields .marketing-note',8
 t0=v('acepta');rueda(t0-.12,.45,'#auth-dialog .auth-body','#auth-terms',210);
 toque(t0+.8,'#auth-terms',()=>pulsa('#auth-terms'),'pop');
 toque(q('acepta',1)+.05,'#auth-submit',()=>{},'calc');
-/* 2 · con Google no se pierde nada */
-t0=v('google');haz(T('google'),()=>{$$('#auth-dialog').close();suelta();pon('#hTTotal','162');pon('#hNoc','40');pon('#hFest','32');W.scrollTo(0,top($$('#hTTotal'))-230);});
-toque(t0+.3,'.topbar-login');toque(q('google',1)+.15,'#auth-google',()=>{},'calc');
-const gA=q('google',1)+.35,gB=gA+1.4;
-haz(gB,()=>{$$('#auth-dialog').close();entrar();suelta();});
-ilumina(gB+.12,T('avatar'),'#hTTotal',8);ilumina(gB+.12,T('avatar'),'#hNoc',8);
 /* 3 · el avatar */
 const rad=(k,x)=>()=>$$(`#avatar-dialog input[name="avatar-${k}"][value="${x}"]`),marca=(k,x)=>()=>nodo(rad(k,x)).closest('label');
-t0=v('avatar');haz(T('avatar'),()=>{W.scrollTo(0,0);W.VigilanteAvatar.open();for(const [k,x] of [['personaje','h'],['piel','1'],['pelo','2'],['uniforme','1'],['fondo','2']])nodo(rad(k,x)).click();suelta();$$('#avatar-dialog .auth-body').scrollTop=0;});
+t0=v('avatar');haz(T('avatar'),()=>{$$('#auth-dialog').close();entrar();suelta();W.scrollTo(0,0);W.VigilanteAvatar.open();for(const [k,x] of [['personaje','h'],['piel','1'],['pelo','2'],['uniforme','1'],['fondo','2']])nodo(rad(k,x)).click();suelta();$$('#avatar-dialog .auth-body').scrollTop=0;});
 toque(q('avatar',1)+.5,marca('personaje','m'),()=>{nodo(rad('personaje','m')).click();suelta();},'pop');
 rueda(q('avatar',1)+.68,.42,'#avatar-dialog .auth-body','#avatar-save',60);
 toque(q('avatar',2)+.42,marca('uniforme','2'),()=>{nodo(rad('uniforme','2')).click();suelta();},'pop');
@@ -170,5 +166,5 @@ ilumina(v('oscuro')+.55,q('oscuro',1)+.3,'#menu-tema',4);
 toque(q('oscuro',1)+.42,'#menu-tema',()=>pulsa('#menu-tema'),'calc');
 toque(e('oscuro')+.12,'#menu-cerrar');llega(e('oscuro')+.35,'#view-nomina .cat-grid',150,.75);
 hojas.forEach(h=>sfx([h[1],'papel']));
-window.ESC={toques,mov,acc,luz,mant,hojas,gA,gB,v,e,q,T,conecta(w,d){W=w;D=d;},nodo,entrar,salir};
+window.ESC={toques,mov,acc,luz,mant,hojas,v,e,q,T,conecta(w,d){W=w;D=d;},nodo,entrar,salir};
 })();

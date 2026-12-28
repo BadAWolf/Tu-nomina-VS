@@ -1,6 +1,6 @@
 # Vídeo completo de Calculadora Vigilante (28/12/2026)
 
-Dos minutos y 37 segundos con todo lo que hace la web, sin nombrar la comunidad ni enseñarla en las pantallas. Hace falta Chrome, Playwright, ffmpeg y las letras Archivo Black y Poppins.
+Dos minutos y 35 segundos con todo lo que hace la web, sin nombrar la comunidad ni enseñarla en las pantallas. Hace falta Chrome, Playwright, ffmpeg y las letras Archivo Black y Poppins.
 
 1. Copiar esta carpeta a `/home/claude/video4` y la web a `/home/claude/tu-nomina-vs`. Servir `/home/claude` en el puerto 8771 (`python3 -m http.server 8771`).
 2. `trozos.py` junta los audios adjuntados en el chat en `voz_total.wav`, con el mismo volumen, y dice dónde empieza y acaba cada frase. Necesita el reconocedor de voz de `oye.py` (sherpa-onnx con el modelo parakeet-tdt-0.6b-v3 de sus descargas en GitHub).
