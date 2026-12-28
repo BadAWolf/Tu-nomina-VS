@@ -13,14 +13,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {aparato: 'iPhone 1', modo: aviso, equipo: macos-26}
+          - {aparato: 'iPhone 1', modo: pluses, equipo: macos-26}
     runs-on: ${{ matrix.equipo }}
     timeout-minutes: 40
     # Es una prueba aparte: si falla se lee aquí, sin mandar un correo de error.
     continue-on-error: true
     env:
       ANTES: 9fdc23074bee521e62238e393f0235c5b4df340a
-      NUEVA: d1b83d28604f2716596d267d18f8817e742e913a
+      NUEVA: 9315d5554438751f07b5fa8a11dc03320123f428
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -33,4 +33,4 @@ jobs:
         env:
           VERSIONES: antes=${{ env.ANTES }} nueva=${{ env.NUEVA }}
         run: |
-          if [ "${{ matrix.modo }}" = toques ]; then HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen >/dev/null 2>&1; python3 .github/safari/toques.py "${{ matrix.aparato }}" "$NUEVA" 2>&1; elif [ "${{ matrix.modo }}" = aviso ]; then HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen >/dev/null 2>&1; python3 .github/safari/aviso.py "${{ matrix.aparato }}" "$NUEVA" 2>&1; elif [ "${{ matrix.modo }}" = google ]; then python3 .github/safari/google.py "${{ matrix.aparato }}" "$NUEVA" 2>&1; else python3 .github/safari/prueba.py "${{ matrix.aparato }}" "${{ matrix.modo }}" 2>&1; fi
+          if [ "${{ matrix.modo }}" = pluses ]; then HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen >/dev/null 2>&1; python3 .github/safari/pluses.py "${{ matrix.aparato }}" "$NUEVA" 2>&1; elif [ "${{ matrix.modo }}" = toques ]; then HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen >/dev/null 2>&1; python3 .github/safari/toques.py "${{ matrix.aparato }}" "$NUEVA" 2>&1; elif [ "${{ matrix.modo }}" = aviso ]; then HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen >/dev/null 2>&1; python3 .github/safari/aviso.py "${{ matrix.aparato }}" "$NUEVA" 2>&1; elif [ "${{ matrix.modo }}" = google ]; then python3 .github/safari/google.py "${{ matrix.aparato }}" "$NUEVA" 2>&1; else python3 .github/safari/prueba.py "${{ matrix.aparato }}" "${{ matrix.modo }}" 2>&1; fi
