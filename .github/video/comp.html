@@ -1,0 +1,69 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}html,body{width:1080px;height:1920px;overflow:hidden}
+body{position:relative;font-family:Poppins,sans-serif;background:#f6cf5c}
+.bg{position:absolute;inset:0;overflow:hidden}.raya{position:absolute;left:-400px;width:2000px;height:150px;opacity:.1;background:#fff}
+#cap{position:absolute;left:50px;width:980px;top:126px;height:310px;display:flex;align-items:center;justify-content:center;text-align:center;z-index:30}
+#cap div{font:400 90px/1.08 "Archivo Black";letter-spacing:-.02em;display:flex;flex-wrap:wrap;justify-content:center;column-gap:.24em}
+#cap span{display:inline-block;will-change:transform}
+#movil{position:absolute;left:135px;top:610px;width:770px;height:1330px;z-index:10}
+#marco{position:absolute;inset:0;background:#0f2b22;border-radius:86px;box-shadow:0 24px 70px #0005}
+#pant{position:absolute;left:20px;top:20px;width:730px;height:1290px;border-radius:68px;overflow:hidden;background:#f7f6f2}
+#pant iframe{position:absolute;left:0;top:0;width:390px;height:690px;border:0;transform:scale(1.8718);transform-origin:0 0}
+#dedo{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:#f6cf5ccc;border:6px solid #143d31;z-index:12;opacity:0}
+#onda{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:10px solid #f6cf5c;z-index:11;opacity:0}
+#mono{position:absolute;z-index:14;left:0;top:0;width:840px;height:900px;transform-origin:0 0}
+.tarj{position:absolute;left:55px;width:930px;z-index:20;background:#fff;color:#143d31;border-radius:52px;box-shadow:0 30px 90px #0007;padding:46px 54px;display:none}
+.tarj h3{font:400 50px/1.12 "Archivo Black";letter-spacing:-.01em;margin-bottom:22px}
+.tarj p{font-size:38px;font-weight:600;line-height:1.3}.tarj small{display:block;font-size:31px;font-weight:500;color:#4a6459;margin-top:20px;line-height:1.35}
+.fila{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px 0}
+.gr{font:400 118px/1 "Archivo Black";letter-spacing:-.03em;color:#21634f;font-variant-numeric:tabular-nums}
+.pas{display:inline-block;border-radius:40px;padding:10px 30px;font-size:42px;font-weight:700;font-variant-numeric:tabular-nums}
+.gris{background:#e6ece6;color:#4a6459}.verde{background:#21634f;color:#fff}.ama{background:#f9dc6b;color:#143d31}
+#neto{background:#21634f;color:#fff;text-align:center}#neto p{font-size:44px;font-weight:700}#neto b{display:block;font:400 148px/1.12 "Archivo Black";letter-spacing:-.03em;color:#f9dc6b;font-variant-numeric:tabular-nums}#neto small{color:#fff;font-size:32px;margin-top:6px}
+.pin{position:absolute;z-index:19;background:#fff;color:#143d31;border-radius:60px;padding:22px 40px;font-size:46px;font-weight:700;box-shadow:0 18px 50px #0006;display:none}
+.v .fila{padding:14px 0}.v .fila p{font-size:37px;white-space:nowrap}.v .fila>span{display:flex;gap:14px}.v .pas{font-size:37px;padding:8px 22px;white-space:nowrap}
+#cuad{left:120px;width:840px;top:960px;padding:36px 40px 40px;transform-origin:50% 50%}#cuad h3{font-size:46px;text-align:center;margin-bottom:24px}
+#cuad .g{display:grid;grid-template-columns:repeat(7,1fr);gap:9px}#cuad i{font-style:normal;height:84px;border-radius:14px;background:#eef1ec;font-size:24px;font-weight:600;padding:6px 10px;color:#5d7468;position:relative}#cuad i b{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:34px;color:inherit}
+#cuad i.N{background:#3f4687;color:#fff}#cuad i.M{background:#f3cb5c;color:#143d31}#cuad i.T{background:#4fc394;color:#0f2b22}#cuad em{font-style:normal;text-align:center;font-size:26px;font-weight:700;color:#4a6459}
+#goog{left:215px;width:650px;top:1010px;text-align:center;padding:50px 40px}#goog svg{width:150px;height:150px;margin:8px auto 18px;display:block}#goog p{font-size:42px;font-weight:700}
+#hoja{position:absolute;left:250px;top:640px;width:580px;height:640px;z-index:20;display:none;perspective:1600px}
+#hoja .c{position:absolute;inset:0;border-radius:56px;background:#fff;box-shadow:0 30px 90px #0008;overflow:hidden;text-align:center;color:#143d31;backface-visibility:hidden}
+#hoja .c u{display:block;text-decoration:none;background:#c53b3b;color:#fff;font:400 74px/150px "Archivo Black";height:150px}#hoja .c b{display:block;font:400 330px/1.12 "Archivo Black";letter-spacing:-.04em}#hoja .c s{text-decoration:none;font-size:56px;font-weight:700;display:block;margin-top:-6px}
+#busca{position:absolute;left:90px;width:900px;top:560px;height:136px;border-radius:70px;background:#fff;z-index:20;display:none;align-items:center;padding:0 46px;font-size:52px;font-weight:500;color:#213e33;box-shadow:0 16px 50px #0003}
+#busca svg{width:60px;margin-right:26px;flex:none}#busca i{display:inline-block;width:5px;height:62px;background:#21634f;margin-left:4px}
+#url{position:absolute;left:0;width:100%;top:1400px;text-align:center;z-index:20;font:400 60px/1.2 "Archivo Black";color:#143d31;display:none}
+#cielo{position:absolute;inset:0;z-index:2;display:none}
+#port{position:absolute;inset:0;z-index:40;background:#21634f;overflow:hidden}
+#port h1{position:absolute;left:0;width:100%;top:300px;text-align:center;font:400 156px/1 "Archivo Black";letter-spacing:-.03em;color:#fff}#port h1 b{display:block;font-weight:400;color:#f9dc6b;font-size:148px;margin-top:2px}
+#port .pill{position:absolute;left:70px;width:940px;top:632px;height:98px;border-radius:60px;background:#f6cf5c;color:#143d31;font-size:44px;font-weight:700;line-height:98px;text-align:center;box-shadow:0 18px 50px #0005}
+#port .mv{position:absolute;left:60px;top:810px;width:770px;height:1330px;transform:rotate(-4deg);transform-origin:50% 0;background:#0f2b22;border-radius:86px;box-shadow:0 24px 70px #0006}#port .mv img{position:absolute;left:20px;top:20px;width:730px;height:1290px;border-radius:68px}
+</style></head><body>
+<div id="fondoA" class="bg"></div><div id="fondoB" class="bg"></div><svg id="cielo" viewBox="0 0 1080 1920"></svg>
+<div id="cap"><div></div></div>
+<div id="movil"><div id="marco"></div><div id="pant"><iframe id="web"></iframe><iframe id="g1" class="guia"></iframe><iframe id="g2" class="guia"></iframe><iframe id="g3" class="guia"></iframe><iframe id="g4" class="guia"></iframe></div><div id="onda"></div><div id="dedo"></div></div>
+<div class="tarj" id="tArma" style="top:1180px"><h3>Con arma 60 horas</h3><div class="fila" style="padding-top:0"><span class="pas ama">60 h × 1,11 €</span><span class="gr">66,60 €</span></div><small>Cobras lo que sea mayor: esas horas o el mínimo del convenio, 24,08 €. Ejemplo de 2026.</small></div>
+<div class="tarj" id="neto" style="top:1010px"><p>Tu paga de marzo de 2027</p><b>0,00 €</b><small>Ejemplo. Cálculo orientativo.</small></div>
+<div class="tarj" id="cuad"><h3>Tu cuadrante de diciembre</h3><div class="g"></div></div>
+<div class="tarj v" id="tMedia" style="top:1060px;padding:46px 46px"><h3>Con 75,60 € de media al mes</h3><div class="fila"><p>Un día de vacaciones</p><span><span class="pas gris" id="v0"></span> <span class="pas verde" id="v1"></span></span></div><div class="fila"><p>Indemnización</p><span><span class="pas gris" id="i0"></span> <span class="pas verde" id="i1"></span></span></div><small>Ejemplo de despido improcedente. Cálculo orientativo.</small></div>
+<div class="tarj v" id="tNoche" style="top:1352px;left:115px;width:810px;padding:28px 46px"><div class="fila"><p>Nochebuena</p><span><span class="pas ama" id="nb">+83,48 €</span></span></div><div class="fila"><p>Nochevieja</p><span><span class="pas ama" id="nv">+83,48 €</span></span></div><small style="margin-top:8px">Brutos, aparte de la nocturnidad</small></div>
+<div class="tarj" id="goog"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="#dfe7df" stroke-width="10"/><circle id="gira" cx="50" cy="50" r="40" fill="none" stroke="#21634f" stroke-width="10" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 50 50)"/><path id="bien" d="m32 51 13 13 24-27" fill="none" stroke="#21634f" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg><p>Entrando con Google</p><small>Se abre en otra ventana y vuelves aquí</small></div>
+<div id="hoja"><div class="c" id="h1"><u>ENERO</u><b>1</b><s>2027</s></div><div class="c" id="h0"><u>DICIEMBRE</u><b>31</b><s>2026</s></div></div>
+<div class="tarj" id="t27" style="top:1350px;text-align:center"><h3>Vigilante de seguridad</h3><div class="fila" style="justify-content:center"><span class="pas gris">1.435,45 €</span><svg width="70" height="50" viewBox="0 0 70 50"><path d="M4 25h54M40 7l20 18-20 18" fill="none" stroke="#143d31" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="pas verde" style="font-size:52px">1.485,69 €</span></div><small style="margin-top:8px">Brutos al mes, según el convenio</small></div>
+<div id="pines"></div>
+<div id="busca"><svg viewBox="0 0 24 24" fill="none" stroke="#21634f" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span></span><i></i></div>
+<div id="url">Gratis y sin instalar nada</div>
+<svg id="mono" viewBox="-42 -20 148 110" overflow="visible"><g id="cuerpo">
+  <g id="pI"><path d="M26 50v13" stroke="#143d31" stroke-width="5" stroke-linecap="round"/><path d="M17 67q0-6 6-6h6v7H18q-1 0-1-1z" fill="#143d31"/></g>
+  <g id="pD"><path d="M38 50v13" stroke="#143d31" stroke-width="5" stroke-linecap="round"/><path d="M47 67q0-6-6-6h-6v7h11q1 0 1-1z" fill="#143d31"/></g>
+  <g id="bI"><path d="M14 31Q3 34-3 42" fill="none" stroke="#143d31" stroke-width="5" stroke-linecap="round"/><circle cx="-4" cy="43" r="4.6" fill="#fff" stroke="#143d31" stroke-width="2"/></g>
+  <g id="bD"><path d="M50 31Q61 34 67 42" fill="none" stroke="#143d31" stroke-width="5" stroke-linecap="round"/><circle cx="68" cy="43" r="4.6" fill="#fff" stroke="#143d31" stroke-width="2"/></g>
+  <path d="M32 9 52 16 50 36 43 47 32 55 21 47 14 36 12 16Z" fill="#2f8a6b" stroke="#143d31" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="M32 12 32 52 23 45 17 35 15 18Z" fill="#fff" opacity=".12"/>
+  <path d="M15.7 40.5 48.5 40.5 45.8 44.6 18.4 44.6Z" fill="#f9dc6b"/>
+  <g id="ojos"><ellipse cx="24.5" cy="26" rx="5.2" ry="6" fill="#fff"/><ellipse cx="39.5" cy="26" rx="5.2" ry="6" fill="#fff"/><g id="pup"><circle cx="24.5" cy="26.6" r="2.7" fill="#143d31"/><circle cx="39.5" cy="26.6" r="2.7" fill="#143d31"/><circle cx="25.5" cy="25.5" r=".9" fill="#fff"/><circle cx="40.5" cy="25.5" r=".9" fill="#fff"/></g></g>
+  <g id="cejas" stroke="#143d31" stroke-width="2" stroke-linecap="round"><path id="cI" d="M20.5 18.4h7.5"/><path id="cD" d="M36 18.4h7.5"/></g>
+  <g id="boca" transform="translate(32 35.4)"><ellipse id="bo" rx="4.6" ry="2.4" fill="#143d31"/><path id="so" d="M-5-1Q0 4 5-1" fill="none" stroke="#143d31" stroke-width="2" stroke-linecap="round"/></g>
+  <g id="gorra"><path d="M13 13Q14-3 32-4 50-3 51 13 32 7 13 13Z" fill="#27335c" stroke="#143d31" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 13Q32 6 50 13 47 17 32 15.6 17 17 14 13Z" fill="#1a2443" stroke="#143d31" stroke-width="2" stroke-linejoin="round"/><path d="M32-1.5 36 0 35.4 4 32 6.6 28.6 4 28 0Z" fill="#f9dc6b"/></g>
+</g></svg>
+<div id="port"><div class="pr"></div><h1>¡Hay<b>novedades!</b></h1><div class="pill">Pluses, paga extra, finiquito y más</div><div class="mv"><img src="portada-movil.png"></div></div>
+<script src="guion.js"></script><script src="motor.js"></script></body></html>
