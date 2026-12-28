@@ -62,8 +62,13 @@ put(bat,K,FIN,.9)
 # efectos
 def soplo(d=.38):
     t=tt(d);n=rng.standard_normal(len(t));a=filt(n,lo=500,hi=2500);b=filt(n,lo=2500,hi=9000);k=t/d;return (a*(1-k)+b*k)*np.sin(np.pi*k)**1.6
+L=json.load(open('lineas.json'));Z=[z for l in L for z in l['z']];VOZ=len(sys.argv)>1
+# un efecto que suena mientras se habla va mucho más bajo, para que no tape palabras
+def flojo(t0,k):return (.22 if k in('neto','calc') else .45) if VOZ and any(t0<v0+b-a and t0+(.6 if k in('neto','calc') else .12)>v0 for v0,a,b,_ in Z) else 1
+_put=put
+def put(b,x,t,g=1,pan=0):_put(b,x,t,g*(AHORA if b is sfx else 1),pan)
 for e in json.load(open('sfx.json')):
-    t0,k=e[0],e[1]
+    t0,k=e[0],e[1];AHORA=flojo(t0,k)
     if k=='toque':
         t=tt(.09);put(sfx,np.sin(2*np.pi*(1150-3500*t)*t)*np.exp(-t/.018),t0,.42)
     elif k=='calc':
@@ -76,8 +81,6 @@ for e in json.load(open('sfx.json')):
         t=tt(.03);put(sfx,filt(rng.standard_normal(len(t)),lo=1800,hi=6000)*np.exp(-t/.005),t0,.34)
     elif k=='neto':
         for i,m in enumerate((84,88,91,96)):put(sfx,campana(m),t0+i*.07,.24,(i-1.5)*.25)
-L=json.load(open('lineas.json'));Z=[z for l in L for z in l['z']]
-VOZ=len(sys.argv)>1
 if VOZ:
     subprocess.run(['ffmpeg','-y','-v','error','-i',sys.argv[1],'-af','highpass=f=85,equalizer=f=3200:t=q:w=1:g=2.5,acompressor=threshold=0.06:ratio=4:attack=4:release=90:makeup=3,alimiter=limit=0.9','-ar',str(SR),'-ac','1','voz.wav'],check=True)
     v=wavfile.read('voz.wav')[1].astype(float)/32768;v=filt(v,lo=80)
