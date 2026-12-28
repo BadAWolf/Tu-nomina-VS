@@ -156,25 +156,19 @@ toque(q('cual',1)+.5,'#x-inicio',()=>{pon('#x-inicio','2021-03-01');pon('#x-irpf
 llega(q('cual',1)+.8,'#btnCalcPaga',430,.45);
 toque(q('cual',2)+.02,'#btnCalcPaga',()=>pulsa('#btnCalcPaga'),'calc');
 llega(q('cual',2)+.16,'#resultado-paga',130,.45);
-/* 14 · guías y modo oscuro */
-haz(T('guias')-.02,()=>{pulsa('.menu-link[href="index.html"]');W.scrollTo(0,0);});
-toque(v('guias')+.12,'#menu-btn');
+/* 14 · convenio, derechos y guías */
+haz(T('menu')-.02,()=>{pulsa('.menu-link[href="index.html"]');W.scrollTo(0,0);});
+toque(v('menu')+.12,'#menu-btn',()=>{pulsa('#menu-btn');$$('.menu-lista').scrollTop=0;});
+ilumina(v('menu')+.45,v('menu')+1.15,'.menu-link[href="convenio-2026.html"]',4);ilumina(v('menu')+.65,v('menu')+1.15,'.menu-link[href="derechos-vigilante.html"]',4);
+hojas.push(['#g5',v('menu')+1.0,T('guias')],['#g6',v('menu')+2.3,T('guias')]);
 const G4=['permisos-vigilante.html','baja-medica-vigilante.html','finiquito-vigilante.html','subrogacion-vigilante.html'];
-rueda(v('guias')+.35,.4,'.menu-lista',`.menu-link[href="${G4[0]}"]`,170);
-G4.forEach(g=>ilumina(v('guias')+.78,q('guias',1)+.2,`.menu-link[href="${g}"]`,4));
+rueda(T('guias')-.24,.4,'.menu-lista',`.menu-link[href="${G4[0]}"]`,170);
+G4.forEach(g=>ilumina(v('guias')+.25,q('guias',1)+.2,`.menu-link[href="${g}"]`,4));
 t0=q('guias',1);hojas.push(['#g1',t0+.05,T('oscuro')],['#g2',t0+.85,T('oscuro')],['#g3',t0+1.45,T('oscuro')],['#g4',t0+2.25,T('oscuro')]);
-haz(T('oscuro')-.04,()=>{const l=$$('.menu-lista');l.scrollTop=l.scrollHeight;});
+haz(T('oscuro')-.26,()=>{const l=$$('.menu-lista');l.scrollTop=l.scrollHeight;});
 ilumina(v('oscuro')+.55,q('oscuro',1)+.3,'#menu-tema',4);
 toque(q('oscuro',1)+.42,'#menu-tema',()=>pulsa('#menu-tema'),'calc');
 toque(e('oscuro')+.12,'#menu-cerrar');llega(e('oscuro')+.35,'#view-nomina .cat-grid',150,.75);
-/* 15 · convenio, derechos y comunidad */
-haz(T('menu')-.05,()=>{pulsa('#menu-tema');W.scrollTo(0,0);});
-toque(v('menu')+.12,'#menu-btn',()=>{pulsa('#menu-btn');$$('.menu-lista').scrollTop=0;});
-ilumina(v('menu')+.45,v('menu')+1.1,'.menu-link[href="convenio-2026.html"]',4);ilumina(v('menu')+.62,v('menu')+1.1,'.menu-link[href="derechos-vigilante.html"]',4);
-hojas.push(['#g5',v('menu')+1.0,T('nadie')+.6],['#g6',v('menu')+2.3,T('nadie')+.6],['#g7',q('menu',1)+.02,T('nadie')+.6]);
-const h3=x=>()=>[...$('#g7').contentDocument.querySelectorAll('h3')].find(h=>h.textContent.trim()===x);
-ilumina(v('ofertas')+.1,T('nadie'),h3('Ofertas de empleo'),8);
-
 hojas.forEach(h=>sfx([h[1],'papel']));
 window.ESC={toques,mov,acc,luz,mant,hojas,gA,gB,v,e,q,T,conecta(w,d){W=w;D=d;},nodo,entrar,salir};
 })();

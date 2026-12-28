@@ -36,13 +36,10 @@ const G=[
 ['baja',.35,'¿Estás de *baja?* Te dice de *qué* *mes* es la base que necesitas.',78,[['N',42.66,43.32,3],['N',43.77,45.91,10,.5]],1.25],
 ['paga',.4,'La *paga* *extra.* La tienes en el *menú.*',88,[['N',19.44,20.25,3],['N',20.92,21.82,5,.5]]],
 ['cual',.5,'Eliges *cuál,* pones *cuándo* *empezaste,* y sale lo que *te* *toca.*',80,[['N',22.39,23.07,2],['N',23.42,24.61,3,.45],['N',24.89,25.88,6,.5]],1.35],
-['guias',.4,'También hay *guías:* permisos, bajas, finiquito y subrogación.',80,[['N',50.75,51.512,3,0,0],['N',52.29,55.34,5,.5]],.6],
+['menu',.35,'En el menú están el *convenio* con sus *tablas,* tus *derechos...*',72,[['G',56.39,59.45,11]],.1],
+['guias',.3,'También hay *guías:* permisos, bajas, finiquito y subrogación.',80,[['N',50.75,51.512,3,0,0],['N',52.29,55.34,5,.5]],.6],
 ['oscuro',.35,'¿Turno de *noche?* Pon el *modo* *oscuro.*',90,[['N',56,56.7,3],['N',57.33,58.32,4,.55]],1.25],
 ['t27',.35,'Y ya trae las tablas de *2027.*',92,[['I',25.21,27.35,7]],1.35],
-['menu',.35,'En el menú están el *convenio* con sus *tablas,* tus *derechos* y la *comunidad.*',66,[['G',56.39,59.45,11],['G',59.62,60.23,3,.2]],.3],
-['grupo',.35,'Un grupo para preguntar *cualquier* *duda* a otros vigilantes,',80,[['I',30.76,33.75,9]],.35],
-['ofertas',.3,'y con *ofertas* *de* *trabajo* por provincias.',84,[['I',34.36,36.37,7]],.6],
-['nadie',.4,'Aquí ningún vigilante se queda *solo* con sus dudas.',88,[['P',18.87,21.25,9]],.5],
 ['cierre',.35,'Pruébala *gratis* en |calculadoravigilante.com',90,[['N',66.8,69.66,4]],2.1]];
 let c=1.25;const V={},L=[];
 for(const [id,an,x,fs,tz,des=0] of G){let u=c+an;const v=u,z=[];tz.forEach(([s,a,b,n,g=.3,q=.1],k)=>{if(k)u+=g;z.push([+u.toFixed(3),+(O[s]+a).toFixed(3),+(O[s]+b).toFixed(3),n,q]);u+=b-a;});V[id]={v,e:u,p:z.map(q=>q[0])};L.push({id,t:+(v-.18).toFixed(3),x,fs,z});c=u+des;}
