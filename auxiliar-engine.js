@@ -89,8 +89,9 @@ function finiquito(o,propPaga,sueldoUltimoMes){
   r.pctJulio=o.prorrateadas.julio?0:propPaga(a,b,'julio');r.pctNavidad=o.prorrateadas.navidad?0:propPaga(a,b,'navidad');r.pctMarzo=0;
   r.julio=round(r.basePaga*r.pctJulio);r.navidad=round(r.basePaga*r.pctNavidad);r.marzo=0;
   var temporal=['temporal','sustitucion'].includes(o.motivo);
-  Object.assign(r,sueldoUltimoMes(o,base+(p.responsable+p.idiomas)*f+amount(o.complementoPuesto,'el complemento de puesto'),r.basePaga,2,temporal));
-  r.liqBruta=round(r.sueldo+r.vacaciones+r.julio+r.navidad);
+  Object.assign(r,sueldoUltimoMes(o,base+(p.responsable+p.idiomas)*f+amount(o.complementoPuesto,'el complemento de puesto'),r.basePaga,2,temporal,
+    {noche:.77,festivo:.22,extra:round((ANUAL+p.personal*14+(p.responsable+p.idiomas)*12)/ANUALES)}));
+  r.liqBruta=round(r.sueldo+r.variables.total+r.vacaciones+r.julio+r.navidad);
   r.ssVac=rules.contributions(r.vacaciones,r.vacaciones,0,temporal).total;
   r.irpfLiq=round(r.liqBruta*amount(o.irpf,'el IRPF',47)/100);r.liqNeto=round(r.liqBruta-r.ssSueldo-r.ssVac-r.irpfLiq);
   r.salarioAnual=round((ANUAL+p.personal*14+(p.responsable+p.idiomas)*12)*f+amount(o.complementoPuesto,'el complemento de puesto')*12+amount(o.mediaVariables,'la media de complementos variables')*12);
