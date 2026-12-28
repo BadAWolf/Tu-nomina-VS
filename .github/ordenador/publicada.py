@@ -1,6 +1,6 @@
 # La web publicada en Chrome, Edge y Firefox de Windows. No entra en ninguna cuenta ni envía nada.
 import json, os, time, traceback
-CASOS = [x for n in ('casos.json', 'casos_finiquito.json') for x in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), n)))]
+CASOS = [x for n in ('casos.json', 'casos_finiquito.json', 'casos_pluses.json') for x in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), n)))]
 from selenium import webdriver
 URL = os.environ.get('WEB') or 'https://calculadoravigilante.com/'
 def chrome():
@@ -37,6 +37,19 @@ for nombre, abrir in (('chrome', chrome), ('edge', edge), ('firefox', firefox)):
         js("document.getElementById('auth-dialog').close()"); js("const h=document.getElementById('hTTotal');h.value='171';h.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('btnCalc').click()"); time.sleep(1); prueba('calcula la nómina', js("return document.getElementById('r-neto').textContent") in ('1.407,01 €', '1407,01 €'), js("return document.getElementById('r-neto').textContent"))
         r = js("const C=window.VigilanteCalc;let mal=[],n={};for(const [f,o,r,k] of arguments[0]){n[f]=(n[f]||0)+1;let m;try{m=C[f](o)}catch(e){m={}}if(k.some((x,i)=>!(Math.abs(m[x]-Number(r[i]))<.004)))mal.push([f,k.map(x=>m[x]),r])}return [n,mal.length,mal.slice(0,3)]", CASOS)
         prueba('la web calcula igual que el programa aparte', r[1] == 0, r)
+        # Ocho puestos y pluses de servicio: arma, radioscopia y aeropuerto.
+        prueba('ocho puestos en las cuatro calculadoras', js("return ['btn','fbtn','bbtn','xbtn'].map(p=>[...document.querySelectorAll('.cat-btn')].filter(b=>b.id.startsWith(p+'-')).length).join()") == '8,8,8,8', js("return document.getElementById('btn-sin_arma').textContent.trim()"))
+        r = js("""const $=i=>document.getElementById(i),x=i=>$(i).textContent.replace(/(\\d)\\.(\\d{3},)/g,'$1$2'),toca=(...a)=>a.forEach(i=>$(i).click()),pon=(i,v)=>{$(i).value=v;$(i).dispatchEvent(new Event('input',{bubbles:true}));$(i).dispatchEvent(new Event('change',{bubbles:true}))},s=[],calc=()=>$('btnCalc').click();
+            pon('hTTotal','162');s.push($('puesto-campos').hidden);toca('switchPuesto','p-arma-si');calc();s.push(x('r-bruto'));toca('p-arma-sueltas');calc();s.push(x('errorBox'));pon('p-arma-horas','60');calc();s.push(x('lbl-pelig'),x('r-pelig'),x('r-bruto'));
+            s.push($('p-radioaero').hidden);toca('p-aero-si','p-radioaero-si');s.push($('p-radioaero').hidden);calc();s.push(x('lbl-p-aero'),x('r-p-aero'),x('r-p-radioaero'),x('r-bruto'));
+            toca('btn-escolta');s.push($('card-puesto').hidden);calc();s.push(x('r-bruto'));toca('btn-sin_arma','p-radioaero-si','p-aero-si','p-arma-todo','p-arma-si','switchPuesto');calc();s.push(x('r-bruto'));return s""")
+        prueba('pluses de servicio', r == [True, '1591,27 €', 'Escribe las horas con arma o elige «Todo el mes».', 'Plus peligrosidad — 60 h con arma × 1,11 €', '+66,60 €', '1477,97 €', True, False, 'Plus aeropuerto — 162 h × 0,82 €', '+132,84 €', '+236,52 €', '1847,33 €', True, '1904,90 €', '1435,45 €'], r)
+        # Finiquito: arma a ratos y lo que falta por cobrar del último mes, con el cuadrante.
+        r = js("""const $=i=>document.getElementById(i),x=i=>$(i).textContent.replace(/(\\d)\\.(\\d{3},)/g,'$1$2'),toca=(...a)=>a.forEach(i=>$(i).click()),pon=(i,v)=>{$(i).value=v;$(i).dispatchEvent(new Event('input',{bubbles:true}));$(i).dispatchEvent(new Event('change',{bubbles:true}))},s=[],antes=CUAD;
+            CUAD={'2026-12':{1:{tramos:[{i:'22:00',f:'06:00'}]},5:{tramos:[{i:'08:00',f:'16:00'}]},28:{tramos:[{i:'22:00',f:'06:00'}]}}};pon('f-inicio','2026-01-01');pon('f-fin','2026-12-20');toca('switchUltimoMes');s.push($('f-um-noche').value,$('f-um-festivo').value,x('f-um-nota').includes('tu cuadrante de diciembre'));
+            pon('f-um-noche','40');pon('f-um-festivo','16');pon('f-um-extra','8');calcFiniquitoRegistrado();s.push(x('fr-sueldo'),x('fr-um-noche'),x('fr-um-festivo'),x('flbl-um-extra'),x('fr-um-extra'));toca('f-arma-si','f-arma-sueltas');pon('f-arma-horas','60');calcFiniquitoRegistrado();s.push(x('fr-sueldo'));
+            toca('f-arma-todo','f-arma-si','switchUltimoMes');CUAD=antes;return s""")
+        prueba('finiquito: último mes y arma a ratos', r == ['8', '8', True, '+956,97 €', '+50,40 €', '+16,32 €', 'Horas extra — 8 h × 9,98 €', '+79,84 €', '+985,31 €'], r)
         # Finiquito: media de noches y festivos, y texto de las vacaciones a jornada parcial (el resultado se pinta sin entrar en ninguna cuenta).
         r = js("""const $=i=>document.getElementById(i),pon=(i,v)=>{$(i).value=v;$(i).dispatchEvent(new Event('input',{bubbles:true}));$(i).dispatchEvent(new Event('change',{bubbles:true}))},s=[];
             s.push($('f-media-field').style.display,$('f-vacas-pista').textContent);$('switchMediaF').click();s.push($('f-media-field').style.display);
