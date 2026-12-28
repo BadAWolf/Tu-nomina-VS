@@ -101,7 +101,7 @@ test('UI: se retira director de las cuatro calculadoras y sus datos contractuale
  const {w,d}=ui();try{
   for(const p of ['btn','xbtn','fbtn','bbtn'])assert.equal(d.getElementById(p+'-director_seguridad'),null);
   assert.equal(d.querySelectorAll('[id*=nivel-direccion],[id*=director-fields],[id*=convenio-direccion]').length,0);
-  assert.equal(d.querySelectorAll('.cat-btn').length,36);
+  assert.equal(d.querySelectorAll('.cat-btn').length,32,'ocho puestos en cada una');
  }finally{w.close();}
 });
 

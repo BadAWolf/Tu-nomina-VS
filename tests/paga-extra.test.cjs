@@ -53,7 +53,7 @@ test('A la vista quedan la última paga cobrada y las dos siguientes, y se elige
 });
 test('Pantalla: calcula, explica y prepara el PDF',()=>{
  const {w,d,set,text}=ui();w.VigilantePaga.pintar(new Date(2026,11,27));
- assert.match(text('x-periodo'),/del 13 al 15 de diciembre de 2026.*del 1 de enero al 31 de diciembre de 2026/);assert.match(text('xbtn-con_arma'),/1\.341,18 € brutos/);
+ assert.match(text('x-periodo'),/del 13 al 15 de diciembre de 2026.*del 1 de enero al 31 de diciembre de 2026/);assert.match(text('xbtn-sin_arma'),/1\.185,36 € brutos/);
  w.VigilantePaga.calcular();assert.match(text('x-errorBox'),/fecha en que empezaste/);
  set('x-inicio','2026-05-29');set('x-irpf',12);w.VigilantePaga.calcular();
  assert.equal(text('xr-neto'),'620,15 €');assert.equal(text('xlbl-bruto'),'Tu parte: 217 de 365 días');assert.equal(d.getElementById('xrow-antig').style.display,'none');

@@ -259,7 +259,7 @@ h1 em{color:var(--gold);}
 .tab-btn.active{background:var(--gold);color:white;box-shadow:none;}
 .card{border-radius:16px;padding:1.4rem;margin-bottom:1rem;box-shadow:0 3px 15px #213e3305;}
 .card-label{font-family:Arial,Helvetica,sans-serif;font-size:.72rem;letter-spacing:.1em;color:var(--muted);}
-.cat-grid{grid-template-columns:repeat(3,1fr);gap:.65rem;}
+.cat-grid{grid-template-columns:repeat(4,1fr);gap:.65rem;}
 .cat-btn{padding:.9rem .5rem;font-size:.8rem;border-radius:10px;}
 .cat-salary{font-size:.66rem;}
 .field-label{font-size:.85rem;}
@@ -273,8 +273,8 @@ select{padding-right:2rem;text-overflow:ellipsis;}
 .account-card{margin:1.5rem 0;background:linear-gradient(135deg,#f1f7ef,#e8f2e3);padding:1.75rem;border-radius:20px;}
 .account-card h2{font-size:1.5rem;letter-spacing:-.03em;max-width:32rem;margin:.7rem 0;}
 .disclaimer{line-height:1.8;}
+@media(max-width:720px){.cat-grid{grid-template-columns:1fr 1fr;}}
 @media(max-width:540px){
-  .cat-grid{grid-template-columns:1fr 1fr;}
   .account-comparison{grid-template-columns:1fr;}
   .account-card{padding:1.15rem;}
   .account-card h2{font-size:1.3rem;}
@@ -338,11 +338,18 @@ html.nv-session-pending #account-section::before{content:"Entrando en tu cuenta‚
 
 .special-night-manual+.special-night-manual{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);}
 
-/* La categor√≠a de otro convenio ocupa una fila propia, centrada. */
 .auxiliar-convenio{margin-top:.8rem;text-align:center;}
 #n-aux-vac{margin-top:1rem;}
 .paga-btn[hidden]{display:none!important;}
 .paga-row:has(.paga-btn[hidden]){grid-template-columns:repeat(2,minmax(0,1fr));}
 @media(max-width:360px){.paga-row:has(.paga-btn[hidden]){grid-template-columns:1fr;}}
-/* Con tres columnas, Auxiliar ocupa el noveno hueco. Con dos queda solo en su fila y se centra. */
-@media(max-width:540px){.cat-grid .cat-btn-auxiliar{grid-column:1 / -1;justify-self:center;width:calc((100% - .65rem)/2);}}
+/* Pluses de servicio: cada uno con su interruptor y, dentro, todo el mes u horas sueltas. */
+#puesto-campos{margin-top:.9rem;}
+#puesto-campos[hidden],.plus-fila[hidden],.plus-detalle[hidden],.plus-detalle .field[hidden]{display:none;}
+.plus-fila{border-top:1px solid var(--border);padding:.75rem 0;}
+.plus-fila:last-child{padding-bottom:0;}
+.plus-hija{margin-left:.9rem;}
+.plus-detalle{margin-top:.6rem;}
+.plus-detalle .jornada-toggle{margin-bottom:0;}
+.plus-detalle .jorn-btn{padding:.65rem;}
+.plus-detalle .field{margin:.75rem 0 0;}

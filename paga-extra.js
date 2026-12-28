@@ -42,7 +42,7 @@ function pintarPagas(hoy){
   var q=C.periodoPaga(elegida.paga,elegida.cobro);
   var mismo=q.desde.slice(0,4)===q.hasta.slice(0,4);
   el('x-periodo').textContent='Se cobra del 13 al 15 de '+MESES[MES[elegida.paga]]+' de '+elegida.cobro+'. Es por lo trabajado del '+(mismo?fecha(q.desde).replace(/ de \d+$/,''):fecha(q.desde))+' al '+fecha(q.hasta)+'.';
-  Object.keys(CATS).forEach(function(c){
+  PUESTOS.forEach(function(c){
     var texto='—';
     try{texto=fmt(C.calcularPaga({categoria:c,jornada:'completa',paga:c==='auxiliar'&&elegida.paga==='marzo'?'navidad':elegida.paga,cobro:c==='auxiliar'?C.aniosDe(c)[0]:elegida.cobro,inicio:q.desde}).completa)+' brutos';}catch(_){}
     el('xbtn-'+c).querySelector('.cat-salary').textContent=texto;
@@ -51,10 +51,11 @@ function pintarPagas(hoy){
 function actualizar(){
   var inicio=valor('x-inicio'),q=C.periodoPaga(elegida.paga,elegida.cobro),anios=VigilanteRules.validDate(inicio)&&inicio<=q.hasta?VigilanteRules.seniorityYears(inicio,q.hasta):0;
   el('x-antig-reconocida-field').hidden=!C.esMando(categoria)||anios<30;
+  el('x-arma-card').hidden=categoria!=='sin_arma';
 }
 function datos(){
-  return {categoria:categoria,conductor:el('switchCondX').checked,jornada:jornada,horasContrato:numero('xhPactadas'),paga:elegida.paga,cobro:elegida.cobro,
-    inicio:valor('x-inicio'),plus:el('switchPlusX').checked?numero('x-plus'):0,irpf:numero('x-irpf'),antiguedadReconocida:valor('x-antig-reconocida')===''?null:numero('x-antig-reconocida')};
+  return Object.assign(conArma('x-arma',categoria),{conductor:el('switchCondX').checked,jornada:jornada,horasContrato:numero('xhPactadas'),paga:elegida.paga,cobro:elegida.cobro,
+    inicio:valor('x-inicio'),plus:el('switchPlusX').checked?numero('x-plus'):0,irpf:numero('x-irpf'),antiguedadReconocida:valor('x-antig-reconocida')===''?null:numero('x-antig-reconocida')});
 }
 function notas(o,r){
   var t='Se cobra entre el 13 y el 15 de '+MESES[MES[o.paga]]+' de '+o.cobro+', con la tabla de '+r.tablas+(o.paga==='marzo'?', que es el año en que se genera':'')+'.';
@@ -70,8 +71,7 @@ function calcular(){
 function comprobar(){
   ctxPDF.paga=null;actualizar();
   if(!window.VigilanteSecurity.validateInputs('view-paga','x-errorBox','resultado-paga')){invalidarCalculo('paga');return null;}
-  var o=datos();
-  try{var r=C.calcularPaga(o);ocultarError('x-errorBox');return {o:o,r:r};}
+  try{var o=datos(),r=C.calcularPaga(o);ocultarError('x-errorBox');return {o:o,r:r};}
   catch(error){mostrarError('x-errorBox','resultado-paga','paga',error.message);return null;}
 }
 function calcularRegistrado(){
@@ -80,7 +80,7 @@ function calcularRegistrado(){
   var parte=o.jornada==='parcial'?' ('+num(o.horasContrato)+' h/mes)':'',entera=r.dias===r.diasPeriodo;
   el('xr-titulo').textContent='PAGA '+DE[o.paga].toUpperCase()+' DE '+o.cobro;
   el('xlbl-base').textContent='Salario base'+parte;el('xr-base').textContent='+'+fmt(r.base);
-  showR('xrow-pelig','xlbl-pelig','xr-pelig','Plus peligrosidad'+parte,r.pelig);
+  showR('xrow-pelig','xlbl-pelig','xr-pelig','Plus peligrosidad'+(o.horasArma?' ('+num(o.horasArma)+' h al mes con arma)':parte),r.pelig);
   showR('xrow-act','xlbl-act','xr-act','Plus de actividad'+parte,r.act);
   showR('xrow-antig','xlbl-antig','xr-antig',C.esMando(categoria)&&r.anios>=30?'Antigüedad reconocida':'Antigüedad ('+r.quinquenios+' quinquenio'+(r.quinquenios===1?'':'s')+')',r.antig);
   showR('xrow-plus','xlbl-plus','xr-plus','Otro plus',r.plus);
@@ -90,12 +90,13 @@ function calcularRegistrado(){
   el('xr-neto').textContent=fmt(r.neto);el('x-notas').textContent=notas(o,r);
   el('resultado-paga').style.display='block';
   tras_calcular('paga');
-  ctxPDF.paga={'Categoría':nombreCat(categoria,o.conductor),'Paga':NOMBRE[o.paga]+' de '+o.cobro,'Periodo en que se genera':fechaES(r.desde)+' a '+fechaES(r.hasta),
+  ctxPDF.paga={'Categoría':nombrePuesto(o,o.conductor,' al mes'),'Paga':NOMBRE[o.paga]+' de '+o.cobro,'Periodo en que se genera':fechaES(r.desde)+' a '+fechaES(r.hasta),
     'Días trabajados del periodo':r.dias+' de '+r.diasPeriodo,'Fecha de inicio':fechaES(o.inicio),'Jornada':o.jornada==='completa'?'Completa (162 h/mes)':'Parcial ('+num(o.horasContrato)+' h/mes)',
     'Retención IRPF':num(o.irpf)+' %','Tablas':String(r.tablas)};
   if(C.esAuxiliar(categoria))ctxPDF.paga.Convenio='Servicios auxiliares';
   irAResultado('resultado-paga');
 }
+plusPorHoras('x-arma');
 grupoCategorias('xbtn','view-paga','card-condX','switchCondX',function(c){categoria=c;pintarPagas(new Date());actualizar();});
 grupoJornada('x','x-parcial-field',function(j){jornada=j;});
 el('x-inicio').addEventListener('change',actualizar);
